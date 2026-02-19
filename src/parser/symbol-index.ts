@@ -16,37 +16,50 @@ import type {
   SymbolRef,
   TypeRef,
 } from "./types.js";
+import type { WarningCollector } from "./warnings.js";
 
 export interface BuildSymbolIndexResult {
   index: SymbolIndex;
   refidMap: Record<string, string>;
 }
 
+type SetIndex = (name: string, entry: SymbolIndexEntry) => void;
+
 /**
  * Build a symbol index from all parsed compounds.
  * Maps symbol names to their page path + anchor.
  * Also builds a refidMap that maps member ids to "pagePath#anchor".
  */
-export function buildSymbolIndex(compounds: DoxygenCompound[]): BuildSymbolIndexResult {
+export function buildSymbolIndex(compounds: DoxygenCompound[], collector: WarningCollector): BuildSymbolIndexResult {
   const index: SymbolIndex = {};
   const refidMap: Record<string, string> = {};
+
+  const setIndex = (name: string, entry: SymbolIndexEntry): void => {
+    const existing = index[name];
+    if (existing) {
+      collector.warn(
+        `Duplicate symbol "${name}" (${entry.kind} at ${entry.path}) overwrites previous (${existing.kind} at ${existing.path})`,
+      );
+    }
+    index[name] = entry;
+  };
 
   for (const compound of compounds) {
     switch (compound.kind) {
       case "file":
-        indexFileCompound(compound, index, refidMap);
+        indexFileCompound(compound, index, refidMap, setIndex);
         break;
       case "class":
-        indexClassCompound(compound, index, refidMap);
+        indexClassCompound(compound, index, refidMap, setIndex);
         break;
       case "namespace":
-        indexNamespaceCompound(compound, index, refidMap);
+        indexNamespaceCompound(compound, index, refidMap, setIndex);
         break;
       case "group":
-        indexGroupCompound(compound, index, refidMap);
+        indexGroupCompound(compound, index, refidMap, setIndex);
         break;
       case "page":
-        indexPageCompound(compound, index, refidMap);
+        indexPageCompound(compound, index, refidMap, setIndex);
         break;
     }
   }
@@ -54,176 +67,177 @@ export function buildSymbolIndex(compounds: DoxygenCompound[]): BuildSymbolIndex
   return { index, refidMap };
 }
 
-function indexFileCompound(file: DoxygenFile, index: SymbolIndex, refidMap: Record<string, string>): void {
+function indexFileCompound(file: DoxygenFile, _index: SymbolIndex, refidMap: Record<string, string>, setIndex: SetIndex): void {
   const pagePath = filePathToPagePath(file.path);
   refidMap[file.compoundId] = pagePath;
 
   for (const fn of file.functions) {
-    index[fn.name] = { path: pagePath, anchor: fn.name, kind: "function" };
+    setIndex(fn.name, { path: pagePath, anchor: fn.name, kind: "function" });
     if (fn.id) refidMap[fn.id] = `${pagePath}#${fn.name}`;
   }
 
   for (const en of file.enums) {
-    index[en.name] = { path: pagePath, anchor: en.name, kind: "enum" };
+    setIndex(en.name, { path: pagePath, anchor: en.name, kind: "enum" });
     if (en.id) refidMap[en.id] = `${pagePath}#${en.name}`;
     for (const val of en.values) {
-      index[val.name] = { path: pagePath, anchor: en.name, kind: "enumvalue" };
+      setIndex(val.name, { path: pagePath, anchor: en.name, kind: "enumvalue" });
       if (val.id) refidMap[val.id] = `${pagePath}#${en.name}`;
     }
   }
 
   for (const st of file.structs) {
-    index[st.name] = { path: pagePath, anchor: st.name, kind: "struct" };
+    setIndex(st.name, { path: pagePath, anchor: st.name, kind: "struct" });
     if (st.id) refidMap[st.id] = `${pagePath}#${st.name}`;
     for (const fn of st.functions) {
-      index[`${st.name}::${fn.name}`] = { path: pagePath, anchor: fn.name, kind: "function" };
+      setIndex(`${st.name}::${fn.name}`, { path: pagePath, anchor: fn.name, kind: "function" });
       if (fn.id) refidMap[fn.id] = `${pagePath}#${fn.name}`;
     }
   }
 
   for (const td of file.typedefs) {
-    index[td.name] = { path: pagePath, anchor: td.name, kind: "typedef" };
+    setIndex(td.name, { path: pagePath, anchor: td.name, kind: "typedef" });
     if (td.id) refidMap[td.id] = `${pagePath}#${td.name}`;
   }
 
   for (const mac of file.macros) {
-    index[mac.name] = { path: pagePath, anchor: mac.name, kind: "macro" };
+    setIndex(mac.name, { path: pagePath, anchor: mac.name, kind: "macro" });
     if (mac.id) refidMap[mac.id] = `${pagePath}#${mac.name}`;
   }
 
   for (const v of file.variables) {
-    index[v.name] = { path: pagePath, anchor: v.name, kind: "variable" };
+    setIndex(v.name, { path: pagePath, anchor: v.name, kind: "variable" });
     if (v.id) refidMap[v.id] = `${pagePath}#${v.name}`;
   }
 }
 
-function indexClassCompound(cls: DoxygenClassCompound, index: SymbolIndex, refidMap: Record<string, string>): void {
+function indexClassCompound(cls: DoxygenClassCompound, index: SymbolIndex, refidMap: Record<string, string>, setIndex: SetIndex): void {
   const pagePath = filePathToPagePath(cls.path);
 
   // Index the class itself
-  index[cls.name] = { path: pagePath, anchor: cls.name, kind: "class" };
+  setIndex(cls.name, { path: pagePath, anchor: cls.name, kind: "class" });
   refidMap[cls.compoundId] = pagePath;
 
   // Index all members in access sections
   for (const section of cls.accessSections) {
     for (const fn of section.functions) {
-      index[`${cls.name}::${fn.name}`] = {
+      setIndex(`${cls.name}::${fn.name}`, {
         path: pagePath,
         anchor: fn.name,
         kind: "function",
-      };
+      });
       if (fn.id) refidMap[fn.id] = `${pagePath}#${fn.name}`;
-      // Also index unqualified name for convenience
+      // Also index unqualified name for convenience (no warning if already taken)
       if (!index[fn.name]) {
-        index[fn.name] = { path: pagePath, anchor: fn.name, kind: "function" };
+        setIndex(fn.name, { path: pagePath, anchor: fn.name, kind: "function" });
       }
     }
 
     for (const v of section.variables) {
-      index[`${cls.name}::${v.name}`] = {
+      setIndex(`${cls.name}::${v.name}`, {
         path: pagePath,
         anchor: v.name,
         kind: "variable",
-      };
+      });
       if (v.id) refidMap[v.id] = `${pagePath}#${v.name}`;
     }
 
     for (const td of section.typedefs) {
-      index[`${cls.name}::${td.name}`] = {
+      setIndex(`${cls.name}::${td.name}`, {
         path: pagePath,
         anchor: td.name,
         kind: "typedef",
-      };
+      });
       if (td.id) refidMap[td.id] = `${pagePath}#${td.name}`;
     }
 
     for (const en of section.enums) {
-      index[`${cls.name}::${en.name}`] = {
+      setIndex(`${cls.name}::${en.name}`, {
         path: pagePath,
         anchor: en.name,
         kind: "enum",
-      };
+      });
       if (en.id) refidMap[en.id] = `${pagePath}#${en.name}`;
       for (const val of en.values) {
-        index[`${cls.name}::${val.name}`] = {
+        setIndex(`${cls.name}::${val.name}`, {
           path: pagePath,
           anchor: en.name,
           kind: "enumvalue",
-        };
+        });
         if (val.id) refidMap[val.id] = `${pagePath}#${en.name}`;
       }
     }
   }
 }
 
-function indexNamespaceCompound(ns: DoxygenNamespaceCompound, index: SymbolIndex, refidMap: Record<string, string>): void {
+function indexNamespaceCompound(ns: DoxygenNamespaceCompound, index: SymbolIndex, refidMap: Record<string, string>, setIndex: SetIndex): void {
   const pagePath = filePathToPagePath(ns.path);
 
   // Index the namespace itself
-  index[ns.name] = { path: pagePath, anchor: ns.name, kind: "namespace" };
+  setIndex(ns.name, { path: pagePath, anchor: ns.name, kind: "namespace" });
   refidMap[ns.compoundId] = pagePath;
 
   for (const fn of ns.functions) {
-    index[`${ns.name}::${fn.name}`] = {
+    setIndex(`${ns.name}::${fn.name}`, {
       path: pagePath,
       anchor: fn.name,
       kind: "function",
-    };
+    });
     if (fn.id) refidMap[fn.id] = `${pagePath}#${fn.name}`;
+    // Also index unqualified name for convenience (no warning if already taken)
     if (!index[fn.name]) {
-      index[fn.name] = { path: pagePath, anchor: fn.name, kind: "function" };
+      setIndex(fn.name, { path: pagePath, anchor: fn.name, kind: "function" });
     }
   }
 
   for (const en of ns.enums) {
-    index[`${ns.name}::${en.name}`] = {
+    setIndex(`${ns.name}::${en.name}`, {
       path: pagePath,
       anchor: en.name,
       kind: "enum",
-    };
+    });
     if (en.id) refidMap[en.id] = `${pagePath}#${en.name}`;
     for (const val of en.values) {
-      index[`${ns.name}::${val.name}`] = {
+      setIndex(`${ns.name}::${val.name}`, {
         path: pagePath,
         anchor: en.name,
         kind: "enumvalue",
-      };
+      });
       if (val.id) refidMap[val.id] = `${pagePath}#${en.name}`;
     }
   }
 
   for (const st of ns.structs) {
-    index[`${ns.name}::${st.name}`] = {
+    setIndex(`${ns.name}::${st.name}`, {
       path: pagePath,
       anchor: st.name,
       kind: "struct",
-    };
+    });
     if (st.id) refidMap[st.id] = `${pagePath}#${st.name}`;
     for (const fn of st.functions) {
-      index[`${ns.name}::${st.name}::${fn.name}`] = {
+      setIndex(`${ns.name}::${st.name}::${fn.name}`, {
         path: pagePath,
         anchor: fn.name,
         kind: "function",
-      };
+      });
       if (fn.id) refidMap[fn.id] = `${pagePath}#${fn.name}`;
     }
   }
 
   for (const td of ns.typedefs) {
-    index[`${ns.name}::${td.name}`] = {
+    setIndex(`${ns.name}::${td.name}`, {
       path: pagePath,
       anchor: td.name,
       kind: "typedef",
-    };
+    });
     if (td.id) refidMap[td.id] = `${pagePath}#${td.name}`;
   }
 
   for (const v of ns.variables) {
-    index[`${ns.name}::${v.name}`] = {
+    setIndex(`${ns.name}::${v.name}`, {
       path: pagePath,
       anchor: v.name,
       kind: "variable",
-    };
+    });
     if (v.id) refidMap[v.id] = `${pagePath}#${v.name}`;
   }
 }
@@ -325,53 +339,53 @@ function resolveNamespaceRefs(ns: DoxygenNamespaceCompound, index: SymbolIndex):
   }
 }
 
-function indexGroupCompound(group: DoxygenGroupCompound, index: SymbolIndex, refidMap: Record<string, string>): void {
+function indexGroupCompound(group: DoxygenGroupCompound, _index: SymbolIndex, refidMap: Record<string, string>, setIndex: SetIndex): void {
   const pagePath = filePathToPagePath(group.path);
   refidMap[group.compoundId] = pagePath;
 
   for (const fn of group.functions) {
-    index[fn.name] = { path: pagePath, anchor: fn.name, kind: "function" };
+    setIndex(fn.name, { path: pagePath, anchor: fn.name, kind: "function" });
     if (fn.id) refidMap[fn.id] = `${pagePath}#${fn.name}`;
   }
 
   for (const en of group.enums) {
-    index[en.name] = { path: pagePath, anchor: en.name, kind: "enum" };
+    setIndex(en.name, { path: pagePath, anchor: en.name, kind: "enum" });
     if (en.id) refidMap[en.id] = `${pagePath}#${en.name}`;
     for (const val of en.values) {
-      index[val.name] = { path: pagePath, anchor: en.name, kind: "enumvalue" };
+      setIndex(val.name, { path: pagePath, anchor: en.name, kind: "enumvalue" });
       if (val.id) refidMap[val.id] = `${pagePath}#${en.name}`;
     }
   }
 
   for (const st of group.structs) {
-    index[st.name] = { path: pagePath, anchor: st.name, kind: "struct" };
+    setIndex(st.name, { path: pagePath, anchor: st.name, kind: "struct" });
     if (st.id) refidMap[st.id] = `${pagePath}#${st.name}`;
     for (const fn of st.functions) {
-      index[`${st.name}::${fn.name}`] = { path: pagePath, anchor: fn.name, kind: "function" };
+      setIndex(`${st.name}::${fn.name}`, { path: pagePath, anchor: fn.name, kind: "function" });
       if (fn.id) refidMap[fn.id] = `${pagePath}#${fn.name}`;
     }
   }
 
   for (const td of group.typedefs) {
-    index[td.name] = { path: pagePath, anchor: td.name, kind: "typedef" };
+    setIndex(td.name, { path: pagePath, anchor: td.name, kind: "typedef" });
     if (td.id) refidMap[td.id] = `${pagePath}#${td.name}`;
   }
 
   for (const mac of group.macros) {
-    index[mac.name] = { path: pagePath, anchor: mac.name, kind: "macro" };
+    setIndex(mac.name, { path: pagePath, anchor: mac.name, kind: "macro" });
     if (mac.id) refidMap[mac.id] = `${pagePath}#${mac.name}`;
   }
 
   for (const v of group.variables) {
-    index[v.name] = { path: pagePath, anchor: v.name, kind: "variable" };
+    setIndex(v.name, { path: pagePath, anchor: v.name, kind: "variable" });
     if (v.id) refidMap[v.id] = `${pagePath}#${v.name}`;
   }
 }
 
-function indexPageCompound(page: DoxygenPageCompound, index: SymbolIndex, refidMap: Record<string, string>): void {
+function indexPageCompound(page: DoxygenPageCompound, _index: SymbolIndex, refidMap: Record<string, string>, setIndex: SetIndex): void {
   const pagePath = filePathToPagePath(page.path);
   refidMap[page.compoundId] = pagePath;
-  index[page.name] = { path: pagePath, anchor: page.name, kind: "page" };
+  setIndex(page.name, { path: pagePath, anchor: page.name, kind: "page" });
 }
 
 function resolveGroupRefs(group: DoxygenGroupCompound, index: SymbolIndex): void {

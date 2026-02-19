@@ -180,7 +180,7 @@ export async function parse(inputDir: string): Promise<ParseResult> {
   // Filtered view for backwards compat
   const files = compounds.filter((c): c is DoxygenFile => c.kind === "file");
 
-  const { index, refidMap } = buildSymbolIndex(compounds);
+  const { index, refidMap } = buildSymbolIndex(compounds, collector);
   resolveRefs(compounds, index);
   resolveDescriptionRefs(compounds, refidMap);
 

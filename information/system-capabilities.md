@@ -299,7 +299,7 @@ The tool has been tested against the full LVGL Doxygen XML output:
 
 3. **No custom template loading from file** — The `--templates` flag is accepted by the argument parser but not wired to load external template files. Only built-in presets (`markdown`, `fumadocs`) are functional. `--generate-templates` dumps a skeleton file for future use.
 
-4. **Duplicate symbol names** — If two headers define the same symbol name, the later one overwrites the earlier in the index. No warning is emitted.
+4. **Duplicate symbol names** — If two headers define the same symbol name, the later one overwrites the earlier in the index. A warning is emitted for every collision.
 
 5. **Anonymous enums/structs** — Anonymous (unnamed) enums and structs are indexed under their Doxygen-generated name, which may not be meaningful.
 
