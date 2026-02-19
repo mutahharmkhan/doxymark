@@ -2,6 +2,7 @@ export { parse } from "./parser/index.js";
 export type {
   ParseResult,
   SymbolIndex,
+  SymbolIndexEntry,
   DoxygenFile,
   DoxygenFunction,
   DoxygenEnum,
@@ -20,6 +21,7 @@ export type {
   RenderContext,
   RenderConfig,
   RenderedOutput,
+  RenderedFile,
 } from "./renderer/types.js";
 export { render } from "./renderer/renderer.js";
 export { markdownTemplates } from "./renderer/templates/markdown.js";
