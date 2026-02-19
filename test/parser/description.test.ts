@@ -398,6 +398,43 @@ describe("parseDescription", () => {
     });
   });
 
+  describe("ulink", () => {
+    it("should render ulink with url and text", () => {
+      // fast-xml-parser non-preserveOrder puts @_url on the same object as the ulink key
+      const node = {
+        para: {
+          ulink: "click here",
+          "@_url": "https://example.com",
+        },
+      };
+      const result = parseDescription(node);
+      expect(result.markdown).toBe("[click here](https://example.com)");
+    });
+
+    it("should render ulink with object text node", () => {
+      const node = {
+        para: {
+          ulink: { "#text": "Example Site" },
+          "@_url": "https://example.com",
+        },
+      };
+      const result = parseDescription(node);
+      expect(result.markdown).toBe("[Example Site](https://example.com)");
+    });
+
+    it("should fall back to url when ulink is not a string or object", () => {
+      // When fast-xml-parser produces a non-string/non-object ulink (e.g. empty element)
+      const node = {
+        para: {
+          ulink: true,
+          "@_url": "https://example.com",
+        },
+      };
+      const result = parseDescription(node);
+      expect(result.markdown).toBe("[https://example.com](https://example.com)");
+    });
+  });
+
   describe("unknown elements", () => {
     it("should warn on unknown description elements", () => {
       const collector = createWarningCollector();
