@@ -9,6 +9,23 @@ import type {
 import type { TemplateSet, RenderContext } from "../types.js";
 import { markdownTemplates, renderAdditionalSections, renderDescription } from "../templates/markdown.js";
 
+/** Quote a YAML value if it contains special characters. */
+function yamlQuote(value: string): string {
+  if (/[:#<>&*!|>{}'"\[\],@`]/.test(value) || value.startsWith("-") || value.startsWith("?")) {
+    return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  }
+  return value;
+}
+
+/** Write YAML frontmatter block. */
+function writeFrontmatter(parts: string[], title: string, description: string): void {
+  parts.push("---");
+  parts.push(`title: ${yamlQuote(title)}`);
+  parts.push(`description: ${yamlQuote(description)}`);
+  parts.push("---");
+  parts.push("");
+}
+
 /**
  * Fumadocs preset — overrides only what's needed for MDX output.
  * Everything else falls through to the default markdown templates.
@@ -20,11 +37,7 @@ export const fumadocsPreset: TemplateSet = {
 
   page(file: DoxygenFile, renderedSections: string): string {
     const parts: string[] = [];
-    parts.push("---");
-    parts.push(`title: ${file.name}`);
-    parts.push(`description: API reference for ${file.name}`);
-    parts.push("---");
-    parts.push("");
+    writeFrontmatter(parts, file.name, `API reference for ${file.name}`);
 
     const brief = file.brief;
     const description = file.description;
@@ -44,11 +57,7 @@ export const fumadocsPreset: TemplateSet = {
 
   classPage(cls: DoxygenClassCompound, renderedSections: string, ctx: RenderContext): string {
     const parts: string[] = [];
-    parts.push("---");
-    parts.push(`title: ${cls.name}`);
-    parts.push(`description: API reference for class ${cls.name}`);
-    parts.push("---");
-    parts.push("");
+    writeFrontmatter(parts, cls.name, `API reference for class ${cls.name}`);
 
     // Template params
     if (cls.templateParams && cls.templateParams.length > 0) {
@@ -101,11 +110,7 @@ export const fumadocsPreset: TemplateSet = {
 
   namespacePage(ns: DoxygenNamespaceCompound, renderedSections: string, ctx: RenderContext): string {
     const parts: string[] = [];
-    parts.push("---");
-    parts.push(`title: ${ns.name}`);
-    parts.push(`description: API reference for namespace ${ns.name}`);
-    parts.push("---");
-    parts.push("");
+    writeFrontmatter(parts, ns.name, `API reference for namespace ${ns.name}`);
 
     const desc = renderDescription(ns.brief, ns.description);
     if (desc) {
@@ -127,11 +132,7 @@ export const fumadocsPreset: TemplateSet = {
 
   groupPage(group: DoxygenGroupCompound, renderedSections: string, ctx: RenderContext): string {
     const parts: string[] = [];
-    parts.push("---");
-    parts.push(`title: ${group.title}`);
-    parts.push(`description: API reference for group ${group.title}`);
-    parts.push("---");
-    parts.push("");
+    writeFrontmatter(parts, group.title, `API reference for group ${group.title}`);
 
     const desc = renderDescription(group.brief, group.description);
     if (desc) {
@@ -153,11 +154,7 @@ export const fumadocsPreset: TemplateSet = {
 
   docsPage(page: DoxygenPageCompound): string {
     const parts: string[] = [];
-    parts.push("---");
-    parts.push(`title: ${page.title}`);
-    parts.push(`description: ${page.brief || page.title}`);
-    parts.push("---");
-    parts.push("");
+    writeFrontmatter(parts, page.title, page.brief || page.title);
 
     const desc = renderDescription(page.brief, page.description);
     if (desc) {

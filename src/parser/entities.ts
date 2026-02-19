@@ -122,6 +122,9 @@ export const ENTITY_MAP: Record<string, string> = {
   piv: "\u03D6",
 
   // Math Symbols
+  // Note: "sub" and "sup" map to math subset/superset symbols (⊂/⊃).
+  // Doxygen uses <subscript>/<superscript> for inline formatting (not <sub>/<sup>),
+  // so there is no collision with the inline markup handlers.
   forall: "\u2200",
   part: "\u2202",
   exist: "\u2203",
@@ -205,6 +208,11 @@ export const ENTITY_MAP: Record<string, string> = {
   euro: "\u20AC",
 
   // Special Characters
+  // Note: "para" collides with the <para> XML element in Doxygen descriptions.
+  // This entity (pilcrow sign ¶) is rare in C/C++ docs, so the collision is acceptable —
+  // the element handler takes priority in walkNode since HANDLED_KEYS is checked first.
+  // Similarly, "image" below collides with <image> but maps to ℑ (imaginary part),
+  // which is also rare in C/C++ docs.
   nbsp: "\u00A0",
   iexcl: "\u00A1",
   brvbar: "\u00A6",

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
-import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parse } from "./parser/index.js";
+import { validateRefs } from "./parser/symbol-index.js";
 import { render } from "./renderer/renderer.js";
 import { markdownTemplates } from "./renderer/templates/markdown.js";
 import { fumadocsPreset } from "./renderer/presets/fumadocs.js";
@@ -31,28 +33,38 @@ function parseArgs(args: string[]): CliOptions {
     dryRun: false,
   };
 
-  for (let i = 0; i < args.length; i++) {
+  function nextArg(flag: string): string {
+    const val = args[++i];
+    if (val === undefined || val.startsWith("-")) {
+      console.error(`Error: ${flag} requires a value`);
+      process.exit(1);
+    }
+    return val;
+  }
+
+  let i: number;
+  for (i = 0; i < args.length; i++) {
     const arg = args[i];
     switch (arg) {
       case "--input":
       case "-i":
-        options.input = args[++i] ?? "";
+        options.input = nextArg(arg);
         break;
       case "--output":
       case "-o":
-        options.output = args[++i] ?? "";
+        options.output = nextArg(arg);
         break;
       case "--index":
-        options.index = args[++i] ?? "";
+        options.index = nextArg(arg);
         break;
       case "--preset":
-        options.preset = args[++i] ?? "markdown";
+        options.preset = nextArg(arg);
         break;
       case "--url-prefix":
-        options.urlPrefix = args[++i] ?? "";
+        options.urlPrefix = nextArg(arg);
         break;
       case "--dump-ir":
-        options.dumpIr = args[++i] ?? "";
+        options.dumpIr = nextArg(arg);
         break;
       case "--validate":
         options.validate = true;
@@ -65,7 +77,7 @@ function parseArgs(args: string[]): CliOptions {
         options.dryRun = true;
         break;
       case "--generate-templates":
-        options.generateTemplates = args[++i] ?? "";
+        options.generateTemplates = nextArg(arg);
         break;
       case "--help":
       case "-h":
@@ -125,6 +137,12 @@ function log(verbose: boolean, ...args: unknown[]): void {
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
 
+  // Handle --generate-templates early (doesn't require --input)
+  if (options.generateTemplates) {
+    generateTemplates(options.generateTemplates, options.dryRun);
+    return;
+  }
+
   if (!options.input) {
     console.error("Error: --input is required");
     printHelp();
@@ -136,15 +154,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  if (!options.output && !options.dumpIr && !options.generateTemplates) {
-    console.error("Error: At least one of --output, --dump-ir, or --generate-templates is required");
+  if (!options.output && !options.dumpIr) {
+    console.error("Error: At least one of --output or --dump-ir is required");
     process.exit(1);
-  }
-
-  // Handle --generate-templates
-  if (options.generateTemplates) {
-    generateTemplates(options.generateTemplates, options.dryRun);
-    return;
   }
 
   // Parse
@@ -157,10 +169,10 @@ async function main(): Promise<void> {
 
   // Display warnings
   if (parseResult.warnings.length > 0) {
-    console.log(`${parseResult.warnings.length} warnings during parsing`);
+    console.warn(`${parseResult.warnings.length} warnings during parsing`);
     if (options.verbose) {
       for (const warning of parseResult.warnings) {
-        console.log(`[warn] ${warning}`);
+        console.warn(`[warn] ${warning}`);
       }
     }
   }
@@ -178,72 +190,9 @@ async function main(): Promise<void> {
 
   // Validate
   if (options.validate) {
-    let unresolvedCount = 0;
-
-    function checkTypeRef(typeRef: { refs: Array<{ name: string; refid: string; path?: string }> }): void {
-      for (const ref of typeRef.refs) {
-        if (!ref.path) {
-          console.warn(`Unresolved ref: ${ref.name} (refid: ${ref.refid})`);
-          unresolvedCount++;
-        }
-      }
-    }
-
-    const compounds = parseResult.compounds ?? parseResult.files;
-    for (const compound of compounds) {
-      if (compound.kind === "file") {
-        for (const fn of compound.functions) {
-          checkTypeRef(fn.returnType);
-          for (const param of fn.params) checkTypeRef(param.type);
-        }
-        for (const st of compound.structs) {
-          for (const member of st.members) checkTypeRef(member.type);
-          for (const fn of st.functions) {
-            checkTypeRef(fn.returnType);
-            for (const param of fn.params) checkTypeRef(param.type);
-          }
-        }
-        for (const td of compound.typedefs) checkTypeRef(td.type);
-        for (const v of compound.variables) checkTypeRef(v.type);
-      } else if (compound.kind === "class") {
-        for (const section of compound.accessSections) {
-          for (const fn of section.functions) {
-            checkTypeRef(fn.returnType);
-            for (const param of fn.params) checkTypeRef(param.type);
-          }
-          for (const v of section.variables) checkTypeRef(v.type);
-          for (const td of section.typedefs) checkTypeRef(td.type);
-        }
-        for (const f of compound.friends) checkTypeRef(f.type);
-      } else if (compound.kind === "namespace") {
-        for (const fn of compound.functions) {
-          checkTypeRef(fn.returnType);
-          for (const param of fn.params) checkTypeRef(param.type);
-        }
-        for (const st of compound.structs) {
-          for (const member of st.members) checkTypeRef(member.type);
-          for (const fn of st.functions) {
-            checkTypeRef(fn.returnType);
-            for (const param of fn.params) checkTypeRef(param.type);
-          }
-        }
-        for (const td of compound.typedefs) checkTypeRef(td.type);
-        for (const v of compound.variables) checkTypeRef(v.type);
-      } else if (compound.kind === "group") {
-        for (const fn of compound.functions) {
-          checkTypeRef(fn.returnType);
-          for (const param of fn.params) checkTypeRef(param.type);
-        }
-        for (const st of compound.structs) {
-          for (const member of st.members) checkTypeRef(member.type);
-          for (const fn of st.functions) {
-            checkTypeRef(fn.returnType);
-            for (const param of fn.params) checkTypeRef(param.type);
-          }
-        }
-        for (const td of compound.typedefs) checkTypeRef(td.type);
-        for (const v of compound.variables) checkTypeRef(v.type);
-      }
+    const { unresolvedCount, unresolvedRefs } = validateRefs(parseResult.compounds);
+    for (const ref of unresolvedRefs) {
+      console.warn(`Unresolved ref: ${ref.name} (refid: ${ref.refid})`);
     }
 
     if (unresolvedCount > 0) {
@@ -253,7 +202,7 @@ async function main(): Promise<void> {
     }
 
     if (parseResult.warnings.length > 0) {
-      console.log(`${parseResult.warnings.length} parser warnings`);
+      console.warn(`${parseResult.warnings.length} parser warnings`);
     }
   }
 
@@ -286,10 +235,12 @@ async function main(): Promise<void> {
 
   // Write index
   if (options.index) {
+    const pkgPath = join(dirname(fileURLToPath(import.meta.url)), "..", "package.json");
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
     const indexOutput = {
       meta: {
         generator: "doxygen-to-mdx",
-        version: "1.0.0",
+        version: pkg.version as string,
         generatedAt: new Date().toISOString(),
         symbolCount: Object.keys(parseResult.index).length,
       },

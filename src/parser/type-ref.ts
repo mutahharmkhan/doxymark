@@ -1,4 +1,5 @@
 import type { TypeRef, SymbolRef } from "./types.js";
+import { ensureArray } from "./utils.js";
 
 /**
  * Parse a type element that may contain mixed text and <ref> children.
@@ -39,7 +40,7 @@ export function parseTypeRef(typeNode: unknown): TypeRef {
     return { text, refs: [] };
   }
 
-  const refArray = Array.isArray(refNodes) ? refNodes : [refNodes];
+  const refArray = ensureArray(refNodes);
   const refNames: string[] = [];
 
   for (const r of refArray) {

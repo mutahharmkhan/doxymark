@@ -21,11 +21,32 @@ function formatTypeRef(
   symbolRef: (ref: SymbolRef, displayText?: string) => string,
 ): string {
   if (typeRef.refs.length === 0) return `\`${typeRef.text}\``;
+
+  // Sort refs by name length descending to prevent greedy substring matches
+  // (e.g., ref "T" must not replace the T in "ThingOrOther")
+  const sortedRefs = [...typeRef.refs].sort(
+    (a, b) => b.name.length - a.name.length,
+  );
+
+  // Replace each ref name with a placeholder token, using split/join for replaceAll
   let result = typeRef.text;
-  for (const ref of typeRef.refs) {
-    result = result.replace(ref.name, symbolRef(ref));
+  const rendered: string[] = [];
+  for (let i = 0; i < sortedRefs.length; i++) {
+    rendered.push(symbolRef(sortedRefs[i]));
+    result = result.split(sortedRefs[i].name).join(`\x00${i}\x00`);
   }
-  return result;
+
+  // Split on placeholder boundaries and reconstruct with backtick-wrapped text
+  const segments: string[] = [];
+  for (const part of result.split("\x00")) {
+    const idx = Number(part);
+    if (part !== "" && !isNaN(idx) && idx >= 0 && idx < rendered.length && String(idx) === part) {
+      segments.push(rendered[idx]);
+    } else if (part) {
+      segments.push(`\`${part}\``);
+    }
+  }
+  return segments.join("");
 }
 
 function formatSignature(fn: DoxygenFunction): string {

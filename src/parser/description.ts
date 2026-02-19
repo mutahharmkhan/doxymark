@@ -2,6 +2,7 @@ import type { SymbolRef } from "./types.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
 import { ENTITY_MAP } from "./entities.js";
+import { ensureArray } from "./utils.js";
 
 /**
  * Result of parsing a description XML node.
@@ -295,13 +296,7 @@ function walkNode(
   }
 
   if ("verbatim" in obj) {
-    parts.push("\n```\n");
-    if (typeof obj["verbatim"] === "string") {
-      parts.push(obj["verbatim"]);
-    } else {
-      walkNode(obj["verbatim"], parts, result, collector);
-    }
-    parts.push("\n```\n\n");
+    handleCodeBlock(obj["verbatim"], parts, result, collector);
   }
 
   if ("image" in obj) {
@@ -320,13 +315,7 @@ function walkNode(
   }
 
   if ("preformatted" in obj) {
-    parts.push("\n```\n");
-    if (typeof obj["preformatted"] === "string") {
-      parts.push(obj["preformatted"]);
-    } else {
-      walkNode(obj["preformatted"], parts, result, collector);
-    }
-    parts.push("\n```\n\n");
+    handleCodeBlock(obj["preformatted"], parts, result, collector);
   }
 
   if ("hruler" in obj) {
@@ -342,41 +331,19 @@ function walkNode(
   }
 
   // Diagram elements
-  if ("dot" in obj) {
-    const content = typeof obj["dot"] === "string" ? obj["dot"]
-      : String((obj["dot"] as Record<string, unknown>)?.["#text"] ?? "");
-    parts.push(`\n\`\`\`dot\n${content}\n\`\`\`\n\n`);
+  for (const lang of ["dot", "msc", "plantuml"] as const) {
+    if (lang in obj) {
+      handleDiagram(obj[lang], lang, parts);
+    }
   }
 
-  if ("msc" in obj) {
-    const content = typeof obj["msc"] === "string" ? obj["msc"]
-      : String((obj["msc"] as Record<string, unknown>)?.["#text"] ?? "");
-    parts.push(`\n\`\`\`msc\n${content}\n\`\`\`\n\n`);
-  }
-
-  if ("plantuml" in obj) {
-    const content = typeof obj["plantuml"] === "string" ? obj["plantuml"]
-      : String((obj["plantuml"] as Record<string, unknown>)?.["#text"] ?? "");
-    parts.push(`\n\`\`\`plantuml\n${content}\n\`\`\`\n\n`);
-  }
-
-  // Phase 1: inline markup
-  if ("s" in obj) {
-    parts.push("~~");
-    walkNode(obj["s"], parts, result, collector);
-    parts.push("~~");
-  }
-
-  if ("strike" in obj) {
-    parts.push("~~");
-    walkNode(obj["strike"], parts, result, collector);
-    parts.push("~~");
-  }
-
-  if ("del" in obj) {
-    parts.push("~~");
-    walkNode(obj["del"], parts, result, collector);
-    parts.push("~~");
+  // Phase 1: inline markup — strikethrough variants
+  for (const tag of ["s", "strike", "del"] as const) {
+    if (tag in obj) {
+      parts.push("~~");
+      walkNode(obj[tag], parts, result, collector);
+      parts.push("~~");
+    }
   }
 
   if ("underline" in obj) {
@@ -489,26 +456,44 @@ function handleProgramListing(
 
   const codelines = listing["codeline"];
   if (codelines) {
-    const lines = Array.isArray(codelines) ? codelines : [codelines];
+    const lines = ensureArray(codelines);
     for (const line of lines) {
       const lineObj = line as Record<string, unknown>;
       const highlight = lineObj["highlight"];
       if (highlight) {
-        const highlights = Array.isArray(highlight) ? highlight : [highlight];
+        const highlights = ensureArray(highlight);
         for (const h of highlights) {
           if (typeof h === "string") {
             parts.push(h);
           } else if (typeof h === "object" && h !== null) {
             const hObj = h as Record<string, unknown>;
-            if (hObj["#text"] !== undefined) parts.push(String(hObj["#text"]));
-            if (hObj["sp"] !== undefined) parts.push(" ");
-            if (hObj["ref"] !== undefined) {
-              const ref = hObj["ref"];
-              if (typeof ref === "string") parts.push(ref);
-              else if (typeof ref === "object" && ref !== null) {
-                parts.push(
-                  String((ref as Record<string, unknown>)["#text"] ?? ""),
-                );
+            // Iterate keys in order to best-effort preserve XML element ordering
+            for (const key of Object.keys(hObj)) {
+              if (key.startsWith("@_")) continue;
+              if (key === "#text") {
+                parts.push(String(hObj["#text"]));
+              } else if (key === "sp") {
+                const spVal = hObj["sp"];
+                if (Array.isArray(spVal)) {
+                  for (const _ of spVal) parts.push(" ");
+                } else {
+                  parts.push(" ");
+                }
+              } else if (key === "ref") {
+                const ref = hObj["ref"];
+                if (typeof ref === "string") parts.push(ref);
+                else if (Array.isArray(ref)) {
+                  for (const r of ref) {
+                    if (typeof r === "string") parts.push(r);
+                    else if (typeof r === "object" && r !== null) {
+                      parts.push(String((r as Record<string, unknown>)["#text"] ?? ""));
+                    }
+                  }
+                } else if (typeof ref === "object" && ref !== null) {
+                  parts.push(
+                    String((ref as Record<string, unknown>)["#text"] ?? ""),
+                  );
+                }
               }
             }
           }
@@ -562,9 +547,7 @@ function handleItemizedList(
 function getListItems(list: unknown): unknown[] {
   if (!list || typeof list !== "object") return [];
   const obj = list as Record<string, unknown>;
-  const items = obj["listitem"];
-  if (!items) return [];
-  return Array.isArray(items) ? items : [items];
+  return ensureArray(obj["listitem"]);
 }
 
 function handleSimpleSect(
@@ -577,9 +560,13 @@ function handleSimpleSect(
   if (!sect) return;
 
   const kind = String(obj["@_kind"] ?? sect["@_kind"] ?? "");
+  // Use isolated result to prevent double-counting nested content
+  const sectResult = emptyResult();
   const contentParts: string[] = [];
-  walkNode(sect, contentParts, result, collector);
+  walkNode(sect, contentParts, sectResult, collector);
   const content = cleanMarkdown(contentParts.join(""));
+  // Merge only refs back into the parent result
+  result.refs.push(...sectResult.refs);
 
   switch (kind) {
     case "return":
@@ -657,10 +644,8 @@ function handleParameterList(
 
   const kind = String(obj["@_kind"] ?? paramList["@_kind"] ?? "param");
 
-  const items = paramList["parameteritem"];
-  if (!items) return;
-
-  const itemArray = Array.isArray(items) ? items : [items];
+  const itemArray = ensureArray(paramList["parameteritem"]);
+  if (itemArray.length === 0) return;
 
   // Choose target map based on kind
   let targetMap: Map<string, string>;
@@ -734,7 +719,7 @@ function handleSect(
 ): void {
   if (!sectNode || typeof sectNode !== "object") return;
 
-  const sectArray = Array.isArray(sectNode) ? sectNode : [sectNode];
+  const sectArray = ensureArray(sectNode);
 
   for (const sect of sectArray) {
     const sectObj = sect as Record<string, unknown>;
@@ -769,7 +754,7 @@ function handleXrefSect(
 ): void {
   if (!xrefNode || typeof xrefNode !== "object") return;
 
-  const xrefArray = Array.isArray(xrefNode) ? xrefNode : [xrefNode];
+  const xrefArray = ensureArray(xrefNode);
 
   for (const xref of xrefArray) {
     const xrefObj = xref as Record<string, unknown>;
@@ -814,7 +799,7 @@ function handleVariableList(
   const listItems = obj["listitem"];
   if (!varEntries) return;
 
-  const entries = Array.isArray(varEntries) ? varEntries : [varEntries];
+  const entries = ensureArray(varEntries);
   const items = listItems
     ? Array.isArray(listItems)
       ? listItems
@@ -908,6 +893,33 @@ function handleDetails(
   parts.push("</details>\n\n");
 }
 
+function handleCodeBlock(
+  node: unknown,
+  parts: string[],
+  result: DescriptionResult,
+  collector: WarningCollector,
+  lang?: string,
+): void {
+  const langSuffix = lang ? lang : "";
+  parts.push(`\n\`\`\`${langSuffix}\n`);
+  if (typeof node === "string") {
+    parts.push(node);
+  } else {
+    walkNode(node, parts, result, collector);
+  }
+  parts.push("\n```\n\n");
+}
+
+function handleDiagram(
+  node: unknown,
+  lang: string,
+  parts: string[],
+): void {
+  const content = typeof node === "string" ? node
+    : String((node as Record<string, unknown>)?.["#text"] ?? "");
+  parts.push(`\n\`\`\`${lang}\n${content}\n\`\`\`\n\n`);
+}
+
 function handleEmoji(
   obj: Record<string, unknown>,
   parts: string[],
@@ -975,7 +987,7 @@ function handleTable(
   const rows = tableObj["row"];
   if (!rows) return;
 
-  const rowArray = Array.isArray(rows) ? rows : [rows];
+  const rowArray = ensureArray(rows);
   parts.push("\n");
 
   for (let i = 0; i < rowArray.length; i++) {
@@ -983,7 +995,7 @@ function handleTable(
     const entries = row["entry"];
     if (!entries) continue;
 
-    const entryArray = Array.isArray(entries) ? entries : [entries];
+    const entryArray = ensureArray(entries);
     const cells: string[] = [];
 
     for (const entry of entryArray) {

@@ -13,6 +13,7 @@ import { parseTypeRef } from "./type-ref.js";
 import { parseDescription, parseBriefDescription } from "./description.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
+import { ensureArray } from "./utils.js";
 
 type MemberDef = Record<string, unknown>;
 
@@ -41,10 +42,8 @@ export function extractMembers(
 
   for (const section of sectionDefs) {
     const sectionObj = section as Record<string, unknown>;
-    const memberDefs = sectionObj["memberdef"];
-    if (!memberDefs) continue;
-
-    const members = Array.isArray(memberDefs) ? memberDefs : [memberDefs];
+    const members = ensureArray(sectionObj["memberdef"]);
+    if (members.length === 0) continue;
 
     for (const member of members) {
       const m = member as MemberDef;
@@ -189,8 +188,8 @@ function extractFunction(
 }
 
 function extractParams(paramNode: unknown): Param[] {
-  if (!paramNode) return [];
-  const paramArray = Array.isArray(paramNode) ? paramNode : [paramNode];
+  const paramArray = ensureArray(paramNode);
+  if (paramArray.length === 0) return [];
   const params: Param[] = [];
 
   for (const p of paramArray) {
@@ -198,7 +197,7 @@ function extractParams(paramNode: unknown): Param[] {
     const name = String(pObj["declname"] ?? pObj["defname"] ?? "");
     const type = parseTypeRef(pObj["type"]);
     const defaultValue = pObj["defval"]
-      ? String(pObj["defval"])
+      ? extractTextContent(pObj["defval"])
       : undefined;
 
     params.push({
@@ -220,10 +219,8 @@ function extractTemplateParams(
   if (!templateParamList || typeof templateParamList !== "object") return undefined;
 
   const obj = templateParamList as Record<string, unknown>;
-  const params = obj["param"];
-  if (!params) return undefined;
-
-  const paramArray = Array.isArray(params) ? params : [params];
+  const paramArray = ensureArray(obj["param"]);
+  if (paramArray.length === 0) return undefined;
   const result: TemplateParam[] = [];
 
   for (const p of paramArray) {
@@ -231,7 +228,7 @@ function extractTemplateParams(
     const type = parseTypeRef(pObj["type"]);
     const name = String(pObj["declname"] ?? pObj["defname"] ?? "");
     const defaultValue = pObj["defval"]
-      ? String(pObj["defval"])
+      ? extractTextContent(pObj["defval"])
       : undefined;
     const description = desc.templateParamDescriptions.get(name) ?? "";
 
@@ -251,9 +248,8 @@ function extractEnum(
   const desc = parseDescription(m["detaileddescription"], collector);
 
   const values: EnumValue[] = [];
-  const enumValues = m["enumvalue"];
-  if (enumValues) {
-    const valArray = Array.isArray(enumValues) ? enumValues : [enumValues];
+  const valArray = ensureArray(m["enumvalue"]);
+  if (valArray.length > 0) {
     for (const v of valArray) {
       const vObj = v as Record<string, unknown>;
       const valBrief = parseBriefDescription(vObj["briefdescription"], collector);
@@ -311,10 +307,9 @@ function extractMacro(
   const desc = parseDescription(m["detaileddescription"], collector);
 
   let params: string[] | undefined;
-  const paramNode = m["param"];
-  if (paramNode) {
-    const paramArray = Array.isArray(paramNode) ? paramNode : [paramNode];
-    params = paramArray.map((p) => {
+  const macroParams = ensureArray(m["param"]);
+  if (macroParams.length > 0) {
+    params = macroParams.map((p) => {
       const pObj = p as Record<string, unknown>;
       return String(pObj["defname"] ?? pObj["declname"] ?? "");
     });

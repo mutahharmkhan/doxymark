@@ -21,6 +21,7 @@ import { parseTypeRef } from "./type-ref.js";
 import type { IndexEntry } from "./index.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
+import { ensureArray } from "./utils.js";
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
@@ -52,6 +53,17 @@ const xmlParser = new XMLParser({
   textNodeName: "#text",
 });
 
+function readCompoundDef(inputDir: string, refid: string): Record<string, unknown> {
+  const xmlPath = join(inputDir, `${refid}.xml`);
+  const xml = readFileSync(xmlPath, "utf-8");
+  const doc = xmlParser.parse(xml);
+  const compoundDef = doc.doxygen?.compounddef;
+  if (!compoundDef) {
+    throw new Error(`No compounddef found in ${xmlPath}`);
+  }
+  return compoundDef as Record<string, unknown>;
+}
+
 export function parseCompound(
   inputDir: string,
   refid: string,
@@ -59,14 +71,7 @@ export function parseCompound(
   collector?: WarningCollector,
 ): DoxygenFile {
   const col = collector ?? createNullCollector();
-  const xmlPath = join(inputDir, `${refid}.xml`);
-  const xml = readFileSync(xmlPath, "utf-8");
-  const doc = xmlParser.parse(xml);
-
-  const compoundDef = doc.doxygen?.compounddef;
-  if (!compoundDef) {
-    throw new Error(`No compounddef found in ${xmlPath}`);
-  }
+  const compoundDef = readCompoundDef(inputDir, refid);
 
   const name = String(compoundDef["compoundname"] ?? "");
   const id = String(compoundDef["@_id"] ?? refid);
@@ -77,8 +82,7 @@ export function parseCompound(
   const brief = parseBriefDescription(compoundDef["briefdescription"], col);
   const desc = parseDescription(compoundDef["detaileddescription"], col);
 
-  const sectionDefs = compoundDef["sectiondef"] ?? [];
-  const sectionArray = Array.isArray(sectionDefs) ? sectionDefs : [sectionDefs];
+  const sectionArray = ensureArray(compoundDef["sectiondef"]);
   const members = extractMembers(sectionArray, col);
 
   const structs = parseInnerClasses(inputDir, compoundDef, structEntries, col);
@@ -104,14 +108,7 @@ export function parseClassCompound(
   refid: string,
   collector: WarningCollector,
 ): DoxygenClassCompound {
-  const xmlPath = join(inputDir, `${refid}.xml`);
-  const xml = readFileSync(xmlPath, "utf-8");
-  const doc = xmlParser.parse(xml);
-
-  const compoundDef = doc.doxygen?.compounddef;
-  if (!compoundDef) {
-    throw new Error(`No compounddef found in ${xmlPath}`);
-  }
+  const compoundDef = readCompoundDef(inputDir, refid);
 
   const name = String(compoundDef["compoundname"] ?? "");
   const id = String(compoundDef["@_id"] ?? refid);
@@ -166,14 +163,7 @@ export function parseNamespaceCompound(
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
 ): DoxygenNamespaceCompound {
-  const xmlPath = join(inputDir, `${refid}.xml`);
-  const xml = readFileSync(xmlPath, "utf-8");
-  const doc = xmlParser.parse(xml);
-
-  const compoundDef = doc.doxygen?.compounddef;
-  if (!compoundDef) {
-    throw new Error(`No compounddef found in ${xmlPath}`);
-  }
+  const compoundDef = readCompoundDef(inputDir, refid);
 
   const name = String(compoundDef["compoundname"] ?? "");
   const id = String(compoundDef["@_id"] ?? refid);
@@ -182,8 +172,7 @@ export function parseNamespaceCompound(
   const desc = parseDescription(compoundDef["detaileddescription"], collector);
 
   // Extract members from sectiondefs
-  const sectionDefs = compoundDef["sectiondef"] ?? [];
-  const sectionArray = Array.isArray(sectionDefs) ? sectionDefs : [sectionDefs];
+  const sectionArray = ensureArray(compoundDef["sectiondef"]);
   const members = extractMembers(sectionArray, collector);
 
   // Inner structs
@@ -193,7 +182,7 @@ export function parseNamespaceCompound(
   const namespaces: string[] = [];
   const innerNs = compoundDef["innernamespace"];
   if (innerNs) {
-    const nsArray = Array.isArray(innerNs) ? innerNs : [innerNs];
+    const nsArray = ensureArray(innerNs);
     for (const ns of nsArray) {
       if (typeof ns === "string") {
         namespaces.push(ns);
@@ -229,14 +218,7 @@ export function parseGroupCompound(
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
 ): DoxygenGroupCompound {
-  const xmlPath = join(inputDir, `${refid}.xml`);
-  const xml = readFileSync(xmlPath, "utf-8");
-  const doc = xmlParser.parse(xml);
-
-  const compoundDef = doc.doxygen?.compounddef;
-  if (!compoundDef) {
-    throw new Error(`No compounddef found in ${xmlPath}`);
-  }
+  const compoundDef = readCompoundDef(inputDir, refid);
 
   const name = String(compoundDef["compoundname"] ?? "");
   const id = String(compoundDef["@_id"] ?? refid);
@@ -246,8 +228,7 @@ export function parseGroupCompound(
   const desc = parseDescription(compoundDef["detaileddescription"], collector);
 
   // Extract members
-  const sectionDefs = compoundDef["sectiondef"] ?? [];
-  const sectionArray = Array.isArray(sectionDefs) ? sectionDefs : [sectionDefs];
+  const sectionArray = ensureArray(compoundDef["sectiondef"]);
   const members = extractMembers(sectionArray, collector);
 
   // Inner structs
@@ -257,7 +238,7 @@ export function parseGroupCompound(
   const innerGroups: string[] = [];
   const innerGroupRefs = compoundDef["innergroup"];
   if (innerGroupRefs) {
-    const groupArray = Array.isArray(innerGroupRefs) ? innerGroupRefs : [innerGroupRefs];
+    const groupArray = ensureArray(innerGroupRefs);
     for (const g of groupArray) {
       if (typeof g === "string") {
         innerGroups.push(g);
@@ -294,14 +275,7 @@ export function parsePageCompound(
   refid: string,
   collector: WarningCollector,
 ): DoxygenPageCompound {
-  const xmlPath = join(inputDir, `${refid}.xml`);
-  const xml = readFileSync(xmlPath, "utf-8");
-  const doc = xmlParser.parse(xml);
-
-  const compoundDef = doc.doxygen?.compounddef;
-  if (!compoundDef) {
-    throw new Error(`No compounddef found in ${xmlPath}`);
-  }
+  const compoundDef = readCompoundDef(inputDir, refid);
 
   const name = String(compoundDef["compoundname"] ?? "");
   const id = String(compoundDef["@_id"] ?? refid);
@@ -327,10 +301,8 @@ export function parsePageCompound(
 // ── Internal helpers ──
 
 function extractBaseClasses(compoundDef: Record<string, unknown>): BaseClassRef[] {
-  const baseRefs = compoundDef["basecompoundref"];
-  if (!baseRefs) return [];
-
-  const refs = Array.isArray(baseRefs) ? baseRefs : [baseRefs];
+  const refs = ensureArray(compoundDef["basecompoundref"]);
+  if (refs.length === 0) return [];
   return refs.map((ref) => {
     if (typeof ref === "string") {
       return { name: ref, protection: "public" as const, virtual: false };
@@ -351,10 +323,8 @@ function extractBaseClasses(compoundDef: Record<string, unknown>): BaseClassRef[
 }
 
 function extractDerivedClasses(compoundDef: Record<string, unknown>): DerivedClassRef[] {
-  const derivedRefs = compoundDef["derivedcompoundref"];
-  if (!derivedRefs) return [];
-
-  const refs = Array.isArray(derivedRefs) ? derivedRefs : [derivedRefs];
+  const refs = ensureArray(compoundDef["derivedcompoundref"]);
+  if (refs.length === 0) return [];
   return refs.map((ref) => {
     if (typeof ref === "string") {
       return { name: ref };
@@ -387,8 +357,7 @@ function extractAccessSections(
   compoundDef: Record<string, unknown>,
   collector: WarningCollector,
 ): AccessSection[] {
-  const sectionDefs = compoundDef["sectiondef"] ?? [];
-  const sectionArray = Array.isArray(sectionDefs) ? sectionDefs : [sectionDefs];
+  const sectionArray = ensureArray(compoundDef["sectiondef"]);
 
   const accessMap = new Map<string, AccessSection>();
 
@@ -438,8 +407,7 @@ function extractFriendsFromSections(
   compoundDef: Record<string, unknown>,
   collector: WarningCollector,
 ): DoxygenFriend[] {
-  const sectionDefs = compoundDef["sectiondef"] ?? [];
-  const sectionArray = Array.isArray(sectionDefs) ? sectionDefs : [sectionDefs];
+  const sectionArray = ensureArray(compoundDef["sectiondef"]);
 
   const friends: DoxygenFriend[] = [];
   for (const section of sectionArray) {
@@ -459,10 +427,8 @@ function parseInnerClasses(
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
 ): DoxygenStruct[] {
-  const innerClasses = compoundDef["innerclass"];
-  if (!innerClasses) return [];
-
-  const classArray = Array.isArray(innerClasses) ? innerClasses : [innerClasses];
+  const classArray = ensureArray(compoundDef["innerclass"]);
+  if (classArray.length === 0) return [];
   const structs: DoxygenStruct[] = [];
 
   for (const ic of classArray) {
@@ -523,19 +489,15 @@ function parseStructCompound(
   const members: StructMember[] = [];
   const sectionDefs = compoundDef["sectiondef"];
   let extractedFunctions: import("./types.js").DoxygenFunction[] = [];
-  if (sectionDefs) {
-    const sections = Array.isArray(sectionDefs) ? sectionDefs : [sectionDefs];
-
+  const sections = ensureArray(sectionDefs);
+  if (sections.length > 0) {
     // Extract function members via extractMembers
     const extracted = extractMembers(sections, collector);
     extractedFunctions = extracted.functions;
 
     for (const section of sections) {
       const sectionObj = section as Record<string, unknown>;
-      const memberDefs = sectionObj["memberdef"];
-      if (!memberDefs) continue;
-
-      const mArray = Array.isArray(memberDefs) ? memberDefs : [memberDefs];
+      const mArray = ensureArray(sectionObj["memberdef"]);
       for (const m of mArray) {
         const mObj = m as Record<string, unknown>;
         const kind = String(mObj["@_kind"] ?? "");

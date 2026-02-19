@@ -14,7 +14,7 @@ import {
   parsePageCompound,
 } from "./compound.js";
 import { buildSymbolIndex, resolveRefs, resolveDescriptionRefs } from "./symbol-index.js";
-import { createWarningCollector } from "./warnings.js";
+import { createWarningCollector, type WarningCollector } from "./warnings.js";
 
 export interface IndexEntry {
   refid: string;
@@ -41,7 +41,10 @@ const WARN_COMPOUND_KINDS = new Set([
 /** Compound kinds that are structural and silently skipped */
 const SILENT_SKIP_KINDS = new Set(["dir"]);
 
-export function parseIndex(inputDir: string): IndexEntry[] {
+function parseIndexWithWarnings(
+  inputDir: string,
+  collector?: WarningCollector,
+): { entries: IndexEntry[] } {
   const xmlPath = join(inputDir, "index.xml");
   const xml = readFileSync(xmlPath, "utf-8");
 
@@ -64,38 +67,23 @@ export function parseIndex(inputDir: string): IndexEntry[] {
 
     if (RELEVANT_KINDS.has(kind)) {
       entries.push({ refid, name, kind });
+    } else if (collector && WARN_COMPOUND_KINDS.has(kind)) {
+      collector.warn(`Skipping unsupported compound kind "${kind}": ${name}`);
     }
   }
 
-  return entries;
+  return { entries };
+}
+
+export function parseIndex(inputDir: string): IndexEntry[] {
+  return parseIndexWithWarnings(inputDir).entries;
 }
 
 export async function parse(inputDir: string): Promise<ParseResult> {
   const collector = createWarningCollector();
 
-  // Read all index entries including non-relevant kinds for warnings
-  const xmlPath = join(inputDir, "index.xml");
-  const xml = readFileSync(xmlPath, "utf-8");
-  const parser = new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: "@_",
-    isArray: (name) => name === "compound" || name === "member",
-  });
-  const doc = parser.parse(xml);
-  const allCompounds: unknown[] = doc.doxygenindex?.compound ?? [];
-
-  // Emit warnings for known-unsupported compound kinds
-  for (const c of allCompounds) {
-    const compound = c as Record<string, unknown>;
-    const kind = compound["@_kind"] as string;
-    const name = compound["name"] as string;
-    if (WARN_COMPOUND_KINDS.has(kind)) {
-      collector.warn(`Skipping unsupported compound kind "${kind}": ${name}`);
-    }
-    // SILENT_SKIP_KINDS and RELEVANT_KINDS are intentionally not warned about
-  }
-
-  const indexEntries = parseIndex(inputDir);
+  // Parse index.xml once and extract both entries and warnings
+  const { entries: indexEntries } = parseIndexWithWarnings(inputDir, collector);
 
   // Separate entries by kind
   const fileEntries = indexEntries.filter((e) => e.kind === "file");
@@ -112,70 +100,28 @@ export async function parse(inputDir: string): Promise<ParseResult> {
 
   const compounds: DoxygenCompound[] = [];
 
-  // Parse file compounds
-  for (const entry of fileEntries) {
-    const entryPath = join(inputDir, `${entry.refid}.xml`);
-    if (!existsSync(entryPath)) continue;
-    try {
-      compounds.push(parseCompound(inputDir, entry.refid, structEntries, collector));
-    } catch (e) {
-      collector.warn(
-        `Failed to parse file ${entry.name}: ${e instanceof Error ? e.message : String(e)}`,
-      );
+  function parseEntries(
+    entries: IndexEntry[],
+    parseFn: (refid: string) => DoxygenCompound,
+    label: string,
+  ): void {
+    for (const entry of entries) {
+      if (!existsSync(join(inputDir, `${entry.refid}.xml`))) continue;
+      try {
+        compounds.push(parseFn(entry.refid));
+      } catch (e) {
+        collector.warn(
+          `Failed to parse ${label} ${entry.name}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
     }
   }
 
-  // Parse class compounds
-  for (const entry of classEntries) {
-    const entryPath = join(inputDir, `${entry.refid}.xml`);
-    if (!existsSync(entryPath)) continue;
-    try {
-      compounds.push(parseClassCompound(inputDir, entry.refid, collector));
-    } catch (e) {
-      collector.warn(
-        `Failed to parse class ${entry.name}: ${e instanceof Error ? e.message : String(e)}`,
-      );
-    }
-  }
-
-  // Parse namespace compounds
-  for (const entry of namespaceEntries) {
-    const entryPath = join(inputDir, `${entry.refid}.xml`);
-    if (!existsSync(entryPath)) continue;
-    try {
-      compounds.push(parseNamespaceCompound(inputDir, entry.refid, structEntries, collector));
-    } catch (e) {
-      collector.warn(
-        `Failed to parse namespace ${entry.name}: ${e instanceof Error ? e.message : String(e)}`,
-      );
-    }
-  }
-
-  // Parse group compounds
-  for (const entry of groupEntries) {
-    const entryPath = join(inputDir, `${entry.refid}.xml`);
-    if (!existsSync(entryPath)) continue;
-    try {
-      compounds.push(parseGroupCompound(inputDir, entry.refid, structEntries, collector));
-    } catch (e) {
-      collector.warn(
-        `Failed to parse group ${entry.name}: ${e instanceof Error ? e.message : String(e)}`,
-      );
-    }
-  }
-
-  // Parse page/example compounds
-  for (const entry of pageEntries) {
-    const entryPath = join(inputDir, `${entry.refid}.xml`);
-    if (!existsSync(entryPath)) continue;
-    try {
-      compounds.push(parsePageCompound(inputDir, entry.refid, collector));
-    } catch (e) {
-      collector.warn(
-        `Failed to parse page ${entry.name}: ${e instanceof Error ? e.message : String(e)}`,
-      );
-    }
-  }
+  parseEntries(fileEntries, (refid) => parseCompound(inputDir, refid, structEntries, collector), "file");
+  parseEntries(classEntries, (refid) => parseClassCompound(inputDir, refid, collector), "class");
+  parseEntries(namespaceEntries, (refid) => parseNamespaceCompound(inputDir, refid, structEntries, collector), "namespace");
+  parseEntries(groupEntries, (refid) => parseGroupCompound(inputDir, refid, structEntries, collector), "group");
+  parseEntries(pageEntries, (refid) => parsePageCompound(inputDir, refid, collector), "page");
 
   // Filtered view for backwards compat
   const files = compounds.filter((c): c is DoxygenFile => c.kind === "file");

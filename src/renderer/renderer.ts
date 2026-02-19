@@ -2,11 +2,18 @@ import type {
   ParseResult,
   DoxygenFile,
   DoxygenCompound,
+  DoxygenFunction,
+  DoxygenEnum,
+  DoxygenStruct,
+  DoxygenTypedef,
+  DoxygenMacro,
+  DoxygenVariable,
   DoxygenClassCompound,
   DoxygenNamespaceCompound,
   DoxygenGroupCompound,
   DoxygenPageCompound,
 } from "../parser/types.js";
+import { filePathToPagePath } from "../parser/utils.js";
 import type {
   TemplateSet,
   RenderContext,
@@ -51,8 +58,62 @@ function renderCompound(
       return renderGroup(compound, templates, parseResult, config);
     case "page":
       return renderPage(compound, templates);
+    default: {
+      const _exhaustive: never = compound;
+      return null;
+    }
   }
 }
+
+// ── Shared section rendering ──
+
+interface SectionSpec<T> {
+  title: string;
+  items: T[];
+  render: (item: T, ctx: RenderContext) => string;
+}
+
+function renderMemberSections(
+  templates: TemplateSet,
+  ctx: RenderContext,
+  members: {
+    functions: DoxygenFunction[];
+    enums: DoxygenEnum[];
+    structs: DoxygenStruct[];
+    typedefs: DoxygenTypedef[];
+    macros?: DoxygenMacro[];
+    variables: DoxygenVariable[];
+  },
+  titlePrefix?: string,
+): string[] {
+  const p = titlePrefix ? `${titlePrefix} ` : "";
+  const specs: SectionSpec<unknown>[] = [
+    { title: `${p}Functions`, items: members.functions, render: (fn, c) => templates.function(fn as DoxygenFunction, c) },
+    { title: `${p}Enums`, items: members.enums, render: (en, c) => templates.enum(en as DoxygenEnum, c) },
+    { title: `${p}Structs`, items: members.structs, render: (st, c) => templates.struct(st as DoxygenStruct, c) },
+    { title: `${p}Typedefs`, items: members.typedefs, render: (td, c) => templates.typedef(td as DoxygenTypedef, c) },
+  ];
+
+  if (members.macros) {
+    specs.push({ title: `${p}Macros`, items: members.macros, render: (mac, c) => templates.macro(mac as DoxygenMacro, c) });
+  }
+
+  specs.push({ title: `${p}${titlePrefix ? "Members" : "Variables"}`, items: members.variables, render: (v, c) => templates.variable(v as DoxygenVariable, c) });
+
+  const sections: string[] = [];
+  for (const spec of specs) {
+    if (spec.items.length > 0) {
+      sections.push(templates.sectionHeading(spec.title, 2));
+      sections.push("");
+      for (const item of spec.items) {
+        sections.push(spec.render(item, ctx));
+      }
+    }
+  }
+  return sections;
+}
+
+// ── Individual compound renderers ──
 
 function renderFile(
   file: DoxygenFile,
@@ -66,81 +127,31 @@ function renderFile(
     urlPrefix: config.urlPrefix,
   };
 
-  const sections: string[] = [];
-
-  if (file.functions.length > 0) {
-    sections.push(templates.sectionHeading("Functions", 2));
-    sections.push("");
-    for (const fn of file.functions) {
-      sections.push(templates.function(fn, ctx));
-    }
-  }
-
-  if (file.enums.length > 0) {
-    sections.push(templates.sectionHeading("Enums", 2));
-    sections.push("");
-    for (const en of file.enums) {
-      sections.push(templates.enum(en, ctx));
-    }
-  }
-
-  if (file.structs.length > 0) {
-    sections.push(templates.sectionHeading("Structs", 2));
-    sections.push("");
-    for (const st of file.structs) {
-      sections.push(templates.struct(st, ctx));
-    }
-  }
-
-  if (file.typedefs.length > 0) {
-    sections.push(templates.sectionHeading("Typedefs", 2));
-    sections.push("");
-    for (const td of file.typedefs) {
-      sections.push(templates.typedef(td, ctx));
-    }
-  }
-
-  if (file.macros.length > 0) {
-    sections.push(templates.sectionHeading("Macros", 2));
-    sections.push("");
-    for (const mac of file.macros) {
-      sections.push(templates.macro(mac, ctx));
-    }
-  }
-
-  if (file.variables.length > 0) {
-    sections.push(templates.sectionHeading("Variables", 2));
-    sections.push("");
-    for (const v of file.variables) {
-      sections.push(templates.variable(v, ctx));
-    }
-  }
+  const sections = renderMemberSections(templates, ctx, file);
 
   if (sections.length === 0) return null;
 
   const renderedSections = sections.join("\n");
   const content = templates.page(file, renderedSections);
-  const pagePath = pathToPagePath(file.path);
+  const pagePath = filePathToPagePath(file.path);
   const path = pagePath + templates.extension;
 
   return { path, content };
 }
 
-function renderClass(
-  cls: DoxygenClassCompound,
-  templates: TemplateSet,
+function makeCtx(
+  compound: { name: string; compoundId: string; path: string; brief: string; description: string },
   parseResult: ParseResult,
   config: RenderConfig,
-): RenderedFile | null {
-  // Create a synthetic file-like context for the render context
-  const ctx: RenderContext = {
+): RenderContext {
+  return {
     file: {
       kind: "file",
-      name: cls.name,
-      compoundId: cls.compoundId,
-      path: cls.path,
-      brief: cls.brief,
-      description: cls.description,
+      name: compound.name,
+      compoundId: compound.compoundId,
+      path: compound.path,
+      brief: compound.brief,
+      description: compound.description,
       functions: [],
       enums: [],
       structs: [],
@@ -151,6 +162,15 @@ function renderClass(
     index: parseResult.index,
     urlPrefix: config.urlPrefix,
   };
+}
+
+function renderClass(
+  cls: DoxygenClassCompound,
+  templates: TemplateSet,
+  parseResult: ParseResult,
+  config: RenderConfig,
+): RenderedFile | null {
+  const ctx = makeCtx(cls, parseResult, config);
 
   const sections: string[] = [];
 
@@ -158,45 +178,13 @@ function renderClass(
     const accessLabel =
       section.access.charAt(0).toUpperCase() + section.access.slice(1);
 
-    if (section.functions.length > 0) {
-      sections.push(
-        templates.sectionHeading(`${accessLabel} Methods`, 2),
-      );
-      sections.push("");
-      for (const fn of section.functions) {
-        sections.push(templates.function(fn, ctx));
-      }
-    }
-
-    if (section.enums.length > 0) {
-      sections.push(
-        templates.sectionHeading(`${accessLabel} Enums`, 2),
-      );
-      sections.push("");
-      for (const en of section.enums) {
-        sections.push(templates.enum(en, ctx));
-      }
-    }
-
-    if (section.typedefs.length > 0) {
-      sections.push(
-        templates.sectionHeading(`${accessLabel} Typedefs`, 2),
-      );
-      sections.push("");
-      for (const td of section.typedefs) {
-        sections.push(templates.typedef(td, ctx));
-      }
-    }
-
-    if (section.variables.length > 0) {
-      sections.push(
-        templates.sectionHeading(`${accessLabel} Members`, 2),
-      );
-      sections.push("");
-      for (const v of section.variables) {
-        sections.push(templates.variable(v, ctx));
-      }
-    }
+    const memberSections = renderMemberSections(
+      templates,
+      ctx,
+      { functions: section.functions, enums: section.enums, structs: [], typedefs: section.typedefs, variables: section.variables },
+      accessLabel,
+    );
+    sections.push(...memberSections);
   }
 
   if (cls.friends.length > 0) {
@@ -211,7 +199,7 @@ function renderClass(
 
   const renderedSections = sections.join("\n");
   const content = templates.classPage(cls, renderedSections, ctx);
-  const pagePath = pathToPagePath(cls.path);
+  const pagePath = filePathToPagePath(cls.path);
   const path = pagePath + templates.extension;
 
   return { path, content };
@@ -223,72 +211,15 @@ function renderNamespace(
   parseResult: ParseResult,
   config: RenderConfig,
 ): RenderedFile | null {
-  const ctx: RenderContext = {
-    file: {
-      kind: "file",
-      name: ns.name,
-      compoundId: ns.compoundId,
-      path: ns.path,
-      brief: ns.brief,
-      description: ns.description,
-      functions: ns.functions,
-      enums: ns.enums,
-      structs: ns.structs,
-      typedefs: ns.typedefs,
-      macros: [],
-      variables: ns.variables,
-    },
-    index: parseResult.index,
-    urlPrefix: config.urlPrefix,
-  };
+  const ctx = makeCtx(ns, parseResult, config);
 
-  const sections: string[] = [];
-
-  if (ns.functions.length > 0) {
-    sections.push(templates.sectionHeading("Functions", 2));
-    sections.push("");
-    for (const fn of ns.functions) {
-      sections.push(templates.function(fn, ctx));
-    }
-  }
-
-  if (ns.enums.length > 0) {
-    sections.push(templates.sectionHeading("Enums", 2));
-    sections.push("");
-    for (const en of ns.enums) {
-      sections.push(templates.enum(en, ctx));
-    }
-  }
-
-  if (ns.structs.length > 0) {
-    sections.push(templates.sectionHeading("Structs", 2));
-    sections.push("");
-    for (const st of ns.structs) {
-      sections.push(templates.struct(st, ctx));
-    }
-  }
-
-  if (ns.typedefs.length > 0) {
-    sections.push(templates.sectionHeading("Typedefs", 2));
-    sections.push("");
-    for (const td of ns.typedefs) {
-      sections.push(templates.typedef(td, ctx));
-    }
-  }
-
-  if (ns.variables.length > 0) {
-    sections.push(templates.sectionHeading("Variables", 2));
-    sections.push("");
-    for (const v of ns.variables) {
-      sections.push(templates.variable(v, ctx));
-    }
-  }
+  const sections = renderMemberSections(templates, ctx, ns);
 
   if (sections.length === 0) return null;
 
   const renderedSections = sections.join("\n");
   const content = templates.namespacePage(ns, renderedSections, ctx);
-  const pagePath = pathToPagePath(ns.path);
+  const pagePath = filePathToPagePath(ns.path);
   const path = pagePath + templates.extension;
 
   return { path, content };
@@ -300,79 +231,14 @@ function renderGroup(
   parseResult: ParseResult,
   config: RenderConfig,
 ): RenderedFile | null {
-  const ctx: RenderContext = {
-    file: {
-      kind: "file",
-      name: group.name,
-      compoundId: group.compoundId,
-      path: group.path,
-      brief: group.brief,
-      description: group.description,
-      functions: group.functions,
-      enums: group.enums,
-      structs: group.structs,
-      typedefs: group.typedefs,
-      macros: group.macros,
-      variables: group.variables,
-    },
-    index: parseResult.index,
-    urlPrefix: config.urlPrefix,
-  };
+  const ctx = makeCtx(group, parseResult, config);
 
-  const sections: string[] = [];
-
-  if (group.functions.length > 0) {
-    sections.push(templates.sectionHeading("Functions", 2));
-    sections.push("");
-    for (const fn of group.functions) {
-      sections.push(templates.function(fn, ctx));
-    }
-  }
-
-  if (group.enums.length > 0) {
-    sections.push(templates.sectionHeading("Enums", 2));
-    sections.push("");
-    for (const en of group.enums) {
-      sections.push(templates.enum(en, ctx));
-    }
-  }
-
-  if (group.structs.length > 0) {
-    sections.push(templates.sectionHeading("Structs", 2));
-    sections.push("");
-    for (const st of group.structs) {
-      sections.push(templates.struct(st, ctx));
-    }
-  }
-
-  if (group.typedefs.length > 0) {
-    sections.push(templates.sectionHeading("Typedefs", 2));
-    sections.push("");
-    for (const td of group.typedefs) {
-      sections.push(templates.typedef(td, ctx));
-    }
-  }
-
-  if (group.macros.length > 0) {
-    sections.push(templates.sectionHeading("Macros", 2));
-    sections.push("");
-    for (const mac of group.macros) {
-      sections.push(templates.macro(mac, ctx));
-    }
-  }
-
-  if (group.variables.length > 0) {
-    sections.push(templates.sectionHeading("Variables", 2));
-    sections.push("");
-    for (const v of group.variables) {
-      sections.push(templates.variable(v, ctx));
-    }
-  }
+  const sections = renderMemberSections(templates, ctx, group);
 
   // Groups can have empty sections (only subgroups) — still render
   const renderedSections = sections.join("\n");
   const content = templates.groupPage(group, renderedSections, ctx);
-  const pagePath = pathToPagePath(group.path);
+  const pagePath = filePathToPagePath(group.path);
   const path = pagePath + templates.extension;
 
   return { path, content };
@@ -383,11 +249,7 @@ function renderPage(
   templates: TemplateSet,
 ): RenderedFile {
   const content = templates.docsPage(page);
-  const pagePath = pathToPagePath(page.path);
+  const pagePath = filePathToPagePath(page.path);
   const path = pagePath + templates.extension;
   return { path, content };
-}
-
-function pathToPagePath(filePath: string): string {
-  return filePath.replace(/\./g, "_").replace(/\//g, "/");
 }
