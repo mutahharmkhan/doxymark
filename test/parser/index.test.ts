@@ -10,11 +10,12 @@ describe("parseIndex", () => {
     expect(entries.length).toBeGreaterThan(0);
   });
 
-  it("should only include file, struct, and union kinds", () => {
+  it("should only include relevant kinds", () => {
     const entries = parseIndex(FIXTURES_DIR);
     const kinds = new Set(entries.map((e) => e.kind));
+    const relevantKinds = ["file", "struct", "union", "class", "namespace", "group", "page", "example"];
     for (const kind of kinds) {
-      expect(["file", "struct", "union"]).toContain(kind);
+      expect(relevantKinds).toContain(kind);
     }
   });
 

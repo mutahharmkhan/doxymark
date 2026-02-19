@@ -155,6 +155,16 @@ async function main(): Promise<void> {
     `Parsed ${parseResult.files.length} files, ${Object.keys(parseResult.index).length} symbols`,
   );
 
+  // Display warnings
+  if (parseResult.warnings.length > 0) {
+    console.log(`${parseResult.warnings.length} warnings during parsing`);
+    if (options.verbose) {
+      for (const warning of parseResult.warnings) {
+        console.log(`[warn] ${warning}`);
+      }
+    }
+  }
+
   // Dump IR
   if (options.dumpIr) {
     if (options.dryRun) {
@@ -169,46 +179,81 @@ async function main(): Promise<void> {
   // Validate
   if (options.validate) {
     let unresolvedCount = 0;
-    for (const file of parseResult.files) {
-      for (const fn of file.functions) {
-        for (const ref of fn.returnType.refs) {
-          if (!ref.path) {
-            console.warn(`Unresolved ref: ${ref.name} (refid: ${ref.refid})`);
-            unresolvedCount++;
-          }
-        }
-        for (const param of fn.params) {
-          for (const ref of param.type.refs) {
-            if (!ref.path) {
-              console.warn(`Unresolved ref: ${ref.name} (refid: ${ref.refid})`);
-              unresolvedCount++;
-            }
-          }
-        }
-      }
-      for (const st of file.structs) {
-        for (const member of st.members) {
-          for (const ref of member.type.refs) {
-            if (!ref.path) {
-              console.warn(`Unresolved ref: ${ref.name} (refid: ${ref.refid})`);
-              unresolvedCount++;
-            }
-          }
-        }
-      }
-      for (const td of file.typedefs) {
-        for (const ref of td.type.refs) {
-          if (!ref.path) {
-            console.warn(`Unresolved ref: ${ref.name} (refid: ${ref.refid})`);
-            unresolvedCount++;
-          }
+
+    function checkTypeRef(typeRef: { refs: Array<{ name: string; refid: string; path?: string }> }): void {
+      for (const ref of typeRef.refs) {
+        if (!ref.path) {
+          console.warn(`Unresolved ref: ${ref.name} (refid: ${ref.refid})`);
+          unresolvedCount++;
         }
       }
     }
+
+    const compounds = parseResult.compounds ?? parseResult.files;
+    for (const compound of compounds) {
+      if (compound.kind === "file") {
+        for (const fn of compound.functions) {
+          checkTypeRef(fn.returnType);
+          for (const param of fn.params) checkTypeRef(param.type);
+        }
+        for (const st of compound.structs) {
+          for (const member of st.members) checkTypeRef(member.type);
+          for (const fn of st.functions) {
+            checkTypeRef(fn.returnType);
+            for (const param of fn.params) checkTypeRef(param.type);
+          }
+        }
+        for (const td of compound.typedefs) checkTypeRef(td.type);
+        for (const v of compound.variables) checkTypeRef(v.type);
+      } else if (compound.kind === "class") {
+        for (const section of compound.accessSections) {
+          for (const fn of section.functions) {
+            checkTypeRef(fn.returnType);
+            for (const param of fn.params) checkTypeRef(param.type);
+          }
+          for (const v of section.variables) checkTypeRef(v.type);
+          for (const td of section.typedefs) checkTypeRef(td.type);
+        }
+        for (const f of compound.friends) checkTypeRef(f.type);
+      } else if (compound.kind === "namespace") {
+        for (const fn of compound.functions) {
+          checkTypeRef(fn.returnType);
+          for (const param of fn.params) checkTypeRef(param.type);
+        }
+        for (const st of compound.structs) {
+          for (const member of st.members) checkTypeRef(member.type);
+          for (const fn of st.functions) {
+            checkTypeRef(fn.returnType);
+            for (const param of fn.params) checkTypeRef(param.type);
+          }
+        }
+        for (const td of compound.typedefs) checkTypeRef(td.type);
+        for (const v of compound.variables) checkTypeRef(v.type);
+      } else if (compound.kind === "group") {
+        for (const fn of compound.functions) {
+          checkTypeRef(fn.returnType);
+          for (const param of fn.params) checkTypeRef(param.type);
+        }
+        for (const st of compound.structs) {
+          for (const member of st.members) checkTypeRef(member.type);
+          for (const fn of st.functions) {
+            checkTypeRef(fn.returnType);
+            for (const param of fn.params) checkTypeRef(param.type);
+          }
+        }
+        for (const td of compound.typedefs) checkTypeRef(td.type);
+        for (const v of compound.variables) checkTypeRef(v.type);
+      }
+    }
+
     if (unresolvedCount > 0) {
       console.warn(`\n${unresolvedCount} unresolved references found`);
     } else {
       console.log("All cross-references resolved successfully");
+    }
+
+    if (parseResult.warnings.length > 0) {
+      console.log(`${parseResult.warnings.length} parser warnings`);
     }
   }
 
@@ -276,6 +321,18 @@ export const customTemplates: Partial<TemplateSet> = {
   // Override page wrapper
   // page(file, renderedSections) { ... },
 
+  // Override class page rendering (receives RenderContext for symbol index access)
+  // classPage(cls, renderedSections, ctx) { ... },
+
+  // Override namespace page rendering (receives RenderContext for symbol index access)
+  // namespacePage(ns, renderedSections, ctx) { ... },
+
+  // Override group page rendering
+  // groupPage(group, renderedSections, ctx) { ... },
+
+  // Override documentation page rendering (for \\page / \\example)
+  // docsPage(page) { ... },
+
   // Override function rendering
   // function(fn, ctx) { ... },
 
@@ -293,6 +350,9 @@ export const customTemplates: Partial<TemplateSet> = {
 
   // Override variable rendering
   // variable(v, ctx) { ... },
+
+  // Override friend rendering
+  // friend(f, ctx) { ... },
 
   // Override symbol reference formatting
   // symbolRef(ref, displayText) { ... },

@@ -6,34 +6,85 @@ import type {
   DoxygenMacro,
   DoxygenTypedef,
   DoxygenVariable,
+  DoxygenClassCompound,
+  DoxygenNamespaceCompound,
+  DoxygenGroupCompound,
+  DoxygenPageCompound,
+  DoxygenFriend,
   SymbolRef,
   TypeRef,
 } from "../../parser/types.js";
 import type { TemplateSet, RenderContext } from "../types.js";
 
-function formatTypeRef(typeRef: TypeRef, ctx: RenderContext): string {
-  if (typeRef.refs.length === 0) return typeRef.text;
-
+function formatTypeRef(
+  typeRef: TypeRef,
+  symbolRef: (ref: SymbolRef, displayText?: string) => string,
+): string {
+  if (typeRef.refs.length === 0) return `\`${typeRef.text}\``;
   let result = typeRef.text;
   for (const ref of typeRef.refs) {
-    const linked = markdownTemplates.symbolRef(ref);
-    result = result.replace(ref.name, linked);
+    result = result.replace(ref.name, symbolRef(ref));
   }
   return result;
 }
 
 function formatSignature(fn: DoxygenFunction): string {
-  const params = fn.params
-    .map((p) => `${p.type.text} ${p.name}`.trim())
-    .join(", ");
-  return `${fn.returnType.text} ${fn.name}(${params})`;
+  const parts: string[] = [];
+  if (fn.templateParams && fn.templateParams.length > 0) {
+    const tps = fn.templateParams
+      .map((tp) => `${tp.type.text} ${tp.name}`.trim())
+      .join(", ");
+    parts.push(`template <${tps}>`);
+  }
+  if (fn.definition && fn.argsstring !== undefined) {
+    parts.push(`${fn.definition}${fn.argsstring}`);
+  } else {
+    const params = fn.params
+      .map((p) => `${p.type.text} ${p.name}`.trim())
+      .join(", ");
+    parts.push(`${fn.returnType.text} ${fn.name}(${params})`);
+  }
+  return parts.join("\n");
 }
 
-function renderDescription(brief: string, description: string): string {
+function hasCppAttributes(fn: DoxygenFunction): boolean {
+  return !!(
+    fn.isConst ||
+    fn.isConstexpr ||
+    fn.isNoexcept ||
+    fn.isVolatile ||
+    fn.isInline ||
+    fn.isExplicit ||
+    fn.virtualKind ||
+    fn.isFinal ||
+    fn.isNodiscard ||
+    fn.templateParams
+  );
+}
+
+export function renderDescription(brief: string, description: string): string {
   const parts: string[] = [];
   if (brief) parts.push(brief);
   if (description && description !== brief) parts.push(description);
   return parts.join("\n\n");
+}
+
+/** Capitalize first letter of a string. */
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Render additionalSections shared by all member types. */
+export function renderAdditionalSections(
+  sections: Record<string, string[]>,
+  parts: string[],
+): void {
+  for (const [key, values] of Object.entries(sections)) {
+    for (const value of values) {
+      parts.push(`> **${capitalize(key)}:** ${value}`);
+      parts.push("");
+    }
+  }
 }
 
 export const markdownTemplates: TemplateSet = {
@@ -61,7 +112,7 @@ export const markdownTemplates: TemplateSet = {
     parts.push(this.anchor(fn.name));
     parts.push(`### ${fn.name}`);
     parts.push("");
-    parts.push("```c");
+    parts.push(hasCppAttributes(fn) ? "```cpp" : "```c");
     parts.push(formatSignature(fn));
     parts.push("```");
     parts.push("");
@@ -72,24 +123,65 @@ export const markdownTemplates: TemplateSet = {
       parts.push("");
     }
 
+    if (fn.inbodyDescription) {
+      parts.push(fn.inbodyDescription);
+      parts.push("");
+    }
+
     if (fn.params.length > 0) {
       parts.push("**Parameters:**");
       parts.push("");
       parts.push("| Name | Type | Description |");
       parts.push("|------|------|-------------|");
       for (const param of fn.params) {
-        const typeText = `\`${param.type.text}\``;
+        const dirPrefix = param.direction ? `[${param.direction}] ` : "";
+        const typeText = formatTypeRef(param.type, this.symbolRef);
         parts.push(
-          `| \`${param.name}\` | ${typeText} | ${param.description || ""} |`,
+          `| \`${dirPrefix}${param.name}\` | ${typeText} | ${param.description || ""} |`,
         );
+      }
+      parts.push("");
+    }
+
+    if (fn.templateParams && fn.templateParams.length > 0) {
+      parts.push("**Template Parameters:**");
+      parts.push("");
+      parts.push("| Name | Type | Description |");
+      parts.push("|------|------|-------------|");
+      for (const tp of fn.templateParams) {
+        parts.push(`| \`${tp.name}\` | \`${tp.type.text}\` | ${tp.description || ""} |`);
       }
       parts.push("");
     }
 
     if (fn.returnDescription) {
       parts.push(
-        `**Returns:** \`${fn.returnType.text}\` — ${fn.returnDescription}`,
+        `**Returns:** ${formatTypeRef(fn.returnType, this.symbolRef)} — ${fn.returnDescription}`,
       );
+      parts.push("");
+    }
+
+    // Retval table
+    if (fn.retvalDescriptions.size > 0) {
+      parts.push("**Return values:**");
+      parts.push("");
+      parts.push("| Value | Description |");
+      parts.push("|-------|-------------|");
+      for (const [val, desc] of fn.retvalDescriptions) {
+        parts.push(`| \`${val}\` | ${desc} |`);
+      }
+      parts.push("");
+    }
+
+    // Exceptions table
+    if (fn.exceptions.size > 0) {
+      parts.push("**Exceptions:**");
+      parts.push("");
+      parts.push("| Exception | Description |");
+      parts.push("|-----------|-------------|");
+      for (const [exc, desc] of fn.exceptions) {
+        parts.push(`| \`${exc}\` | ${desc} |`);
+      }
       parts.push("");
     }
 
@@ -122,6 +214,8 @@ export const markdownTemplates: TemplateSet = {
       parts.push("");
     }
 
+    renderAdditionalSections(fn.additionalSections, parts);
+
     parts.push("---");
     parts.push("");
 
@@ -152,6 +246,8 @@ export const markdownTemplates: TemplateSet = {
       parts.push("");
     }
 
+    renderAdditionalSections(en.additionalSections, parts);
+
     parts.push("---");
     parts.push("");
 
@@ -177,11 +273,21 @@ export const markdownTemplates: TemplateSet = {
       for (const member of st.members) {
         const memberDesc = member.brief || member.description || "";
         parts.push(
-          `| \`${member.name}\` | \`${member.type.text}\` | ${memberDesc} |`,
+          `| \`${member.name}\` | ${formatTypeRef(member.type, this.symbolRef)} | ${memberDesc} |`,
         );
       }
       parts.push("");
     }
+
+    if (st.functions && st.functions.length > 0) {
+      parts.push("**Methods:**");
+      parts.push("");
+      for (const fn of st.functions) {
+        parts.push(this.function(fn, ctx));
+      }
+    }
+
+    renderAdditionalSections(st.additionalSections, parts);
 
     parts.push("---");
     parts.push("");
@@ -221,6 +327,8 @@ export const markdownTemplates: TemplateSet = {
       parts.push("");
     }
 
+    renderAdditionalSections(mac.additionalSections, parts);
+
     parts.push("---");
     parts.push("");
 
@@ -243,6 +351,8 @@ export const markdownTemplates: TemplateSet = {
       parts.push(desc);
       parts.push("");
     }
+
+    renderAdditionalSections(td.additionalSections, parts);
 
     parts.push("---");
     parts.push("");
@@ -267,8 +377,151 @@ export const markdownTemplates: TemplateSet = {
       parts.push("");
     }
 
+    renderAdditionalSections(v.additionalSections, parts);
+
     parts.push("---");
     parts.push("");
+
+    return parts.join("\n");
+  },
+
+  classPage(cls: DoxygenClassCompound, renderedSections: string, ctx: RenderContext): string {
+    const parts: string[] = [];
+    parts.push(`# ${cls.name}`);
+    parts.push("");
+
+    // Template params
+    if (cls.templateParams && cls.templateParams.length > 0) {
+      const tpStr = cls.templateParams
+        .map((tp) => `${tp.type.text} ${tp.name}`.trim())
+        .join(", ");
+      parts.push("```cpp");
+      parts.push(`template <${tpStr}>`);
+      parts.push(`class ${cls.name}`);
+      parts.push("```");
+      parts.push("");
+    }
+
+    const desc = renderDescription(cls.brief, cls.description);
+    if (desc) {
+      parts.push(desc);
+      parts.push("");
+    }
+
+    // Inheritance chain
+    if (cls.baseClasses.length > 0) {
+      const bases = cls.baseClasses.map((bc) => {
+        const virt = bc.virtual ? "virtual " : "";
+        const entry = bc.name ? ctx.index[bc.name] : undefined;
+        const nameStr = entry
+          ? `[${bc.name}](${entry.path}#${entry.anchor})`
+          : bc.name;
+        return `${virt}${bc.protection} ${nameStr}`;
+      });
+      parts.push(`**Inherits from:** ${bases.join(", ")}`);
+      parts.push("");
+    }
+
+    if (cls.derivedClasses.length > 0) {
+      const derived = cls.derivedClasses.map((dc) => {
+        const entry = dc.name ? ctx.index[dc.name] : undefined;
+        return entry
+          ? `[${dc.name}](${entry.path}#${entry.anchor})`
+          : dc.name;
+      });
+      parts.push(`**Derived classes:** ${derived.join(", ")}`);
+      parts.push("");
+    }
+
+    renderAdditionalSections(cls.additionalSections, parts);
+
+    parts.push(renderedSections);
+
+    return parts.join("\n");
+  },
+
+  namespacePage(ns: DoxygenNamespaceCompound, renderedSections: string, ctx: RenderContext): string {
+    const parts: string[] = [];
+    parts.push(`# namespace ${ns.name}`);
+    parts.push("");
+
+    const desc = renderDescription(ns.brief, ns.description);
+    if (desc) {
+      parts.push(desc);
+      parts.push("");
+    }
+
+    if (ns.namespaces.length > 0) {
+      parts.push("**Nested namespaces:** " + ns.namespaces.join(", "));
+      parts.push("");
+    }
+
+    renderAdditionalSections(ns.additionalSections, parts);
+
+    parts.push(renderedSections);
+
+    return parts.join("\n");
+  },
+
+  friend(f: DoxygenFriend, ctx: RenderContext): string {
+    const parts: string[] = [];
+
+    parts.push(this.anchor(f.name));
+    parts.push(`### ${f.name}`);
+    parts.push("");
+
+    if (f.type.text) {
+      parts.push("```cpp");
+      parts.push(`friend ${f.type.text} ${f.name}`);
+      parts.push("```");
+      parts.push("");
+    }
+
+    const desc = renderDescription(f.brief, f.description);
+    if (desc) {
+      parts.push(desc);
+      parts.push("");
+    }
+
+    parts.push("---");
+    parts.push("");
+
+    return parts.join("\n");
+  },
+
+  groupPage(group: DoxygenGroupCompound, renderedSections: string, ctx: RenderContext): string {
+    const parts: string[] = [];
+    parts.push(`# ${group.title}`);
+    parts.push("");
+
+    const desc = renderDescription(group.brief, group.description);
+    if (desc) {
+      parts.push(desc);
+      parts.push("");
+    }
+
+    if (group.innerGroups.length > 0) {
+      parts.push("**Subgroups:** " + group.innerGroups.join(", "));
+      parts.push("");
+    }
+
+    renderAdditionalSections(group.additionalSections, parts);
+
+    parts.push(renderedSections);
+
+    return parts.join("\n");
+  },
+
+  docsPage(page: DoxygenPageCompound): string {
+    const parts: string[] = [];
+    parts.push(`# ${page.title}`);
+    parts.push("");
+
+    const desc = renderDescription(page.brief, page.description);
+    if (desc) {
+      parts.push(desc);
+      parts.push("");
+    }
 
     return parts.join("\n");
   },

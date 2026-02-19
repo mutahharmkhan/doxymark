@@ -25,7 +25,7 @@ This produces a directory (typically `xml/` or `doxygen-xml/`) containing `index
 npx tsx src/cli.ts --input ./doxygen-xml --output ./docs/api
 ```
 
-This reads all XML, parses it, and writes one `.md` file per header into `./docs/api/`, organized by directory structure.
+This reads all XML, parses it, and writes one `.md` file per header, class, namespace, group, or documentation page into `./docs/api/`, organized by directory structure.
 
 ### With symbol index
 
@@ -67,7 +67,7 @@ Output changes:
 | `--url-prefix` | — | `<string>` | No | `""` | URL prefix stored in render context. Available to templates but not applied to default output. |
 | `--dump-ir` | — | `<file>` | No | — | Dump the full parsed intermediate representation to a JSON file. Useful for debugging or building custom tools. |
 | `--validate` | — | — | No | `false` | After parsing, report all `SymbolRef` instances that could not be resolved to a path. Prints each unresolved ref with its name and refid, plus a total count. |
-| `--verbose` | `-v` | — | No | `false` | Print progress messages: input path, file/symbol counts, preset name, each file written. |
+| `--verbose` | `-v` | — | No | `false` | Print progress messages: input path, file/symbol counts, preset name, each file written. Also prints each parse warning prefixed with `[warn]`. |
 | `--dry-run` | — | — | No | `false` | Print what would be written without creating any files. Each output path is printed with a `[dry-run]` prefix. |
 | `--generate-templates` | — | `<dir>` | No | — | Write a skeleton TypeScript template file to the given directory for customization reference. |
 | `--help` | `-h` | — | No | — | Print usage information and exit. |
@@ -121,7 +121,7 @@ npx tsx src/cli.ts \
   --validate
 ```
 
-After parsing, walks all TypeRef objects and reports any SymbolRef where `path` is undefined (meaning the referenced symbol was not found in the index). Example output:
+After parsing, walks all TypeRef objects across all compound types (files, classes, namespaces, groups) and reports any SymbolRef where `path` is undefined (meaning the referenced symbol was not found in the index). Also reports the parse warning count. Example output:
 
 ```
 Unresolved ref: some_external_type (refid: external_8h_1a...)
@@ -161,32 +161,28 @@ Writes `./my-templates/templates.ts` containing a commented-out `Partial<Templat
 
 ## Output File Structure
 
-Given an input XML directory from a project with this source layout:
-
-```
-src/
-  core/lv_obj.h
-  misc/lv_anim.h
-  misc/lv_color.h
-  widgets/button/lv_btn.h
-```
-
-The tool produces:
+Given an input XML directory from a C/C++ project, the tool produces output organized by compound type:
 
 ```
 {output}/
-  core/lv_obj_h.md          (or .mdx with fumadocs preset)
-  misc/lv_anim_h.md
-  misc/lv_color_h.md
-  widgets/button/lv_btn_h.md
+  core/lv_obj_h.md            (file compound — from lv_obj.h)
+  misc/lv_anim_h.md           (file compound — from lv_anim.h)
+  widgets/button/lv_btn_h.md  (file compound — from lv_btn.h)
+  myclass_h.md                (class compound — from MyClass)
+  mylib.md                    (namespace compound — from mylib)
+  mygroup.md                  (group compound — from \defgroup mygroup)
+  mypage.md                   (page compound — from \page mypage)
 ```
 
 Path derivation:
-1. The source file path is extracted from the Doxygen XML `<location>` element (specifically the portion after `/src/`)
-2. Dots are replaced with underscores: `lv_obj.h` → `lv_obj_h`
-3. The template extension is appended: `.md` or `.mdx`
+- **File compounds:** The source file path is extracted from the Doxygen XML `<location>` element. Dots are replaced with underscores: `lv_obj.h` → `lv_obj_h`.
+- **Class compounds:** Derived from the `<location @_file>` attribute, or from the class name with `::` replaced by `/`.
+- **Namespace compounds:** Namespace name with `::` replaced by `/`.
+- **Group compounds:** Sanitized group name.
+- **Page compounds:** Sanitized page name.
+- The template extension is appended: `.md` or `.mdx`
 
-Directories are created automatically. Empty files (headers with no extractable members) are skipped.
+Directories are created automatically. Empty compounds (no extractable members) are skipped.
 
 ---
 
@@ -233,9 +229,11 @@ The `--index` flag produces a JSON file with this structure:
 /api/core/lv_obj_h#lv_obj_create
 ```
 
-**Symbol kinds:** `function`, `enum`, `enumvalue`, `struct`, `typedef`, `macro`, `variable`.
+**Symbol kinds:** `function`, `enum`, `enumvalue`, `struct`, `typedef`, `macro`, `variable`, `friend`.
 
 Enum values are indexed separately. Their anchor points to the parent enum, not the individual value — so clicking an enum value link scrolls to the enum definition.
+
+Class and namespace symbols use qualified names: `MyClass::methodName`, `mylib::init`.
 
 ---
 
@@ -245,13 +243,38 @@ For use in build scripts or custom tooling:
 
 ```ts
 import { parse, render, markdownTemplates, fumadocsPreset } from "doxygen-to-mdx";
-import type { ParseResult, TemplateSet, DoxygenFile } from "doxygen-to-mdx";
+import type {
+  ParseResult, TemplateSet, DoxygenFile,
+  DoxygenCompound, DoxygenClassCompound, DoxygenNamespaceCompound,
+  DoxygenGroupCompound, DoxygenPageCompound, WarningCollector
+} from "doxygen-to-mdx";
 
 // Parse
 const result: ParseResult = await parse("./doxygen-xml");
-console.log(`Parsed ${result.files.length} files, ${Object.keys(result.index).length} symbols`);
+console.log(`Parsed ${result.compounds.length} compounds, ${Object.keys(result.index).length} symbols`);
 
-// Inspect
+// Check warnings
+if (result.warnings.length > 0) {
+  console.log(`${result.warnings.length} warnings during parsing`);
+  for (const w of result.warnings) console.log(`[warn] ${w}`);
+}
+
+// Inspect all compound types
+for (const compound of result.compounds) {
+  if (compound.kind === "file") {
+    console.log(`File ${compound.name}: ${compound.functions.length} functions`);
+  } else if (compound.kind === "class") {
+    console.log(`Class ${compound.name}: ${compound.accessSections.length} access sections`);
+  } else if (compound.kind === "namespace") {
+    console.log(`Namespace ${compound.name}: ${compound.functions.length} functions`);
+  } else if (compound.kind === "group") {
+    console.log(`Group ${compound.title}: ${compound.functions.length} functions`);
+  } else if (compound.kind === "page") {
+    console.log(`Page ${compound.title}`);
+  }
+}
+
+// Backwards-compatible: result.files still works (filtered to file compounds)
 for (const file of result.files) {
   console.log(`${file.name}: ${file.functions.length} functions, ${file.enums.length} enums`);
 }
@@ -282,17 +305,21 @@ With `--verbose`, the tool prints:
 
 ```
 Parsing Doxygen XML from: ./doxygen-xml
-Parsed 216 files, 5100 symbols
+Parsed 230 compounds (200 files, 10 classes, 6 namespaces, 8 groups, 6 pages), 5100 symbols
+2 warnings during parsing
+[warn] Unknown description element: <customtag>
+[warn] Skipping language-specific member kind: slot (Qt/C#/IDL)
 Using preset: fumadocs
-Rendering 216 files
+Rendering 230 compounds
 Wrote: ./docs/api/core/lv_obj_h.mdx
 Wrote: ./docs/api/core/lv_obj_class_h.mdx
+Wrote: ./docs/api/mylib.mdx
 ...
 Wrote 216 files to ./docs/api
 Wrote api-index.json with 5100 symbols to ./api-index.json
 ```
 
-Without `--verbose`, only the final summary lines are printed.
+Without `--verbose`, only the summary lines and warning count are printed. Individual warnings require `--verbose`.
 
 ---
 
@@ -304,7 +331,10 @@ Without `--verbose`, only the final summary lines are printed.
 | Input directory doesn't exist | Prints error, exits with code 1 |
 | No output flag specified | Prints error, exits with code 1 |
 | A compound XML file is missing | Silently skipped (the index.xml may reference files not present in a partial fixture set) |
-| A compound XML file fails to parse | Silently skipped |
-| A struct referenced by `<innerclass>` doesn't have a corresponding XML file | Silently skipped |
+| A compound XML file fails to parse | Warning emitted, compound skipped |
+| A struct referenced by `<innerclass>` doesn't have a corresponding XML file | Warning emitted, struct skipped |
+| Unknown compound kind in index | Warning emitted (e.g., `exception`, `type`, `interface`). `dir` compounds silently skipped. |
+| Unknown member kind in compound | Warning emitted |
+| Unknown description element | Warning emitted, element skipped |
 | Unknown `--preset` value | Falls back to `markdown` |
 | Unknown CLI flag | Prints error, exits with code 1 |
