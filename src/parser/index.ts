@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { XMLParser } from "fast-xml-parser";
-import type { ParseResult } from "./types.js";
+import type { ParseResult, DoxygenFile } from "./types.js";
 import { parseCompound } from "./compound.js";
 import { buildSymbolIndex, resolveRefs } from "./symbol-index.js";
 
@@ -54,9 +54,16 @@ export async function parse(inputDir: string): Promise<ParseResult> {
       .map((e) => [e.refid, e]),
   );
 
-  const files = fileEntries.map((entry) =>
-    parseCompound(inputDir, entry.refid, structEntries),
-  );
+  const files: DoxygenFile[] = [];
+  for (const entry of fileEntries) {
+    const xmlPath = join(inputDir, `${entry.refid}.xml`);
+    if (!existsSync(xmlPath)) continue;
+    try {
+      files.push(parseCompound(inputDir, entry.refid, structEntries));
+    } catch {
+      // Skip files that fail to parse
+    }
+  }
 
   const index = buildSymbolIndex(files);
   resolveRefs(files, index);
