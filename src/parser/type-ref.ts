@@ -3,14 +3,13 @@ import type { TypeRef, SymbolRef } from "./types.js";
 /**
  * Parse a type element that may contain mixed text and <ref> children.
  *
- * fast-xml-parser with preserveOrder gives us arrays like:
- *   [{ "#text": "const " }, { ref: [{ "#text": "lv_obj_t" }], ":@_": { "@_refid": "..." } }, { "#text": " *" }]
+ * fast-xml-parser without preserveOrder merges all text nodes into #text:
  *
- * Without preserveOrder (our default config), mixed content comes as:
- *   { "#text": "const  *", ref: { "#text": "lv_obj_t", "@_refid": "..." } }
- *   or for multiple refs, ref is an array.
+ *   XML: `<type><ref refid="x">lv_obj_t</ref> *</type>`
+ *   Parsed: { "#text": " *", ref: { "#text": "lv_obj_t", "@_refid": "x" } }
  *
- * We handle both the simple string case and the object case.
+ *   XML: `<type>const <ref refid="x">lv_obj_t</ref> *</type>`
+ *   Parsed: { "#text": "const  *", ref: { "#text": "lv_obj_t", "@_refid": "x" } }
  */
 export function parseTypeRef(typeNode: unknown): TypeRef {
   if (typeNode === undefined || typeNode === null) {
@@ -31,89 +30,78 @@ export function parseTypeRef(typeNode: unknown): TypeRef {
 
   const node = typeNode as Record<string, unknown>;
   const refs: SymbolRef[] = [];
-  const textParts: string[] = [];
-
-  // Collect text content
-  if (node["#text"] !== undefined) {
-    textParts.push(String(node["#text"]));
-  }
 
   // Collect refs
   const refNodes = node["ref"];
-  if (refNodes !== undefined) {
-    const refArray = Array.isArray(refNodes) ? refNodes : [refNodes];
-    for (const r of refArray) {
-      if (typeof r === "string") {
-        textParts.push(r);
-        continue;
-      }
-      const refObj = r as Record<string, unknown>;
-      const name = String(refObj["#text"] ?? "");
-      const refid = String(refObj["@_refid"] ?? "");
-      if (name) {
-        refs.push({ name, refid });
-        // The ref text is part of the full type text
-        textParts.push(name);
-      }
+  if (refNodes === undefined) {
+    const text =
+      node["#text"] !== undefined ? String(node["#text"]).trim() : "";
+    return { text, refs: [] };
+  }
+
+  const refArray = Array.isArray(refNodes) ? refNodes : [refNodes];
+  const refNames: string[] = [];
+
+  for (const r of refArray) {
+    if (typeof r === "string") {
+      refNames.push(r);
+      continue;
+    }
+    const refObj = r as Record<string, unknown>;
+    const name = String(refObj["#text"] ?? "");
+    const refid = String(refObj["@_refid"] ?? "");
+    if (name) {
+      refs.push({ name, refid });
+      refNames.push(name);
     }
   }
 
-  // Reconstruct the full text in order.
-  // fast-xml-parser with our config merges text nodes, so we need to reconstruct.
-  // The #text field contains all non-element text concatenated.
-  // We use it as-is since refs are already embedded by name.
-  const text = rebuildTypeText(node);
-
+  const text = rebuildTypeText(node, refNames);
   return { text: text.trim(), refs };
 }
 
 /**
- * Rebuild the full type text from a mixed-content node.
- * fast-xml-parser concatenates all text nodes into #text, losing the position
- * of inline refs. We reconstruct by using #text (which contains surrounding text)
- * and inserting ref names in their logical positions.
+ * Rebuild the full type text by inserting ref names into their gaps.
+ *
+ * fast-xml-parser concatenates all non-element text into #text:
+ * - "const <ref>T</ref> *" → #text="const  *" (double space where ref was)
+ * - "<ref>T</ref> *" → #text=" *" (leading space where ref was at start)
+ * - "<ref>T</ref>" → #text="" or undefined (no surrounding text)
+ *
+ * Strategy: find each double-space gap and insert a ref name.
+ * Handle the edge case of a leading ref (text starts with space).
  */
-function rebuildTypeText(node: Record<string, unknown>): string {
+function rebuildTypeText(
+  node: Record<string, unknown>,
+  refNames: string[],
+): string {
   const rawText = node["#text"] !== undefined ? String(node["#text"]) : "";
-  const refNodes = node["ref"];
 
-  if (refNodes === undefined) {
-    return rawText;
-  }
-
-  const refArray = Array.isArray(refNodes) ? refNodes : [refNodes];
-  const refNames = refArray.map((r) => {
-    if (typeof r === "string") return r;
-    return String((r as Record<string, unknown>)["#text"] ?? "");
-  });
-
-  // fast-xml-parser joins text fragments. The refs appear as gaps in the text.
-  // For a type like "const lv_obj_t *", #text="const  *" and ref text="lv_obj_t"
-  // We split on double-spaces or use the fact that refs fill gaps between text fragments.
-
-  // Simple approach: if there's only raw text, return it.
   if (refNames.length === 0) return rawText;
-
-  // If there's no surrounding text, just join ref names
   if (!rawText) return refNames.join(" ");
 
-  // For mixed content, fast-xml-parser with our config gives #text with all
-  // non-ref text merged. We need to interleave.
-  // A common pattern: "const  *" with ref "lv_obj_t" → "const lv_obj_t *"
-  // We look for runs of multiple spaces as insertion points.
   let result = rawText;
-  for (const name of refNames) {
-    // Replace the first occurrence of double-space with the ref name
-    const doubleSpaceIdx = result.indexOf("  ");
-    if (doubleSpaceIdx !== -1) {
-      result =
-        result.substring(0, doubleSpaceIdx + 1) +
-        name +
-        result.substring(doubleSpaceIdx + 1);
-    } else {
-      // No double-space found — append
-      result = result + " " + name;
-    }
+  let refIdx = 0;
+
+  // Handle leading ref: if text starts with a space, a ref belongs at position 0
+  if (result.startsWith(" ") && refIdx < refNames.length) {
+    result = refNames[refIdx++] + result;
+  }
+
+  // Handle middle refs: replace double-space gaps with ref names
+  while (refIdx < refNames.length) {
+    const gapIdx = result.indexOf("  ");
+    if (gapIdx === -1) break;
+    // Replace "  " (double space) with " refName " preserving spacing
+    result =
+      result.substring(0, gapIdx + 1) +
+      refNames[refIdx++] +
+      result.substring(gapIdx + 1);
+  }
+
+  // Handle trailing refs: if any refs remain, append them
+  while (refIdx < refNames.length) {
+    result = result + " " + refNames[refIdx++];
   }
 
   return result;
