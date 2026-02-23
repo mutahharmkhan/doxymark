@@ -381,14 +381,22 @@ export function resolveDescriptionRefs(
   compounds: DoxygenCompound[],
   refidMap: Record<string, string>,
 ): void {
-  const resolve = (s: string): string =>
-    s.replace(
+  const resolve = (s: string): string => {
+    // Step 1: Resolve {{dxref:...}} placeholders to real paths
+    let result = s.replace(
       /\[([^\]]+)\]\(\{\{dxref:([^}]+)\}\}\)/g,
       (_match, name, refid) => {
         const path = refidMap[refid];
         return path ? `[${name}](${path})` : name;
       },
     );
+    // Step 2: Unwrap backtick-enclosed links: `[name](path)` → [`name`](path)
+    result = result.replace(
+      /`\[([^\]]+)\]\(([^)]+)\)`/g,
+      "[`$1`]($2)",
+    );
+    return result;
+  };
 
   for (const compound of compounds) {
     resolveCompoundDescriptions(compound, resolve);

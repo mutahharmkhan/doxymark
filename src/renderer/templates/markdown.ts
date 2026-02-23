@@ -84,8 +84,6 @@ function hasCppAttributes(fn: DoxygenFunction): boolean {
     fn.isConst ||
     fn.isConstexpr ||
     fn.isNoexcept ||
-    fn.isVolatile ||
-    fn.isInline ||
     fn.isExplicit ||
     fn.virtualKind ||
     fn.isFinal ||
@@ -166,6 +164,13 @@ export const markdownTemplates: TemplateSet = {
       parts.push("| Name | Type | Description |");
       parts.push("|------|------|-------------|");
       for (const param of fn.params) {
+        // Detect variadic params: name is "..." or type is "..." with empty name
+        const isVariadic = param.name === "..." || (param.type.text === "..." && !param.name);
+        if (isVariadic) {
+          const desc = param.description ? sanitizeForTableCell(param.description) : "";
+          parts.push(`| \`...\` | | ${desc} |`);
+          continue;
+        }
         const dirPrefix = param.direction ? `[${param.direction}] ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
         const desc = param.description ? sanitizeForTableCell(param.description) : "";
@@ -342,14 +347,27 @@ export const markdownTemplates: TemplateSet = {
       parts.push("```c");
       if (mac.initializer) {
         parts.push(`#define ${mac.name}(${paramStr}) \\`);
-        parts.push(`    ${mac.initializer}`);
+        const initLines = mac.initializer.split("\n");
+        for (let i = 0; i < initLines.length; i++) {
+          const continuation = i < initLines.length - 1 ? " \\" : "";
+          parts.push(`    ${initLines[i]}${continuation}`);
+        }
       } else {
         parts.push(`#define ${mac.name}(${paramStr})`);
       }
       parts.push("```");
     } else if (mac.initializer) {
       parts.push("```c");
-      parts.push(`#define ${mac.name} ${mac.initializer}`);
+      const initLines = mac.initializer.split("\n");
+      if (initLines.length === 1) {
+        parts.push(`#define ${mac.name} ${mac.initializer}`);
+      } else {
+        parts.push(`#define ${mac.name} ${initLines[0]} \\`);
+        for (let i = 1; i < initLines.length; i++) {
+          const continuation = i < initLines.length - 1 ? " \\" : "";
+          parts.push(`    ${initLines[i]}${continuation}`);
+        }
+      }
       parts.push("```");
     } else {
       parts.push("```c");

@@ -429,6 +429,22 @@ describe("parseDescription", () => {
     });
   });
 
+  describe("computeroutput + ref nesting", () => {
+    it("should produce backtick-wrapped ref placeholder inside computeroutput", () => {
+      // <computeroutput><ref refid="abc">lv_obj_flag_t</ref></computeroutput>
+      const node = [
+        po("para", [
+          po("computeroutput", [
+            po("ref", [text("lv_obj_flag_t")], { refid: "abc" }),
+          ]),
+        ]),
+      ];
+      const result = parseDescription(node);
+      // Parser produces `[name]({{dxref:...}})` — the backtick wrapping is correct at this stage
+      expect(result.markdown).toBe("`[lv_obj_flag_t]({{dxref:abc}})`");
+    });
+  });
+
   describe("interleaving (preserveOrder fix)", () => {
     it("should correctly interleave text and computeroutput", () => {
       // "true: `obj` is in `state`"
