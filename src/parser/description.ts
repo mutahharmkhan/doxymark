@@ -2,7 +2,16 @@ import type { SymbolRef } from "./types.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
 import { ENTITY_MAP } from "./entities.js";
-import { ensureArray } from "./utils.js";
+import type { PONode } from "./xml-helpers.js";
+import {
+  getTagName,
+  getChild,
+  getChildren,
+  findChild,
+  findChildren,
+  getAttr,
+  getText,
+} from "./xml-helpers.js";
 
 /**
  * Result of parsing a description XML node.
@@ -45,6 +54,8 @@ function emptyResult(): DescriptionResult {
 /**
  * Parse a <detaileddescription> or <briefdescription> node into markdown
  * plus extracted structured fields.
+ *
+ * With preserveOrder, the node is a PONode[] array.
  */
 export function parseDescription(
   node: unknown,
@@ -53,7 +64,7 @@ export function parseDescription(
   const result = emptyResult();
   const col = collector ?? createNullCollector();
 
-  if (!node || typeof node !== "object") {
+  if (!node || !Array.isArray(node)) {
     if (typeof node === "string") {
       result.markdown = node.trim();
     }
@@ -61,7 +72,7 @@ export function parseDescription(
   }
 
   const parts: string[] = [];
-  walkNode(node, parts, result, col);
+  walkNodes(node as PONode[], parts, result, col);
   result.markdown = cleanMarkdown(parts.join(""));
 
   return result;
@@ -74,24 +85,23 @@ export function parseBriefDescription(
   node: unknown,
   collector?: WarningCollector,
 ): string {
-  if (!node || typeof node !== "object") {
-    if (typeof node === "string") return node.trim();
-    return "";
-  }
+  if (!node) return "";
+  if (typeof node === "string") return node.trim();
+  if (!Array.isArray(node)) return "";
 
   const result = emptyResult();
   const col = collector ?? createNullCollector();
 
   const parts: string[] = [];
-  walkNode(node, parts, result, col);
+  walkNodes(node as PONode[], parts, result, col);
   return cleanMarkdown(parts.join(""));
 }
 
-/** Set of element names explicitly handled in walkNode. */
-const HANDLED_KEYS = new Set([
+/** Set of element names explicitly handled in walkNodes. */
+const HANDLED_TAGS = new Set([
+  "#text",
   "para",
   "ref",
-  "#text",
   "emphasis",
   "bold",
   "computeroutput",
@@ -105,7 +115,6 @@ const HANDLED_KEYS = new Set([
   "linebreak",
   "formula",
   "heading",
-  // Phase 1: block-level
   "blockquote",
   "variablelist",
   "verbatim",
@@ -115,314 +124,233 @@ const HANDLED_KEYS = new Set([
   "hruler",
   "details",
   "parblock",
-  // Phase 1: sectN
-  "sect1",
-  "sect2",
-  "sect3",
-  "sect4",
-  "sect5",
-  "sect6",
-  // Phase 1: xrefsect
+  "sect1", "sect2", "sect3", "sect4", "sect5", "sect6",
   "xrefsect",
-  // Phase 1: inline markup
-  "s",
-  "strike",
-  "del",
+  "s", "strike", "del",
   "underline",
   "subscript",
   "superscript",
   "nonbreakablespace",
   "emoji",
   // Elements that are part of compound structures (not standalone)
-  "title",
-  "listitem",
-  "parameteritem",
-  "parameternamelist",
-  "parametername",
-  "parameterdescription",
-  "row",
-  "entry",
-  "codeline",
-  "highlight",
-  "sp",
-  "varlistentry",
-  "term",
-  "xreftitle",
-  "xrefdescription",
+  "title", "listitem", "parameteritem", "parameternamelist",
+  "parametername", "parameterdescription",
+  "row", "entry", "codeline", "highlight", "sp",
+  "varlistentry", "term", "xreftitle", "xrefdescription",
   "summary",
   // Diagram elements
-  "dot",
-  "msc",
-  "plantuml",
+  "dot", "msc", "plantuml",
   // Explicit skips (no warning needed)
-  "toclist",
-  "htmlonly",
-  "latexonly",
-  "rtfonly",
-  "docbookonly",
-  "manonly",
-  "xmlonly",
-  "internal",
-  "copydoc",
-  "language",
-  "indexentry",
-  "javadocliteral",
-  "javadoccode",
+  "toclist", "htmlonly", "latexonly", "rtfonly", "docbookonly",
+  "manonly", "xmlonly", "internal", "copydoc", "language",
+  "indexentry", "javadocliteral", "javadoccode",
 ]);
 
-function walkNode(
-  node: unknown,
+/**
+ * Walk an array of preserveOrder nodes, appending markdown to parts.
+ * This is the core of the description parser — because preserveOrder
+ * gives us elements in document order, text and inline elements are
+ * naturally interleaved.
+ */
+function walkNodes(
+  nodes: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  if (node === null || node === undefined) return;
+  for (const node of nodes) {
+    const tag = getTagName(node);
+    const children = node[tag] as PONode[];
 
-  if (typeof node === "string") {
-    parts.push(node);
-    return;
-  }
+    switch (tag) {
+      case "#text":
+        parts.push(String(node["#text"]));
+        break;
 
-  if (typeof node === "number") {
-    parts.push(String(node));
-    return;
-  }
+      case "para":
+        walkNodes(children, parts, result, collector);
+        parts.push("\n\n");
+        break;
 
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      walkNode(child, parts, result, collector);
+      case "ref":
+        handleRef(node, children, parts, result);
+        break;
+
+      case "emphasis":
+        parts.push("*");
+        walkNodes(children, parts, result, collector);
+        parts.push("*");
+        break;
+
+      case "bold":
+        parts.push("**");
+        walkNodes(children, parts, result, collector);
+        parts.push("**");
+        break;
+
+      case "computeroutput":
+        parts.push("`");
+        walkNodes(children, parts, result, collector);
+        parts.push("`");
+        break;
+
+      case "programlisting":
+        handleProgramListing(node, children, parts);
+        break;
+
+      case "orderedlist":
+        handleOrderedList(children, parts, result, collector);
+        break;
+
+      case "itemizedlist":
+        handleItemizedList(children, parts, result, collector);
+        break;
+
+      case "simplesect":
+        handleSimpleSect(node, children, parts, result, collector);
+        break;
+
+      case "parameterlist":
+        handleParameterList(node, children, result, collector);
+        break;
+
+      case "ulink":
+        handleUlink(node, children, parts);
+        break;
+
+      case "table":
+        handleTable(children, parts, result, collector);
+        break;
+
+      case "linebreak":
+        parts.push("<br/>");
+        break;
+
+      case "formula":
+        handleFormula(children, parts);
+        break;
+
+      case "heading": {
+        const level = Number(getAttr(node, "level") ?? 3);
+        parts.push("\n" + "#".repeat(level) + " ");
+        walkNodes(children, parts, result, collector);
+        parts.push("\n\n");
+        break;
+      }
+
+      case "sect1": case "sect2": case "sect3":
+      case "sect4": case "sect5": case "sect6":
+        handleSect(children, parseInt(tag.slice(4)), parts, result, collector);
+        break;
+
+      case "xrefsect":
+        handleXrefSect(children, parts, result, collector);
+        break;
+
+      case "blockquote":
+        handleBlockquote(children, parts, result, collector);
+        break;
+
+      case "variablelist":
+        handleVariableList(children, parts, result, collector);
+        break;
+
+      case "verbatim":
+        handleCodeBlock(children, parts, result, collector);
+        break;
+
+      case "image":
+        handleImage(node, children, parts);
+        break;
+
+      case "anchor": {
+        const anchorId = getAttr(node, "id") ?? "";
+        if (anchorId) {
+          parts.push(`<a id="${anchorId}"></a>`);
+        }
+        break;
+      }
+
+      case "preformatted":
+        handleCodeBlock(children, parts, result, collector);
+        break;
+
+      case "hruler":
+        parts.push("\n---\n\n");
+        break;
+
+      case "details":
+        handleDetails(children, node, parts, result, collector);
+        break;
+
+      case "parblock":
+        walkNodes(children, parts, result, collector);
+        break;
+
+      // Diagram elements
+      case "dot":
+      case "msc":
+      case "plantuml":
+        handleDiagram(children, tag, parts);
+        break;
+
+      // Strikethrough variants
+      case "s":
+      case "strike":
+      case "del":
+        parts.push("~~");
+        walkNodes(children, parts, result, collector);
+        parts.push("~~");
+        break;
+
+      case "underline":
+        parts.push("<u>");
+        walkNodes(children, parts, result, collector);
+        parts.push("</u>");
+        break;
+
+      case "subscript":
+        parts.push("<sub>");
+        walkNodes(children, parts, result, collector);
+        parts.push("</sub>");
+        break;
+
+      case "superscript":
+        parts.push("<sup>");
+        walkNodes(children, parts, result, collector);
+        parts.push("</sup>");
+        break;
+
+      case "nonbreakablespace":
+        parts.push("\u00A0");
+        break;
+
+      case "emoji":
+        handleEmoji(node, parts);
+        break;
+
+      default: {
+        // Check entity map first
+        const entityChar = ENTITY_MAP[tag];
+        if (entityChar !== undefined) {
+          parts.push(entityChar);
+        } else if (!HANDLED_TAGS.has(tag)) {
+          collector.warn(`Unknown description element: <${tag}>`);
+        }
+        break;
+      }
     }
-    return;
-  }
-
-  if (typeof node !== "object") return;
-
-  const obj = node as Record<string, unknown>;
-
-  // Handle each known element type
-  if ("para" in obj) {
-    handlePara(obj["para"], parts, result, collector);
-  }
-
-  if ("ref" in obj) {
-    handleRef(obj, parts, result);
-  }
-
-  if ("#text" in obj && !("ref" in obj) && !("para" in obj)) {
-    parts.push(String(obj["#text"]));
-  }
-
-  if ("emphasis" in obj) {
-    parts.push("*");
-    walkNode(obj["emphasis"], parts, result, collector);
-    parts.push("*");
-  }
-
-  if ("bold" in obj) {
-    parts.push("**");
-    walkNode(obj["bold"], parts, result, collector);
-    parts.push("**");
-  }
-
-  if ("computeroutput" in obj) {
-    parts.push("`");
-    walkNode(obj["computeroutput"], parts, result, collector);
-    parts.push("`");
-  }
-
-  if ("programlisting" in obj) {
-    handleProgramListing(obj, parts);
-  }
-
-  if ("orderedlist" in obj) {
-    handleOrderedList(obj["orderedlist"], parts, result, collector);
-  }
-
-  if ("itemizedlist" in obj) {
-    handleItemizedList(obj["itemizedlist"], parts, result, collector);
-  }
-
-  if ("simplesect" in obj) {
-    handleSimpleSect(obj, parts, result, collector);
-  }
-
-  if ("parameterlist" in obj) {
-    handleParameterList(obj, result, collector);
-  }
-
-  if ("ulink" in obj) {
-    handleUlink(obj, parts);
-  }
-
-  if ("table" in obj) {
-    handleTable(obj["table"], parts, result, collector);
-  }
-
-  if ("linebreak" in obj) {
-    parts.push("<br/>");
-  }
-
-  if ("formula" in obj) {
-    handleFormula(obj["formula"], parts);
-  }
-
-  if ("heading" in obj) {
-    const level = Number(obj["@_level"] ?? 3);
-    parts.push("\n" + "#".repeat(level) + " ");
-    walkNode(obj["heading"], parts, result, collector);
-    parts.push("\n\n");
-  }
-
-  // Phase 1: sect1-sect6
-  for (let i = 1; i <= 6; i++) {
-    const key = `sect${i}`;
-    if (key in obj) {
-      handleSect(obj[key], i, parts, result, collector);
-    }
-  }
-
-  // Phase 1: xrefsect
-  if ("xrefsect" in obj) {
-    handleXrefSect(obj["xrefsect"], parts, result, collector);
-  }
-
-  // Phase 1: block-level elements
-  if ("blockquote" in obj) {
-    handleBlockquote(obj["blockquote"], parts, result, collector);
-  }
-
-  if ("variablelist" in obj) {
-    handleVariableList(obj["variablelist"], parts, result, collector);
-  }
-
-  if ("verbatim" in obj) {
-    handleCodeBlock(obj["verbatim"], parts, result, collector);
-  }
-
-  if ("image" in obj) {
-    handleImage(obj, parts);
-  }
-
-  if ("anchor" in obj) {
-    const anchorId = String(
-      typeof obj["anchor"] === "object" && obj["anchor"] !== null
-        ? (obj["anchor"] as Record<string, unknown>)["@_id"] ?? ""
-        : obj["@_id"] ?? "",
-    );
-    if (anchorId) {
-      parts.push(`<a id="${anchorId}"></a>`);
-    }
-  }
-
-  if ("preformatted" in obj) {
-    handleCodeBlock(obj["preformatted"], parts, result, collector);
-  }
-
-  if ("hruler" in obj) {
-    parts.push("\n---\n\n");
-  }
-
-  if ("details" in obj) {
-    handleDetails(obj["details"], parts, result, collector);
-  }
-
-  if ("parblock" in obj) {
-    walkNode(obj["parblock"], parts, result, collector);
-  }
-
-  // Diagram elements
-  for (const lang of ["dot", "msc", "plantuml"] as const) {
-    if (lang in obj) {
-      handleDiagram(obj[lang], lang, parts);
-    }
-  }
-
-  // Phase 1: inline markup — strikethrough variants
-  for (const tag of ["s", "strike", "del"] as const) {
-    if (tag in obj) {
-      parts.push("~~");
-      walkNode(obj[tag], parts, result, collector);
-      parts.push("~~");
-    }
-  }
-
-  if ("underline" in obj) {
-    parts.push("<u>");
-    walkNode(obj["underline"], parts, result, collector);
-    parts.push("</u>");
-  }
-
-  if ("subscript" in obj) {
-    parts.push("<sub>");
-    walkNode(obj["subscript"], parts, result, collector);
-    parts.push("</sub>");
-  }
-
-  if ("superscript" in obj) {
-    parts.push("<sup>");
-    walkNode(obj["superscript"], parts, result, collector);
-    parts.push("</sup>");
-  }
-
-  if ("nonbreakablespace" in obj) {
-    parts.push("\u00A0");
-  }
-
-  if ("emoji" in obj) {
-    handleEmoji(obj, parts);
-  }
-
-  // Entity + unknown element catch-all
-  for (const key of Object.keys(obj)) {
-    if (key.startsWith("@_")) continue;
-    if (key === "#text") continue;
-    if (HANDLED_KEYS.has(key)) continue;
-
-    const entityChar = ENTITY_MAP[key];
-    if (entityChar !== undefined) {
-      parts.push(entityChar);
-    } else {
-      collector.warn(`Unknown description element: <${key}>`);
-    }
-  }
-}
-
-function handlePara(
-  paraNode: unknown,
-  parts: string[],
-  result: DescriptionResult,
-  collector: WarningCollector,
-): void {
-  if (Array.isArray(paraNode)) {
-    for (const p of paraNode) {
-      walkNode(p, parts, result, collector);
-      parts.push("\n\n");
-    }
-  } else {
-    walkNode(paraNode, parts, result, collector);
-    parts.push("\n\n");
   }
 }
 
 function handleRef(
-  obj: Record<string, unknown>,
+  node: PONode,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
 ): void {
-  const refNode = obj["ref"];
-  let name: string;
-  let refid: string;
-
-  if (typeof refNode === "string") {
-    name = refNode;
-    refid = String(obj["@_refid"] ?? "");
-  } else if (typeof refNode === "object" && refNode !== null) {
-    const r = refNode as Record<string, unknown>;
-    name = String(r["#text"] ?? "");
-    refid = String(r["@_refid"] ?? "");
-  } else {
-    return;
-  }
+  const name = getText(children);
+  const refid = getAttr(node, "refid") ?? "";
 
   if (name) {
     const ref: SymbolRef = { name, refid };
@@ -432,13 +360,11 @@ function handleRef(
 }
 
 function handleProgramListing(
-  obj: Record<string, unknown>,
+  node: PONode,
+  children: PONode[],
   parts: string[],
 ): void {
-  const listing = obj["programlisting"] as Record<string, unknown>;
-  if (!listing) return;
-
-  const filename = String(obj["@_filename"] ?? listing["@_filename"] ?? "");
+  const filename = getAttr(node, "filename") ?? "";
   let lang = "c";
   if (filename) {
     if (filename.endsWith(".py")) lang = "python";
@@ -454,71 +380,46 @@ function handleProgramListing(
 
   parts.push("\n```" + lang + "\n");
 
-  const codelines = listing["codeline"];
-  if (codelines) {
-    const lines = ensureArray(codelines);
-    for (const line of lines) {
-      const lineObj = line as Record<string, unknown>;
-      const highlight = lineObj["highlight"];
-      if (highlight) {
-        const highlights = ensureArray(highlight);
-        for (const h of highlights) {
-          if (typeof h === "string") {
-            parts.push(h);
-          } else if (typeof h === "object" && h !== null) {
-            const hObj = h as Record<string, unknown>;
-            // Iterate keys in order to best-effort preserve XML element ordering
-            for (const key of Object.keys(hObj)) {
-              if (key.startsWith("@_")) continue;
-              if (key === "#text") {
-                parts.push(String(hObj["#text"]));
-              } else if (key === "sp") {
-                const spVal = hObj["sp"];
-                if (Array.isArray(spVal)) {
-                  for (const _ of spVal) parts.push(" ");
-                } else {
-                  parts.push(" ");
-                }
-              } else if (key === "ref") {
-                const ref = hObj["ref"];
-                if (typeof ref === "string") parts.push(ref);
-                else if (Array.isArray(ref)) {
-                  for (const r of ref) {
-                    if (typeof r === "string") parts.push(r);
-                    else if (typeof r === "object" && r !== null) {
-                      parts.push(String((r as Record<string, unknown>)["#text"] ?? ""));
-                    }
-                  }
-                } else if (typeof ref === "object" && ref !== null) {
-                  parts.push(
-                    String((ref as Record<string, unknown>)["#text"] ?? ""),
-                  );
-                }
-              }
-            }
-          }
+  // Walk codeline children
+  const codelineNodes = findChildren(children, "codeline");
+  for (const clNode of codelineNodes) {
+    const clChildren = clNode["codeline"] as PONode[];
+    // Walk highlight children
+    const highlightNodes = findChildren(clChildren, "highlight");
+    for (const hNode of highlightNodes) {
+      const hChildren = hNode["highlight"] as PONode[];
+      for (const item of hChildren) {
+        const itemTag = getTagName(item);
+        if (itemTag === "#text") {
+          parts.push(String(item["#text"]));
+        } else if (itemTag === "sp") {
+          parts.push(" ");
+        } else if (itemTag === "ref") {
+          const refChildren = item["ref"] as PONode[];
+          parts.push(getText(refChildren));
         }
       }
-      parts.push("\n");
     }
+    parts.push("\n");
   }
 
   parts.push("```\n\n");
 }
 
 function handleOrderedList(
-  list: unknown,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  const items = getListItems(list);
+  const items = findChildren(children, "listitem");
   let i = 1;
   parts.push("\n");
-  for (const item of items) {
+  for (const itemNode of items) {
+    const itemChildren = itemNode["listitem"] as PONode[];
     parts.push(`${i}. `);
     const itemParts: string[] = [];
-    walkNode(item, itemParts, result, collector);
+    walkNodes(itemChildren, itemParts, result, collector);
     parts.push(cleanMarkdown(itemParts.join("")).replace(/\n\n$/, ""));
     parts.push("\n");
     i++;
@@ -527,43 +428,37 @@ function handleOrderedList(
 }
 
 function handleItemizedList(
-  list: unknown,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  const items = getListItems(list);
+  const items = findChildren(children, "listitem");
   parts.push("\n");
-  for (const item of items) {
+  for (const itemNode of items) {
+    const itemChildren = itemNode["listitem"] as PONode[];
     parts.push("- ");
     const itemParts: string[] = [];
-    walkNode(item, itemParts, result, collector);
+    walkNodes(itemChildren, itemParts, result, collector);
     parts.push(cleanMarkdown(itemParts.join("")).replace(/\n\n$/, ""));
     parts.push("\n");
   }
   parts.push("\n");
 }
 
-function getListItems(list: unknown): unknown[] {
-  if (!list || typeof list !== "object") return [];
-  const obj = list as Record<string, unknown>;
-  return ensureArray(obj["listitem"]);
-}
-
 function handleSimpleSect(
-  obj: Record<string, unknown>,
+  node: PONode,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  const sect = obj["simplesect"] as Record<string, unknown>;
-  if (!sect) return;
+  const kind = getAttr(node, "kind") ?? "";
 
-  const kind = String(obj["@_kind"] ?? sect["@_kind"] ?? "");
   // Use isolated result to prevent double-counting nested content
   const sectResult = emptyResult();
   const contentParts: string[] = [];
-  walkNode(sect, contentParts, sectResult, collector);
+  walkNodes(children, contentParts, sectResult, collector);
   const content = cleanMarkdown(contentParts.join(""));
   // Merge only refs back into the parent result
   result.refs.push(...sectResult.refs);
@@ -589,12 +484,16 @@ function handleSimpleSect(
       break;
     case "par": {
       // <par> has a <title> child that becomes the section heading
-      const title = sect["title"]
-        ? cleanMarkdown(String(sect["title"]))
+      const titleChildren = getChild(children, "title");
+      const title = titleChildren
+        ? cleanMarkdown(getText(titleChildren))
         : "Note";
+      // Get content from para children
       const parParts: string[] = [];
-      if (sect["para"]) {
-        handlePara(sect["para"], parParts, result, collector);
+      const paraChildren = getChildren(children, "para");
+      for (const paraChild of paraChildren) {
+        walkNodes(paraChild, parParts, result, collector);
+        parParts.push("\n\n");
       }
       const parContent = cleanMarkdown(parParts.join(""));
       if (!result.additionalSections[title]) {
@@ -635,17 +534,12 @@ function handleSimpleSect(
 }
 
 function handleParameterList(
-  obj: Record<string, unknown>,
+  node: PONode,
+  children: PONode[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  const paramList = obj["parameterlist"] as Record<string, unknown>;
-  if (!paramList) return;
-
-  const kind = String(obj["@_kind"] ?? paramList["@_kind"] ?? "param");
-
-  const itemArray = ensureArray(paramList["parameteritem"]);
-  if (itemArray.length === 0) return;
+  const kind = getAttr(node, "kind") ?? "param";
 
   // Choose target map based on kind
   let targetMap: Map<string, string>;
@@ -668,24 +562,21 @@ function handleParameterList(
       break;
   }
 
-  for (const item of itemArray) {
-    const itemObj = item as Record<string, unknown>;
-    const nameList = itemObj["parameternamelist"] as Record<string, unknown>;
-    if (!nameList) continue;
+  const itemNodes = findChildren(children, "parameteritem");
+  for (const itemNode of itemNodes) {
+    const itemChildren = itemNode["parameteritem"] as PONode[];
 
-    const paramName = nameList["parametername"];
-    let name: string;
-    let direction: string | undefined;
+    // Get parameternamelist
+    const nameListChildren = getChild(itemChildren, "parameternamelist");
+    if (!nameListChildren) continue;
 
-    if (typeof paramName === "string") {
-      name = paramName;
-    } else if (typeof paramName === "object" && paramName !== null) {
-      const pn = paramName as Record<string, unknown>;
-      name = String(pn["#text"] ?? "");
-      direction = pn["@_direction"] as string | undefined;
-    } else {
-      continue;
-    }
+    // Get parametername
+    const paramNameNode = findChild(nameListChildren, "parametername");
+    if (!paramNameNode) continue;
+
+    const paramNameChildren = paramNameNode["parametername"] as PONode[];
+    const name = getText(paramNameChildren);
+    const direction = getAttr(paramNameNode, "direction");
 
     // Store direction for param kind
     if (direction && kind === "param") {
@@ -698,11 +589,12 @@ function handleParameterList(
       }
     }
 
-    const descNode = itemObj["parameterdescription"];
-    if (descNode) {
+    // Get parameterdescription
+    const descChildren = getChild(itemChildren, "parameterdescription");
+    if (descChildren) {
       const descParts: string[] = [];
       const descResult = emptyResult();
-      walkNode(descNode, descParts, descResult, collector);
+      walkNodes(descChildren, descParts, descResult, collector);
       targetMap.set(name, cleanMarkdown(descParts.join("")));
       // Merge refs
       result.refs.push(...descResult.refs);
@@ -711,73 +603,63 @@ function handleParameterList(
 }
 
 function handleSect(
-  sectNode: unknown,
+  children: PONode[],
   level: number,
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  if (!sectNode || typeof sectNode !== "object") return;
+  // Title
+  const titleChildren = getChild(children, "title");
+  if (titleChildren) {
+    const headingLevel = level + 1;
+    parts.push("\n" + "#".repeat(headingLevel) + " ");
+    walkNodes(titleChildren, parts, result, collector);
+    parts.push("\n\n");
+  }
 
-  const sectArray = ensureArray(sectNode);
+  // Para children
+  const paraArrays = getChildren(children, "para");
+  for (const paraChildren of paraArrays) {
+    walkNodes(paraChildren, parts, result, collector);
+    parts.push("\n\n");
+  }
 
-  for (const sect of sectArray) {
-    const sectObj = sect as Record<string, unknown>;
-
-    // Title
-    if (sectObj["title"]) {
-      // sect1 -> ##, sect2 -> ###, etc. (offset by 1 since page heading is #)
-      const headingLevel = level + 1;
-      parts.push("\n" + "#".repeat(headingLevel) + " ");
-      walkNode(sectObj["title"], parts, result, collector);
-      parts.push("\n\n");
-    }
-
-    // Para children
-    if (sectObj["para"]) {
-      handlePara(sectObj["para"], parts, result, collector);
-    }
-
-    // Nested sect(N+1)
-    const nextKey = `sect${level + 1}`;
-    if (nextKey in sectObj) {
-      handleSect(sectObj[nextKey], level + 1, parts, result, collector);
-    }
+  // Nested sect(N+1)
+  const nextTag = `sect${level + 1}`;
+  const nestedSectNodes = findChildren(children, nextTag);
+  for (const nestedNode of nestedSectNodes) {
+    const nestedChildren = nestedNode[nextTag] as PONode[];
+    handleSect(nestedChildren, level + 1, parts, result, collector);
   }
 }
 
 function handleXrefSect(
-  xrefNode: unknown,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  if (!xrefNode || typeof xrefNode !== "object") return;
+  const titleChildren = getChild(children, "xreftitle");
+  const title = titleChildren ? getText(titleChildren) : "Reference";
 
-  const xrefArray = ensureArray(xrefNode);
-
-  for (const xref of xrefArray) {
-    const xrefObj = xref as Record<string, unknown>;
-    const title = xrefObj["xreftitle"]
-      ? String(xrefObj["xreftitle"])
-      : "Reference";
-    const descParts: string[] = [];
-    if (xrefObj["xrefdescription"]) {
-      walkNode(xrefObj["xrefdescription"], descParts, result, collector);
-    }
-    const desc = cleanMarkdown(descParts.join(""));
-    parts.push(`\n> **${title}:** ${desc}\n\n`);
+  const descChildren = getChild(children, "xrefdescription");
+  const descParts: string[] = [];
+  if (descChildren) {
+    walkNodes(descChildren, descParts, result, collector);
   }
+  const desc = cleanMarkdown(descParts.join(""));
+  parts.push(`\n> **${title}:** ${desc}\n\n`);
 }
 
 function handleBlockquote(
-  node: unknown,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
   const innerParts: string[] = [];
-  walkNode(node, innerParts, result, collector);
+  walkNodes(children, innerParts, result, collector);
   const content = cleanMarkdown(innerParts.join(""));
   const quoted = content
     .split("\n")
@@ -787,114 +669,83 @@ function handleBlockquote(
 }
 
 function handleVariableList(
-  node: unknown,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  if (!node || typeof node !== "object") return;
-  const obj = node as Record<string, unknown>;
-
-  const varEntries = obj["varlistentry"];
-  const listItems = obj["listitem"];
-  if (!varEntries) return;
-
-  const entries = ensureArray(varEntries);
-  const items = listItems
-    ? Array.isArray(listItems)
-      ? listItems
-      : [listItems]
-    : [];
+  const entryNodes = findChildren(children, "varlistentry");
+  const itemNodes = findChildren(children, "listitem");
 
   parts.push("\n");
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i] as Record<string, unknown>;
+  for (let i = 0; i < entryNodes.length; i++) {
+    const entryChildren = entryNodes[i]["varlistentry"] as PONode[];
+    const termChildren = getChild(entryChildren, "term");
     const termParts: string[] = [];
-    if (entry["term"]) {
-      walkNode(entry["term"], termParts, result, collector);
+    if (termChildren) {
+      walkNodes(termChildren, termParts, result, collector);
     }
     parts.push(`**${cleanMarkdown(termParts.join(""))}**\n`);
 
-    if (i < items.length) {
+    if (i < itemNodes.length) {
+      const defChildren = itemNodes[i]["listitem"] as PONode[];
       const defParts: string[] = [];
-      walkNode(items[i], defParts, result, collector);
+      walkNodes(defChildren, defParts, result, collector);
       parts.push(`: ${cleanMarkdown(defParts.join(""))}\n\n`);
     }
   }
 }
 
 function handleImage(
-  obj: Record<string, unknown>,
+  node: PONode,
+  children: PONode[],
   parts: string[],
 ): void {
-  const imageNode = obj["image"];
-  const imageType = String(
-    obj["@_type"] ??
-      (typeof imageNode === "object" && imageNode !== null
-        ? (imageNode as Record<string, unknown>)["@_type"]
-        : "") ??
-      "",
-  );
+  const imageType = getAttr(node, "type") ?? "";
 
   // Only render HTML images (skip latex/rtf)
   if (imageType && imageType !== "html") return;
 
-  const name = String(
-    obj["@_name"] ??
-      (typeof imageNode === "object" && imageNode !== null
-        ? (imageNode as Record<string, unknown>)["@_name"]
-        : "") ??
-      "",
-  );
-  const alt =
-    typeof imageNode === "string"
-      ? imageNode
-      : typeof imageNode === "object" && imageNode !== null
-        ? String((imageNode as Record<string, unknown>)["#text"] ?? name)
-        : name;
+  const name = getAttr(node, "name") ?? "";
+  const alt = getText(children) || name;
 
   parts.push(`![${alt}](${name})`);
 }
 
 function handleDetails(
-  node: unknown,
+  children: PONode[],
+  node: PONode,
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  if (!node || typeof node !== "object") {
-    parts.push("<details>\n");
-    if (typeof node === "string") parts.push(node);
-    parts.push("\n</details>\n\n");
-    return;
-  }
-
-  const obj = node as Record<string, unknown>;
   parts.push("<details>");
 
-  if (obj["summary"]) {
+  const summaryChildren = getChild(children, "summary");
+  if (summaryChildren) {
     parts.push("<summary>");
-    walkNode(obj["summary"], parts, result, collector);
+    walkNodes(summaryChildren, parts, result, collector);
     parts.push("</summary>");
   }
 
   parts.push("\n");
-  // Walk remaining content
-  const contentKeys = Object.keys(obj).filter(
-    (k) => k !== "summary" && !k.startsWith("@_"),
-  );
-  for (const key of contentKeys) {
-    if (key === "para") {
-      handlePara(obj["para"], parts, result, collector);
+  // Walk remaining content (para elements, etc.)
+  for (const child of children) {
+    const childTag = getTagName(child);
+    if (childTag === "summary") continue; // already handled
+    if (childTag === "para") {
+      const paraChildren = child["para"] as PONode[];
+      walkNodes(paraChildren, parts, result, collector);
+      parts.push("\n\n");
     } else {
-      walkNode(obj[key], parts, result, collector);
+      walkNodes([child], parts, result, collector);
     }
   }
   parts.push("</details>\n\n");
 }
 
 function handleCodeBlock(
-  node: unknown,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
@@ -902,105 +753,67 @@ function handleCodeBlock(
 ): void {
   const langSuffix = lang ? lang : "";
   parts.push(`\n\`\`\`${langSuffix}\n`);
-  if (typeof node === "string") {
-    parts.push(node);
+  // For verbatim/preformatted, the content is typically just #text children
+  const text = getText(children);
+  if (text) {
+    parts.push(text);
   } else {
-    walkNode(node, parts, result, collector);
+    walkNodes(children, parts, result, collector);
   }
   parts.push("\n```\n\n");
 }
 
 function handleDiagram(
-  node: unknown,
+  children: PONode[],
   lang: string,
   parts: string[],
 ): void {
-  const content = typeof node === "string" ? node
-    : String((node as Record<string, unknown>)?.["#text"] ?? "");
+  const content = getText(children);
   parts.push(`\n\`\`\`${lang}\n${content}\n\`\`\`\n\n`);
 }
 
 function handleEmoji(
-  obj: Record<string, unknown>,
+  node: PONode,
   parts: string[],
 ): void {
-  const emojiNode = obj["emoji"];
-  if (typeof emojiNode === "object" && emojiNode !== null) {
-    const emojiObj = emojiNode as Record<string, unknown>;
-    const unicode = emojiObj["@_unicode"] as string | undefined;
-    const name = emojiObj["@_name"] as string | undefined;
-    if (unicode) {
-      // Convert hex code point to character
-      const codePoint = parseInt(unicode, 16);
-      if (!isNaN(codePoint)) {
-        parts.push(String.fromCodePoint(codePoint));
-      } else {
-        parts.push(unicode);
-      }
-    } else if (name) {
-      parts.push(`:${name}:`);
-    }
-  } else if (typeof emojiNode === "string") {
-    parts.push(emojiNode);
-  }
-  // Also check attributes directly on parent
-  const unicode = obj["@_unicode"] as string | undefined;
-  const name = obj["@_name"] as string | undefined;
-  if (
-    unicode &&
-    !(typeof obj["emoji"] === "object" && obj["emoji"] !== null)
-  ) {
+  const unicode = getAttr(node, "unicode");
+  const name = getAttr(node, "name");
+  if (unicode) {
     const codePoint = parseInt(unicode, 16);
     if (!isNaN(codePoint)) {
       parts.push(String.fromCodePoint(codePoint));
+    } else {
+      parts.push(unicode);
     }
-  } else if (
-    name &&
-    !(typeof obj["emoji"] === "object" && obj["emoji"] !== null)
-  ) {
+  } else if (name) {
     parts.push(`:${name}:`);
   }
 }
 
-function handleUlink(obj: Record<string, unknown>, parts: string[]): void {
-  const url = String(obj["@_url"] ?? "");
-  const ulink = obj["ulink"];
-  let text: string;
-  if (typeof ulink === "string") {
-    text = ulink;
-  } else if (typeof ulink === "object" && ulink !== null) {
-    text = String((ulink as Record<string, unknown>)["#text"] ?? url);
-  } else {
-    text = url;
-  }
+function handleUlink(node: PONode, children: PONode[], parts: string[]): void {
+  const url = getAttr(node, "url") ?? "";
+  const text = getText(children) || url;
   parts.push(`[${text}](${url})`);
 }
 
 function handleTable(
-  table: unknown,
+  children: PONode[],
   parts: string[],
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
-  if (!table || typeof table !== "object") return;
-  const tableObj = table as Record<string, unknown>;
-  const rows = tableObj["row"];
-  if (!rows) return;
-
-  const rowArray = ensureArray(rows);
+  const rowNodes = findChildren(children, "row");
   parts.push("\n");
 
-  for (let i = 0; i < rowArray.length; i++) {
-    const row = rowArray[i] as Record<string, unknown>;
-    const entries = row["entry"];
-    if (!entries) continue;
-
-    const entryArray = ensureArray(entries);
+  for (let i = 0; i < rowNodes.length; i++) {
+    const rowChildren = rowNodes[i]["row"] as PONode[];
+    const entryNodeWrappers = findChildren(rowChildren, "entry");
     const cells: string[] = [];
 
-    for (const entry of entryArray) {
+    for (const entryNode of entryNodeWrappers) {
+      const entryChildren = entryNode["entry"] as PONode[];
       const cellParts: string[] = [];
-      walkNode(entry, cellParts, result, collector);
+      walkNodes(entryChildren, cellParts, result, collector);
       cells.push(cleanMarkdown(cellParts.join("")).replace(/\n/g, " "));
     }
 
@@ -1014,8 +827,9 @@ function handleTable(
   parts.push("\n");
 }
 
-function handleFormula(formula: unknown, parts: string[]): void {
-  if (typeof formula !== "string") return;
+function handleFormula(children: PONode[], parts: string[]): void {
+  const formula = getText(children);
+  if (!formula) return;
   if (formula.startsWith("\\[") && formula.endsWith("\\]")) {
     parts.push("\n$$\n" + formula.slice(2, -2).trim() + "\n$$\n");
   } else if (formula.startsWith("$") && formula.endsWith("$")) {

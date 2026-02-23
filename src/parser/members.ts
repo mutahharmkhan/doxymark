@@ -13,9 +13,16 @@ import { parseTypeRef } from "./type-ref.js";
 import { parseDescription, parseBriefDescription } from "./description.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
-import { ensureArray } from "./utils.js";
-
-type MemberDef = Record<string, unknown>;
+import type { PONode } from "./xml-helpers.js";
+import {
+  getTagName,
+  getChild,
+  getChildren,
+  findChild,
+  findChildren,
+  getAttr,
+  getText,
+} from "./xml-helpers.js";
 
 export interface ExtractedMembers {
   functions: DoxygenFunction[];
@@ -26,8 +33,12 @@ export interface ExtractedMembers {
   friends: DoxygenFriend[];
 }
 
+/**
+ * Extract members from an array of sectiondef node wrappers.
+ * Each wrapper is a PONode with key "sectiondef" → children.
+ */
 export function extractMembers(
-  sectionDefs: unknown[],
+  sectionDefWrappers: PONode[],
   collector?: WarningCollector,
 ): ExtractedMembers {
   const col = collector ?? createNullCollector();
@@ -40,33 +51,35 @@ export function extractMembers(
     friends: [],
   };
 
-  for (const section of sectionDefs) {
-    const sectionObj = section as Record<string, unknown>;
-    const members = ensureArray(sectionObj["memberdef"]);
-    if (members.length === 0) continue;
+  for (const wrapper of sectionDefWrappers) {
+    const sectionChildren = wrapper["sectiondef"] as PONode[];
+    if (!sectionChildren) continue;
 
-    for (const member of members) {
-      const m = member as MemberDef;
-      const kind = String(m["@_kind"] ?? "");
+    const memberNodes = findChildren(sectionChildren, "memberdef");
+    if (memberNodes.length === 0) continue;
+
+    for (const memberNode of memberNodes) {
+      const mChildren = memberNode["memberdef"] as PONode[];
+      const kind = getAttr(memberNode, "kind") ?? "";
 
       switch (kind) {
         case "function":
-          result.functions.push(extractFunction(m, col));
+          result.functions.push(extractFunction(memberNode, mChildren, col));
           break;
         case "enum":
-          result.enums.push(extractEnum(m, col));
+          result.enums.push(extractEnum(memberNode, mChildren, col));
           break;
         case "typedef":
-          result.typedefs.push(extractTypedef(m, col));
+          result.typedefs.push(extractTypedef(memberNode, mChildren, col));
           break;
         case "define":
-          result.macros.push(extractMacro(m, col));
+          result.macros.push(extractMacro(memberNode, mChildren, col));
           break;
         case "variable":
-          result.variables.push(extractVariable(m, col));
+          result.variables.push(extractVariable(memberNode, mChildren, col));
           break;
         case "friend":
-          result.friends.push(extractFriend(m, col));
+          result.friends.push(extractFriend(memberNode, mChildren, col));
           break;
         case "signal":
         case "slot":
@@ -76,7 +89,7 @@ export function extractMembers(
         case "prototype":
         case "interface":
         case "service":
-          col.warn(`Skipping unsupported member kind "${kind}": ${String(m["name"] ?? "")}`);
+          col.warn(`Skipping unsupported member kind "${kind}": ${getText(getChild(mChildren, "name") ?? [])}`);
           break;
         default:
           col.warn(`Unknown member kind: ${kind}`);
@@ -89,20 +102,21 @@ export function extractMembers(
 }
 
 function extractFunction(
-  m: MemberDef,
+  node: PONode,
+  children: PONode[],
   collector: WarningCollector,
 ): DoxygenFunction {
-  const name = String(m["name"] ?? "");
-  const id = String(m["@_id"] ?? "");
-  const isStatic = m["@_static"] === "yes";
-  const returnType = parseTypeRef(m["type"]);
+  const name = getText(getChild(children, "name") ?? []);
+  const id = getAttr(node, "id") ?? "";
+  const isStatic = getAttr(node, "static") === "yes";
+  const returnType = parseTypeRef(getChild(children, "type"));
 
   // Parse params
-  const params = extractParams(m["param"]);
+  const params = extractParams(children);
 
   // Parse descriptions
-  const brief = parseBriefDescription(m["briefdescription"], collector);
-  const desc = parseDescription(m["detaileddescription"], collector);
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   // Cross-reference param descriptions from <parameterlist>
   for (const param of params) {
@@ -117,40 +131,47 @@ function extractFunction(
   }
 
   // C++ attributes
-  const isConst = m["@_const"] === "yes" ? true : undefined;
-  const isConstexpr = m["@_constexpr"] === "yes" ? true : undefined;
-  const isNoexcept = m["@_noexcept"] === "yes" ? true : undefined;
-  const isVolatile = m["@_volatile"] === "yes" ? true : undefined;
-  const isInline = m["@_inline"] === "yes" ? true : undefined;
-  const isExplicit = m["@_explicit"] === "yes" ? true : undefined;
-  const isFinal = m["@_final"] === "yes" ? true : undefined;
-  const isNodiscard = m["@_nodiscard"] === "yes" ? true : undefined;
+  const isConst = getAttr(node, "const") === "yes" ? true : undefined;
+  const isConstexpr = getAttr(node, "constexpr") === "yes" ? true : undefined;
+  const isNoexcept = getAttr(node, "noexcept") === "yes" ? true : undefined;
+  const isVolatile = getAttr(node, "volatile") === "yes" ? true : undefined;
+  const isInline = getAttr(node, "inline") === "yes" ? true : undefined;
+  const isExplicit = getAttr(node, "explicit") === "yes" ? true : undefined;
+  const isFinal = getAttr(node, "final") === "yes" ? true : undefined;
+  const isNodiscard = getAttr(node, "nodiscard") === "yes" ? true : undefined;
 
-  const virtStr = String(m["@_virt"] ?? "non-virtual");
+  const virtStr = getAttr(node, "virt") ?? "non-virtual";
   const virtualKind =
     virtStr === "virtual" || virtStr === "pure-virtual"
       ? (virtStr as "virtual" | "pure-virtual")
       : undefined;
 
-  const protStr = String(m["@_prot"] ?? "");
+  const protStr = getAttr(node, "prot") ?? "";
   const protection =
     protStr === "public" || protStr === "protected" || protStr === "private"
       ? protStr
       : undefined;
 
-  const argsstring = m["argsstring"]
-    ? String(m["argsstring"])
+  const argsstringChildren = getChild(children, "argsstring");
+  const argsstring = argsstringChildren
+    ? getText(argsstringChildren) || undefined
     : undefined;
-  const definition = m["definition"]
-    ? String(m["definition"])
+  const definitionChildren = getChild(children, "definition");
+  const definition = definitionChildren
+    ? getText(definitionChildren) || undefined
     : undefined;
 
   // Template params
-  const templateParams = extractTemplateParams(m["templateparamlist"], desc, collector);
+  const templateParams = extractTemplateParams(
+    getChild(children, "templateparamlist"),
+    desc,
+    collector,
+  );
 
   // Inbody description
-  const inbodyDesc = m["inbodydescription"]
-    ? parseDescription(m["inbodydescription"], collector)
+  const inbodyChildren = getChild(children, "inbodydescription");
+  const inbodyDesc = inbodyChildren
+    ? parseDescription(inbodyChildren, collector)
     : undefined;
 
   return {
@@ -187,18 +208,22 @@ function extractFunction(
   };
 }
 
-function extractParams(paramNode: unknown): Param[] {
-  const paramArray = ensureArray(paramNode);
-  if (paramArray.length === 0) return [];
+function extractParams(memberChildren: PONode[]): Param[] {
+  const paramWrappers = findChildren(memberChildren, "param");
+  if (paramWrappers.length === 0) return [];
   const params: Param[] = [];
 
-  for (const p of paramArray) {
-    const pObj = p as Record<string, unknown>;
-    const name = String(pObj["declname"] ?? pObj["defname"] ?? "");
-    const type = parseTypeRef(pObj["type"]);
-    const defaultValue = pObj["defval"]
-      ? extractTextContent(pObj["defval"])
+  for (const paramWrapper of paramWrappers) {
+    const pChildren = paramWrapper["param"] as PONode[];
+    const name = getText(getChild(pChildren, "declname") ?? getChild(pChildren, "defname") ?? []);
+    const type = parseTypeRef(getChild(pChildren, "type"));
+    const defvalChildren = getChild(pChildren, "defval");
+    const defaultValue = defvalChildren
+      ? extractTextContent(defvalChildren)
       : undefined;
+
+    // Filter void-only params: skip if name is empty and type is "void"
+    if (!name && type.text === "void") continue;
 
     params.push({
       name,
@@ -212,23 +237,23 @@ function extractParams(paramNode: unknown): Param[] {
 }
 
 function extractTemplateParams(
-  templateParamList: unknown,
+  templateParamChildren: PONode[] | undefined,
   desc: { templateParamDescriptions: Map<string, string> },
   collector: WarningCollector,
 ): TemplateParam[] | undefined {
-  if (!templateParamList || typeof templateParamList !== "object") return undefined;
+  if (!templateParamChildren || !Array.isArray(templateParamChildren)) return undefined;
 
-  const obj = templateParamList as Record<string, unknown>;
-  const paramArray = ensureArray(obj["param"]);
-  if (paramArray.length === 0) return undefined;
+  const paramWrappers = findChildren(templateParamChildren, "param");
+  if (paramWrappers.length === 0) return undefined;
   const result: TemplateParam[] = [];
 
-  for (const p of paramArray) {
-    const pObj = p as Record<string, unknown>;
-    const type = parseTypeRef(pObj["type"]);
-    const name = String(pObj["declname"] ?? pObj["defname"] ?? "");
-    const defaultValue = pObj["defval"]
-      ? extractTextContent(pObj["defval"])
+  for (const paramWrapper of paramWrappers) {
+    const pChildren = paramWrapper["param"] as PONode[];
+    const type = parseTypeRef(getChild(pChildren, "type"));
+    const name = getText(getChild(pChildren, "declname") ?? getChild(pChildren, "defname") ?? []);
+    const defvalChildren = getChild(pChildren, "defval");
+    const defaultValue = defvalChildren
+      ? extractTextContent(defvalChildren)
       : undefined;
     const description = desc.templateParamDescriptions.get(name) ?? "";
 
@@ -239,32 +264,34 @@ function extractTemplateParams(
 }
 
 function extractEnum(
-  m: MemberDef,
+  node: PONode,
+  children: PONode[],
   collector: WarningCollector,
 ): DoxygenEnum {
-  const name = String(m["name"] ?? "");
-  const id = String(m["@_id"] ?? "");
-  const brief = parseBriefDescription(m["briefdescription"], collector);
-  const desc = parseDescription(m["detaileddescription"], collector);
+  const name = getText(getChild(children, "name") ?? []);
+  const id = getAttr(node, "id") ?? "";
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   const values: EnumValue[] = [];
-  const valArray = ensureArray(m["enumvalue"]);
-  if (valArray.length > 0) {
-    for (const v of valArray) {
-      const vObj = v as Record<string, unknown>;
-      const valBrief = parseBriefDescription(vObj["briefdescription"], collector);
-      const valDesc = parseDescription(vObj["detaileddescription"], collector);
+  const valWrappers = findChildren(children, "enumvalue");
+  for (const valWrapper of valWrappers) {
+    const vChildren = valWrapper["enumvalue"] as PONode[];
+    const valBrief = parseBriefDescription(getChild(vChildren, "briefdescription"), collector);
+    const valDesc = parseDescription(getChild(vChildren, "detaileddescription"), collector);
 
-      values.push({
-        name: String(vObj["name"] ?? ""),
-        id: String(vObj["@_id"] ?? ""),
-        brief: valBrief,
-        description: valDesc.markdown,
-        initializer: vObj["initializer"]
-          ? String(vObj["initializer"])
-          : undefined,
-      });
-    }
+    const initChildren = getChild(vChildren, "initializer");
+    const initializer = initChildren
+      ? extractTextContent(initChildren)
+      : undefined;
+
+    values.push({
+      name: getText(getChild(vChildren, "name") ?? []),
+      id: getAttr(valWrapper, "id") ?? "",
+      brief: valBrief,
+      description: valDesc.markdown,
+      initializer,
+    });
   }
 
   return {
@@ -278,14 +305,15 @@ function extractEnum(
 }
 
 function extractTypedef(
-  m: MemberDef,
+  node: PONode,
+  children: PONode[],
   collector: WarningCollector,
 ): DoxygenTypedef {
-  const name = String(m["name"] ?? "");
-  const id = String(m["@_id"] ?? "");
-  const type = parseTypeRef(m["type"]);
-  const brief = parseBriefDescription(m["briefdescription"], collector);
-  const desc = parseDescription(m["detaileddescription"], collector);
+  const name = getText(getChild(children, "name") ?? []);
+  const id = getAttr(node, "id") ?? "";
+  const type = parseTypeRef(getChild(children, "type"));
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   return {
     name,
@@ -298,25 +326,27 @@ function extractTypedef(
 }
 
 function extractMacro(
-  m: MemberDef,
+  node: PONode,
+  children: PONode[],
   collector: WarningCollector,
 ): DoxygenMacro {
-  const name = String(m["name"] ?? "");
-  const id = String(m["@_id"] ?? "");
-  const brief = parseBriefDescription(m["briefdescription"], collector);
-  const desc = parseDescription(m["detaileddescription"], collector);
+  const name = getText(getChild(children, "name") ?? []);
+  const id = getAttr(node, "id") ?? "";
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   let params: string[] | undefined;
-  const macroParams = ensureArray(m["param"]);
-  if (macroParams.length > 0) {
-    params = macroParams.map((p) => {
-      const pObj = p as Record<string, unknown>;
-      return String(pObj["defname"] ?? pObj["declname"] ?? "");
+  const macroParamWrappers = findChildren(children, "param");
+  if (macroParamWrappers.length > 0) {
+    params = macroParamWrappers.map((pw) => {
+      const pChildren = pw["param"] as PONode[];
+      return getText(getChild(pChildren, "defname") ?? getChild(pChildren, "declname") ?? []);
     });
   }
 
-  const initializer = m["initializer"]
-    ? extractTextContent(m["initializer"])
+  const initChildren = getChild(children, "initializer");
+  const initializer = initChildren
+    ? extractTextContent(initChildren)
     : undefined;
 
   return {
@@ -331,14 +361,15 @@ function extractMacro(
 }
 
 function extractVariable(
-  m: MemberDef,
+  node: PONode,
+  children: PONode[],
   collector: WarningCollector,
 ): DoxygenVariable {
-  const name = String(m["name"] ?? "");
-  const id = String(m["@_id"] ?? "");
-  const type = parseTypeRef(m["type"]);
-  const brief = parseBriefDescription(m["briefdescription"], collector);
-  const desc = parseDescription(m["detaileddescription"], collector);
+  const name = getText(getChild(children, "name") ?? []);
+  const id = getAttr(node, "id") ?? "";
+  const type = parseTypeRef(getChild(children, "type"));
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   return {
     name,
@@ -351,39 +382,35 @@ function extractVariable(
 }
 
 function extractFriend(
-  m: MemberDef,
+  node: PONode,
+  children: PONode[],
   collector: WarningCollector,
 ): DoxygenFriend {
-  const name = String(m["name"] ?? "");
-  const id = String(m["@_id"] ?? "");
-  const type = parseTypeRef(m["type"]);
-  const brief = parseBriefDescription(m["briefdescription"], collector);
-  const desc = parseDescription(m["detaileddescription"], collector);
+  const name = getText(getChild(children, "name") ?? []);
+  const id = getAttr(node, "id") ?? "";
+  const type = parseTypeRef(getChild(children, "type"));
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   return { name, id, type, brief, description: desc.markdown };
 }
 
-function extractTextContent(node: unknown): string {
-  if (typeof node === "string") return node;
-  if (typeof node === "number") return String(node);
-  if (typeof node !== "object" || node === null) return "";
-
-  const obj = node as Record<string, unknown>;
+/**
+ * Extract text content from a preserveOrder node array, handling mixed
+ * text and ref elements. With preserveOrder we simply iterate in order.
+ */
+function extractTextContent(nodes: PONode[]): string {
+  if (!nodes || !Array.isArray(nodes)) return "";
   const parts: string[] = [];
-
-  if (obj["#text"] !== undefined) parts.push(String(obj["#text"]));
-
-  const ref = obj["ref"];
-  if (ref) {
-    const refs = Array.isArray(ref) ? ref : [ref];
-    for (const r of refs) {
-      if (typeof r === "string") parts.push(r);
-      else if (typeof r === "object" && r !== null) {
-        parts.push(String((r as Record<string, unknown>)["#text"] ?? ""));
-      }
+  for (const node of nodes) {
+    const tag = getTagName(node);
+    if (tag === "#text") {
+      parts.push(String(node["#text"]));
+    } else if (tag === "ref") {
+      const refChildren = node["ref"] as PONode[];
+      parts.push(getText(refChildren));
     }
   }
-
   return parts.join("").trim();
 }
 

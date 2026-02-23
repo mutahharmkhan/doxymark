@@ -15,6 +15,8 @@ import {
 } from "./compound.js";
 import { buildSymbolIndex, resolveRefs, resolveDescriptionRefs } from "./symbol-index.js";
 import { createWarningCollector, type WarningCollector } from "./warnings.js";
+import type { PONode } from "./xml-helpers.js";
+import { getChild, getText, getAttr, findChildren } from "./xml-helpers.js";
 
 export interface IndexEntry {
   refid: string;
@@ -49,21 +51,28 @@ function parseIndexWithWarnings(
   const xml = readFileSync(xmlPath, "utf-8");
 
   const parser = new XMLParser({
+    preserveOrder: true,
     ignoreAttributes: false,
     attributeNamePrefix: "@_",
-    isArray: (name) => name === "compound" || name === "member",
+    trimValues: false,
   });
 
-  const doc = parser.parse(xml);
-  const compounds: unknown[] = doc.doxygenindex?.compound ?? [];
+  const doc = parser.parse(xml) as PONode[];
+
+  // Find the doxygenindex root element
+  const doxygenIndexChildren = getChild(doc, "doxygenindex");
+  if (!doxygenIndexChildren) return { entries: [] };
+
+  // Find all compound elements
+  const compoundNodes = findChildren(doxygenIndexChildren, "compound");
 
   const entries: IndexEntry[] = [];
 
-  for (const c of compounds) {
-    const compound = c as Record<string, unknown>;
-    const kind = compound["@_kind"] as string;
-    const refid = compound["@_refid"] as string;
-    const name = compound["name"] as string;
+  for (const compoundNode of compoundNodes) {
+    const kind = getAttr(compoundNode, "kind") ?? "";
+    const refid = getAttr(compoundNode, "refid") ?? "";
+    const children = compoundNode["compound"] as PONode[];
+    const name = getText(getChild(children, "name") ?? []);
 
     if (RELEVANT_KINDS.has(kind)) {
       entries.push({ refid, name, kind });

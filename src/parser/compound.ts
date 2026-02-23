@@ -21,47 +21,45 @@ import { parseTypeRef } from "./type-ref.js";
 import type { IndexEntry } from "./index.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
-import { ensureArray } from "./utils.js";
+import type { PONode } from "./xml-helpers.js";
+import {
+  getChild,
+  getChildren,
+  findChild,
+  findChildren,
+  getAttr,
+  getText,
+} from "./xml-helpers.js";
 
 const xmlParser = new XMLParser({
+  preserveOrder: true,
   ignoreAttributes: false,
   attributeNamePrefix: "@_",
-  isArray: (name) =>
-    name === "sectiondef" ||
-    name === "memberdef" ||
-    name === "param" ||
-    name === "enumvalue" ||
-    name === "innerclass" ||
-    name === "innernamespace" ||
-    name === "basecompoundref" ||
-    name === "derivedcompoundref" ||
-    name === "row" ||
-    name === "entry" ||
-    name === "codeline" ||
-    name === "highlight" ||
-    name === "parameteritem" ||
-    name === "listitem" ||
-    name === "sect1" ||
-    name === "sect2" ||
-    name === "sect3" ||
-    name === "sect4" ||
-    name === "sect5" ||
-    name === "sect6" ||
-    name === "xrefsect" ||
-    name === "innergroup",
   trimValues: false,
-  textNodeName: "#text",
 });
 
-function readCompoundDef(inputDir: string, refid: string): Record<string, unknown> {
+/**
+ * Read and return the compounddef children and its wrapper node from an XML file.
+ */
+function readCompoundDef(inputDir: string, refid: string): { children: PONode[]; node: PONode } {
   const xmlPath = join(inputDir, `${refid}.xml`);
   const xml = readFileSync(xmlPath, "utf-8");
-  const doc = xmlParser.parse(xml);
-  const compoundDef = doc.doxygen?.compounddef;
-  if (!compoundDef) {
+  const doc = xmlParser.parse(xml) as PONode[];
+
+  const doxygenChildren = getChild(doc, "doxygen");
+  if (!doxygenChildren) {
+    throw new Error(`No doxygen root in ${xmlPath}`);
+  }
+
+  const compoundDefNode = findChild(doxygenChildren, "compounddef");
+  if (!compoundDefNode) {
     throw new Error(`No compounddef found in ${xmlPath}`);
   }
-  return compoundDef as Record<string, unknown>;
+
+  return {
+    children: compoundDefNode["compounddef"] as PONode[],
+    node: compoundDefNode,
+  };
 }
 
 export function parseCompound(
@@ -71,21 +69,21 @@ export function parseCompound(
   collector?: WarningCollector,
 ): DoxygenFile {
   const col = collector ?? createNullCollector();
-  const compoundDef = readCompoundDef(inputDir, refid);
+  const { children, node } = readCompoundDef(inputDir, refid);
 
-  const name = String(compoundDef["compoundname"] ?? "");
-  const id = String(compoundDef["@_id"] ?? refid);
+  const name = getText(getChild(children, "compoundname") ?? []);
+  const id = getAttr(node, "id") ?? refid;
 
-  const location = compoundDef["location"] as Record<string, unknown> | undefined;
-  const filePath = deriveFilePath(name, location);
+  const locationNode = findChild(children, "location");
+  const filePath = deriveFilePath(name, locationNode);
 
-  const brief = parseBriefDescription(compoundDef["briefdescription"], col);
-  const desc = parseDescription(compoundDef["detaileddescription"], col);
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), col);
+  const desc = parseDescription(getChild(children, "detaileddescription"), col);
 
-  const sectionArray = ensureArray(compoundDef["sectiondef"]);
-  const members = extractMembers(sectionArray, col);
+  const sectionWrappers = findChildren(children, "sectiondef");
+  const members = extractMembers(sectionWrappers, col);
 
-  const structs = parseInnerClasses(inputDir, compoundDef, structEntries, col);
+  const structs = parseInnerClasses(inputDir, children, structEntries, col);
 
   return {
     kind: "file",
@@ -108,37 +106,37 @@ export function parseClassCompound(
   refid: string,
   collector: WarningCollector,
 ): DoxygenClassCompound {
-  const compoundDef = readCompoundDef(inputDir, refid);
+  const { children, node } = readCompoundDef(inputDir, refid);
 
-  const name = String(compoundDef["compoundname"] ?? "");
-  const id = String(compoundDef["@_id"] ?? refid);
-  const isAbstract = compoundDef["@_abstract"] === "yes" ? true : undefined;
+  const name = getText(getChild(children, "compoundname") ?? []);
+  const id = getAttr(node, "id") ?? refid;
+  const isAbstract = getAttr(node, "abstract") === "yes" ? true : undefined;
 
-  const brief = parseBriefDescription(compoundDef["briefdescription"], collector);
-  const desc = parseDescription(compoundDef["detaileddescription"], collector);
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   // Template params
   const templateParams = extractTemplateParams(
-    compoundDef["templateparamlist"],
+    getChild(children, "templateparamlist"),
     desc,
     collector,
   );
 
   // Base classes
-  const baseClasses = extractBaseClasses(compoundDef);
+  const baseClasses = extractBaseClasses(children);
 
   // Derived classes
-  const derivedClasses = extractDerivedClasses(compoundDef);
+  const derivedClasses = extractDerivedClasses(children);
 
   // Extract access sections
-  const accessSections = extractAccessSections(compoundDef, collector);
+  const accessSections = extractAccessSections(children, collector);
 
   // Extract friends from friend sections
-  const friends = extractFriendsFromSections(compoundDef, collector);
+  const friends = extractFriendsFromSections(children, collector);
 
   // Path derivation
-  const location = compoundDef["location"] as Record<string, unknown> | undefined;
-  const filePath = deriveClassPath(name, location);
+  const locationNode = findChild(children, "location");
+  const filePath = deriveClassPath(name, locationNode);
 
   return {
     kind: "class",
@@ -163,33 +161,28 @@ export function parseNamespaceCompound(
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
 ): DoxygenNamespaceCompound {
-  const compoundDef = readCompoundDef(inputDir, refid);
+  const { children, node } = readCompoundDef(inputDir, refid);
 
-  const name = String(compoundDef["compoundname"] ?? "");
-  const id = String(compoundDef["@_id"] ?? refid);
+  const name = getText(getChild(children, "compoundname") ?? []);
+  const id = getAttr(node, "id") ?? refid;
 
-  const brief = parseBriefDescription(compoundDef["briefdescription"], collector);
-  const desc = parseDescription(compoundDef["detaileddescription"], collector);
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   // Extract members from sectiondefs
-  const sectionArray = ensureArray(compoundDef["sectiondef"]);
-  const members = extractMembers(sectionArray, collector);
+  const sectionWrappers = findChildren(children, "sectiondef");
+  const members = extractMembers(sectionWrappers, collector);
 
   // Inner structs
-  const structs = parseInnerClasses(inputDir, compoundDef, structEntries, collector);
+  const structs = parseInnerClasses(inputDir, children, structEntries, collector);
 
   // Inner namespaces
   const namespaces: string[] = [];
-  const innerNs = compoundDef["innernamespace"];
-  if (innerNs) {
-    const nsArray = ensureArray(innerNs);
-    for (const ns of nsArray) {
-      if (typeof ns === "string") {
-        namespaces.push(ns);
-      } else if (typeof ns === "object" && ns !== null) {
-        namespaces.push(String((ns as Record<string, unknown>)["#text"] ?? ""));
-      }
-    }
+  const nsNodes = findChildren(children, "innernamespace");
+  for (const nsNode of nsNodes) {
+    const nsChildren = nsNode["innernamespace"] as PONode[];
+    const nsName = getText(nsChildren);
+    if (nsName) namespaces.push(nsName);
   }
 
   // Path derivation: namespace name with :: → /
@@ -218,34 +211,30 @@ export function parseGroupCompound(
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
 ): DoxygenGroupCompound {
-  const compoundDef = readCompoundDef(inputDir, refid);
+  const { children, node } = readCompoundDef(inputDir, refid);
 
-  const name = String(compoundDef["compoundname"] ?? "");
-  const id = String(compoundDef["@_id"] ?? refid);
-  const title = compoundDef["title"] ? String(compoundDef["title"]) : name;
+  const name = getText(getChild(children, "compoundname") ?? []);
+  const id = getAttr(node, "id") ?? refid;
+  const titleChildren = getChild(children, "title");
+  const title = titleChildren ? getText(titleChildren) || name : name;
 
-  const brief = parseBriefDescription(compoundDef["briefdescription"], collector);
-  const desc = parseDescription(compoundDef["detaileddescription"], collector);
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   // Extract members
-  const sectionArray = ensureArray(compoundDef["sectiondef"]);
-  const members = extractMembers(sectionArray, collector);
+  const sectionWrappers = findChildren(children, "sectiondef");
+  const members = extractMembers(sectionWrappers, collector);
 
   // Inner structs
-  const structs = parseInnerClasses(inputDir, compoundDef, structEntries, collector);
+  const structs = parseInnerClasses(inputDir, children, structEntries, collector);
 
   // Inner groups
   const innerGroups: string[] = [];
-  const innerGroupRefs = compoundDef["innergroup"];
-  if (innerGroupRefs) {
-    const groupArray = ensureArray(innerGroupRefs);
-    for (const g of groupArray) {
-      if (typeof g === "string") {
-        innerGroups.push(g);
-      } else if (typeof g === "object" && g !== null) {
-        innerGroups.push(String((g as Record<string, unknown>)["#text"] ?? ""));
-      }
-    }
+  const groupNodes = findChildren(children, "innergroup");
+  for (const gNode of groupNodes) {
+    const gChildren = gNode["innergroup"] as PONode[];
+    const gName = getText(gChildren);
+    if (gName) innerGroups.push(gName);
   }
 
   // Path: sanitized group name
@@ -275,14 +264,15 @@ export function parsePageCompound(
   refid: string,
   collector: WarningCollector,
 ): DoxygenPageCompound {
-  const compoundDef = readCompoundDef(inputDir, refid);
+  const { children, node } = readCompoundDef(inputDir, refid);
 
-  const name = String(compoundDef["compoundname"] ?? "");
-  const id = String(compoundDef["@_id"] ?? refid);
-  const title = compoundDef["title"] ? String(compoundDef["title"]) : name;
+  const name = getText(getChild(children, "compoundname") ?? []);
+  const id = getAttr(node, "id") ?? refid;
+  const titleChildren = getChild(children, "title");
+  const title = titleChildren ? getText(titleChildren) || name : name;
 
-  const brief = parseBriefDescription(compoundDef["briefdescription"], collector);
-  const desc = parseDescription(compoundDef["detaileddescription"], collector);
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   // Path: sanitized page name
   const filePath = name.replace(/[^a-zA-Z0-9_/-]/g, "_");
@@ -300,18 +290,15 @@ export function parsePageCompound(
 
 // ── Internal helpers ──
 
-function extractBaseClasses(compoundDef: Record<string, unknown>): BaseClassRef[] {
-  const refs = ensureArray(compoundDef["basecompoundref"]);
-  if (refs.length === 0) return [];
-  return refs.map((ref) => {
-    if (typeof ref === "string") {
-      return { name: ref, protection: "public" as const, virtual: false };
-    }
-    const obj = ref as Record<string, unknown>;
-    const name = String(obj["#text"] ?? "");
-    const refid = obj["@_refid"] ? String(obj["@_refid"]) : undefined;
-    const prot = String(obj["@_prot"] ?? "public");
-    const virt = String(obj["@_virt"] ?? "non-virtual");
+function extractBaseClasses(children: PONode[]): BaseClassRef[] {
+  const refNodes = findChildren(children, "basecompoundref");
+  if (refNodes.length === 0) return [];
+  return refNodes.map((refNode) => {
+    const refChildren = refNode["basecompoundref"] as PONode[];
+    const name = getText(refChildren);
+    const refid = getAttr(refNode, "refid");
+    const prot = getAttr(refNode, "prot") ?? "public";
+    const virt = getAttr(refNode, "virt") ?? "non-virtual";
     return {
       name,
       refid,
@@ -322,17 +309,14 @@ function extractBaseClasses(compoundDef: Record<string, unknown>): BaseClassRef[
   });
 }
 
-function extractDerivedClasses(compoundDef: Record<string, unknown>): DerivedClassRef[] {
-  const refs = ensureArray(compoundDef["derivedcompoundref"]);
-  if (refs.length === 0) return [];
-  return refs.map((ref) => {
-    if (typeof ref === "string") {
-      return { name: ref };
-    }
-    const obj = ref as Record<string, unknown>;
+function extractDerivedClasses(children: PONode[]): DerivedClassRef[] {
+  const refNodes = findChildren(children, "derivedcompoundref");
+  if (refNodes.length === 0) return [];
+  return refNodes.map((refNode) => {
+    const refChildren = refNode["derivedcompoundref"] as PONode[];
     return {
-      name: String(obj["#text"] ?? ""),
-      refid: obj["@_refid"] ? String(obj["@_refid"]) : undefined,
+      name: getText(refChildren),
+      refid: getAttr(refNode, "refid"),
     };
   });
 }
@@ -354,16 +338,15 @@ function sectionKindToAccess(kind: string): "public" | "protected" | "private" |
 }
 
 function extractAccessSections(
-  compoundDef: Record<string, unknown>,
+  children: PONode[],
   collector: WarningCollector,
 ): AccessSection[] {
-  const sectionArray = ensureArray(compoundDef["sectiondef"]);
+  const sectionWrappers = findChildren(children, "sectiondef");
 
   const accessMap = new Map<string, AccessSection>();
 
-  for (const section of sectionArray) {
-    const sectionObj = section as Record<string, unknown>;
-    const kind = String(sectionObj["@_kind"] ?? "");
+  for (const sectionWrapper of sectionWrappers) {
+    const kind = getAttr(sectionWrapper, "kind") ?? "";
 
     // Skip friend sections (handled separately)
     if (kind === "friend") continue;
@@ -387,7 +370,7 @@ function extractAccessSections(
     }
 
     const section_ = accessMap.get(access)!;
-    const members = extractMembers([sectionObj], collector);
+    const members = extractMembers([sectionWrapper], collector);
     section_.functions.push(...members.functions);
     section_.variables.push(...members.variables);
     section_.typedefs.push(...members.typedefs);
@@ -404,18 +387,17 @@ function extractAccessSections(
 }
 
 function extractFriendsFromSections(
-  compoundDef: Record<string, unknown>,
+  children: PONode[],
   collector: WarningCollector,
 ): DoxygenFriend[] {
-  const sectionArray = ensureArray(compoundDef["sectiondef"]);
+  const sectionWrappers = findChildren(children, "sectiondef");
 
   const friends: DoxygenFriend[] = [];
-  for (const section of sectionArray) {
-    const sectionObj = section as Record<string, unknown>;
-    const kind = String(sectionObj["@_kind"] ?? "");
+  for (const sectionWrapper of sectionWrappers) {
+    const kind = getAttr(sectionWrapper, "kind") ?? "";
     if (kind !== "friend") continue;
 
-    const members = extractMembers([sectionObj], collector);
+    const members = extractMembers([sectionWrapper], collector);
     friends.push(...members.friends);
   }
   return friends;
@@ -423,30 +405,18 @@ function extractFriendsFromSections(
 
 function parseInnerClasses(
   inputDir: string,
-  compoundDef: Record<string, unknown>,
+  children: PONode[],
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
 ): DoxygenStruct[] {
-  const classArray = ensureArray(compoundDef["innerclass"]);
-  if (classArray.length === 0) return [];
+  const classWrappers = findChildren(children, "innerclass");
+  if (classWrappers.length === 0) return [];
   const structs: DoxygenStruct[] = [];
 
-  for (const ic of classArray) {
-    let refid: string;
-    let structName: string;
-
-    if (typeof ic === "string") {
-      structName = ic;
-      const entry = [...structEntries.values()].find((e) => e.name === ic);
-      if (!entry) continue;
-      refid = entry.refid;
-    } else if (typeof ic === "object" && ic !== null) {
-      const icObj = ic as Record<string, unknown>;
-      refid = String(icObj["@_refid"] ?? "");
-      structName = String(icObj["#text"] ?? "");
-    } else {
-      continue;
-    }
+  for (const icWrapper of classWrappers) {
+    const icChildren = icWrapper["innerclass"] as PONode[];
+    const refid = getAttr(icWrapper, "refid") ?? "";
+    const structName = getText(icChildren);
 
     if (!refid) continue;
 
@@ -477,38 +447,42 @@ function parseStructCompound(
     return null;
   }
 
-  const doc = xmlParser.parse(xml);
-  const compoundDef = doc.doxygen?.compounddef;
-  if (!compoundDef) return null;
+  const doc = xmlParser.parse(xml) as PONode[];
+  const doxygenChildren = getChild(doc, "doxygen");
+  if (!doxygenChildren) return null;
+  const compoundDefNode = findChild(doxygenChildren, "compounddef");
+  if (!compoundDefNode) return null;
+  const children = compoundDefNode["compounddef"] as PONode[];
 
-  const name = String(compoundDef["compoundname"] ?? fallbackName);
-  const id = String(compoundDef["@_id"] ?? refid);
-  const brief = parseBriefDescription(compoundDef["briefdescription"], collector);
-  const desc = parseDescription(compoundDef["detaileddescription"], collector);
+  const name = getText(getChild(children, "compoundname") ?? []) || fallbackName;
+  const id = getAttr(compoundDefNode, "id") ?? refid;
+  const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
+  const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
-  const members: StructMember[] = [];
-  const sectionDefs = compoundDef["sectiondef"];
+  const structMembers: StructMember[] = [];
+  const sectionWrappers = findChildren(children, "sectiondef");
   let extractedFunctions: import("./types.js").DoxygenFunction[] = [];
-  const sections = ensureArray(sectionDefs);
-  if (sections.length > 0) {
+
+  if (sectionWrappers.length > 0) {
     // Extract function members via extractMembers
-    const extracted = extractMembers(sections, collector);
+    const extracted = extractMembers(sectionWrappers, collector);
     extractedFunctions = extracted.functions;
 
-    for (const section of sections) {
-      const sectionObj = section as Record<string, unknown>;
-      const mArray = ensureArray(sectionObj["memberdef"]);
-      for (const m of mArray) {
-        const mObj = m as Record<string, unknown>;
-        const kind = String(mObj["@_kind"] ?? "");
+    // Extract variable members directly for struct fields
+    for (const sectionWrapper of sectionWrappers) {
+      const sectionChildren = sectionWrapper["sectiondef"] as PONode[];
+      const memberNodes = findChildren(sectionChildren, "memberdef");
+      for (const memberNode of memberNodes) {
+        const mChildren = memberNode["memberdef"] as PONode[];
+        const kind = getAttr(memberNode, "kind") ?? "";
         if (kind !== "variable") continue;
 
-        const memberBrief = parseBriefDescription(mObj["briefdescription"], collector);
-        const memberDesc = parseDescription(mObj["detaileddescription"], collector);
+        const memberBrief = parseBriefDescription(getChild(mChildren, "briefdescription"), collector);
+        const memberDesc = parseDescription(getChild(mChildren, "detaileddescription"), collector);
 
-        members.push({
-          name: String(mObj["name"] ?? ""),
-          type: parseTypeRef(mObj["type"]),
+        structMembers.push({
+          name: getText(getChild(mChildren, "name") ?? []),
+          type: parseTypeRef(getChild(mChildren, "type")),
           brief: memberBrief,
           description: memberDesc.markdown,
         });
@@ -521,7 +495,7 @@ function parseStructCompound(
     id,
     brief,
     description: desc.markdown,
-    members,
+    members: structMembers,
     functions: extractedFunctions,
     additionalSections: desc.additionalSections,
   };
@@ -529,10 +503,10 @@ function parseStructCompound(
 
 function deriveFilePath(
   compoundName: string,
-  location: Record<string, unknown> | undefined,
+  locationNode: PONode | undefined,
 ): string {
-  if (location) {
-    const file = String(location["@_file"] ?? "");
+  if (locationNode) {
+    const file = getAttr(locationNode, "file") ?? "";
     const srcMatch = file.match(/\/src\/(.+)$/);
     if (srcMatch) {
       return srcMatch[1];
@@ -543,10 +517,10 @@ function deriveFilePath(
 
 function deriveClassPath(
   className: string,
-  location: Record<string, unknown> | undefined,
+  locationNode: PONode | undefined,
 ): string {
-  if (location) {
-    const file = String(location["@_file"] ?? "");
+  if (locationNode) {
+    const file = getAttr(locationNode, "file") ?? "";
     const srcMatch = file.match(/\/src\/(.+)$/);
     if (srcMatch) {
       return srcMatch[1];
