@@ -315,10 +315,21 @@ function extractTypedef(
   const brief = parseBriefDescription(getChild(children, "briefdescription"), collector);
   const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
+  const definitionChildren = getChild(children, "definition");
+  const definition = definitionChildren
+    ? getText(definitionChildren) || undefined
+    : undefined;
+  const argsstringChildren = getChild(children, "argsstring");
+  const argsstring = argsstringChildren
+    ? getText(argsstringChildren) || undefined
+    : undefined;
+
   return {
     name,
     id,
     type,
+    definition,
+    argsstring,
     brief,
     description: desc.markdown,
     additionalSections: desc.additionalSections,

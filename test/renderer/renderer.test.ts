@@ -2,8 +2,9 @@ import { describe, it, expect } from "vitest";
 import { join } from "node:path";
 import { parseIndex, parse } from "../../src/parser/index.js";
 import { render } from "../../src/renderer/renderer.js";
-import { markdownTemplates } from "../../src/renderer/templates/markdown.js";
+import { markdownTemplates, sanitizeForTableCell } from "../../src/renderer/templates/markdown.js";
 import { fumadocsPreset } from "../../src/renderer/presets/fumadocs.js";
+import type { DoxygenTypedef, DoxygenMacro } from "../../src/parser/types.js";
 
 const FIXTURES_DIR = join(import.meta.dirname, "../fixtures");
 
@@ -92,5 +93,101 @@ describe("fumadocsPreset", () => {
 
   it("should format anchors as {#id}", () => {
     expect(fumadocsPreset.anchor("test-id")).toBe("{#test-id}");
+  });
+});
+
+describe("typedef rendering", () => {
+  const dummyCtx = { index: {} } as any;
+
+  it("should use definition for function pointer typedefs", () => {
+    const td: DoxygenTypedef = {
+      name: "lv_layout_update_cb_t",
+      id: "test",
+      type: { text: "void(*", refs: [] },
+      definition: "typedef void(* lv_layout_update_cb_t) (lv_obj_t *, void *user_data)",
+      argsstring: ")(lv_obj_t *, void *user_data)",
+      brief: "",
+      description: "",
+      additionalSections: {},
+    };
+    const result = markdownTemplates.typedef(td, dummyCtx);
+    expect(result).toContain("typedef void(* lv_layout_update_cb_t) (lv_obj_t *, void *user_data)");
+    // Should NOT duplicate the argsstring
+    expect(result).not.toContain("user_data))(");
+  });
+
+  it("should fall back to type + name when definition is absent", () => {
+    const td: DoxygenTypedef = {
+      name: "my_int",
+      id: "test",
+      type: { text: "int", refs: [] },
+      brief: "",
+      description: "",
+      additionalSections: {},
+    };
+    const result = markdownTemplates.typedef(td, dummyCtx);
+    expect(result).toContain("typedef int my_int");
+  });
+});
+
+describe("macro rendering", () => {
+  const dummyCtx = { index: {} } as any;
+
+  it("should render parameterized macro body with backslash continuation", () => {
+    const mac: DoxygenMacro = {
+      name: "LV_COLOR_MAKE",
+      id: "test",
+      params: ["r8", "g8", "b8"],
+      initializer: "{b8, g8, r8}",
+      brief: "",
+      description: "",
+      additionalSections: {},
+    };
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("#define LV_COLOR_MAKE(r8, g8, b8) \\");
+    expect(result).toContain("    {b8, g8, r8}");
+    expect(result).not.toContain("//");
+  });
+
+  it("should render parameterized macro without body when no initializer", () => {
+    const mac: DoxygenMacro = {
+      name: "MY_MACRO",
+      id: "test",
+      params: ["x"],
+      brief: "",
+      description: "",
+      additionalSections: {},
+    };
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("#define MY_MACRO(x)");
+    expect(result).not.toContain("\\");
+  });
+});
+
+describe("sanitizeForTableCell", () => {
+  it("should convert fenced code blocks to inline code", () => {
+    const input = "Some text\n```c\nlv_label_set_text(label, \"hello\");\n```\nmore text";
+    const result = sanitizeForTableCell(input);
+    expect(result).not.toContain("```");
+    expect(result).toContain('`lv_label_set_text(label, "hello");`');
+  });
+
+  it("should replace newlines with <br/>", () => {
+    const input = "line one\nline two";
+    const result = sanitizeForTableCell(input);
+    expect(result).toBe("line one<br/>line two");
+  });
+
+  it("should handle multiline code blocks by joining lines", () => {
+    const input = "before\n```c\nint a = 1;\nint b = 2;\n```\nafter";
+    const result = sanitizeForTableCell(input);
+    expect(result).not.toContain("```");
+    expect(result).toContain("`int a = 1; int b = 2;`");
+  });
+
+  it("should return plain text unchanged", () => {
+    const input = "simple description";
+    const result = sanitizeForTableCell(input);
+    expect(result).toBe("simple description");
   });
 });

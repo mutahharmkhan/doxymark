@@ -211,6 +211,8 @@ export interface DoxygenTypedef {
   name: string;
   id: string;
   type: TypeRef;
+  definition?: string;
+  argsstring?: string;
   brief: string;
   description: string;
   additionalSections: Record<string, string[]>;

@@ -16,6 +16,17 @@ import type {
 } from "../../parser/types.js";
 import type { TemplateSet, RenderContext } from "../types.js";
 
+/** Sanitize text for inclusion in a markdown table cell (no newlines or code blocks). */
+export function sanitizeForTableCell(text: string): string {
+  // Convert fenced code blocks to inline code
+  let result = text.replace(/\n?```\w*\n([\s\S]*?)\n```\n?/g, (_, code) => {
+    return " `" + code.trim().replace(/\n/g, " ") + "` ";
+  });
+  // Replace remaining newlines with <br/>
+  result = result.replace(/\n/g, "<br/>");
+  return result.trim();
+}
+
 function formatTypeRef(
   typeRef: TypeRef,
   symbolRef: (ref: SymbolRef, displayText?: string) => string,
@@ -157,8 +168,9 @@ export const markdownTemplates: TemplateSet = {
       for (const param of fn.params) {
         const dirPrefix = param.direction ? `[${param.direction}] ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
+        const desc = param.description ? sanitizeForTableCell(param.description) : "";
         parts.push(
-          `| \`${dirPrefix}${param.name}\` | ${typeText} | ${param.description || ""} |`,
+          `| \`${dirPrefix}${param.name}\` | ${typeText} | ${desc} |`,
         );
       }
       parts.push("");
@@ -189,7 +201,7 @@ export const markdownTemplates: TemplateSet = {
       parts.push("| Value | Description |");
       parts.push("|-------|-------------|");
       for (const [val, desc] of fn.retvalDescriptions) {
-        parts.push(`| \`${val}\` | ${desc} |`);
+        parts.push(`| \`${val}\` | ${sanitizeForTableCell(desc)} |`);
       }
       parts.push("");
     }
@@ -201,7 +213,7 @@ export const markdownTemplates: TemplateSet = {
       parts.push("| Exception | Description |");
       parts.push("|-----------|-------------|");
       for (const [exc, desc] of fn.exceptions) {
-        parts.push(`| \`${exc}\` | ${desc} |`);
+        parts.push(`| \`${exc}\` | ${sanitizeForTableCell(desc)} |`);
       }
       parts.push("");
     }
@@ -260,7 +272,8 @@ export const markdownTemplates: TemplateSet = {
       parts.push("| Value | Description |");
       parts.push("|-------|-------------|");
       for (const val of en.values) {
-        const valDesc = val.brief || val.description || "";
+        const rawValDesc = val.brief || val.description || "";
+        const valDesc = rawValDesc ? sanitizeForTableCell(rawValDesc) : "";
         const initializer = val.initializer ? ` ${val.initializer}` : "";
         parts.push(`| \`${val.name}\`${initializer} | ${valDesc} |`);
       }
@@ -292,7 +305,8 @@ export const markdownTemplates: TemplateSet = {
       parts.push("| Member | Type | Description |");
       parts.push("|--------|------|-------------|");
       for (const member of st.members) {
-        const memberDesc = member.brief || member.description || "";
+        const rawDesc = member.brief || member.description || "";
+        const memberDesc = rawDesc ? sanitizeForTableCell(rawDesc) : "";
         parts.push(
           `| \`${member.name}\` | ${formatTypeRef(member.type, this.symbolRef)} | ${memberDesc} |`,
         );
@@ -326,9 +340,11 @@ export const markdownTemplates: TemplateSet = {
     if (mac.params) {
       const paramStr = mac.params.join(", ");
       parts.push("```c");
-      parts.push(`#define ${mac.name}(${paramStr})`);
       if (mac.initializer) {
-        parts.push(`// ${mac.initializer}`);
+        parts.push(`#define ${mac.name}(${paramStr}) \\`);
+        parts.push(`    ${mac.initializer}`);
+      } else {
+        parts.push(`#define ${mac.name}(${paramStr})`);
       }
       parts.push("```");
     } else if (mac.initializer) {
@@ -363,7 +379,11 @@ export const markdownTemplates: TemplateSet = {
     parts.push(`### ${td.name}`);
     parts.push("");
     parts.push("```c");
-    parts.push(`typedef ${td.type.text} ${td.name}`);
+    if (td.definition) {
+      parts.push(td.definition);
+    } else {
+      parts.push(`typedef ${td.type.text} ${td.name}`);
+    }
     parts.push("```");
     parts.push("");
 
