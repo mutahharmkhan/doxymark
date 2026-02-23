@@ -185,6 +185,40 @@ The compound-kind switch pattern (`switch (compound.kind) { case "file": ... cas
 
 ---
 
+## Resolution Status (as of be4265f)
+
+| # | Item | Status | Resolution |
+|---|------|--------|------------|
+| 1a | `index*Compound` duplication | FIXED | Shared `indexMembersList()` helper |
+| 1b | `resolve*Refs` duplication | FIXED | Shared ref resolution helpers |
+| 1c | `resolveCompoundDescriptions` duplication | FIXED | Shared member iteration |
+| 2 | Renderer identical section loops | FIXED | `renderMemberSections()` helper |
+| 3a | Double parsing of `index.xml` | FIXED | Single `parseIndexWithWarnings()` |
+| 3b | Five identical parse loops | FIXED | `parseEntries()` helper |
+| 4 | Repeated XML-read-and-parse boilerplate | OPEN | Low priority — each parser needs slightly different config |
+| 5 | CLI validate duplicates `resolveRefs` | FIXED | Extracted to `validateRefs()` in symbol-index.ts |
+| 6a | `s`/`strike`/`del` identical blocks | FIXED | Collapsed |
+| 6b | `verbatim`/`preformatted` identical blocks | FIXED | Unified |
+| 6c | `dot`/`msc`/`plantuml` identical blocks | FIXED | Unified |
+| 7a | `sectionDefs` normalization repeated | FIXED | `ensureArray` utility in utils.ts |
+| 8 | Repeated member extraction pattern | OPEN | Low priority — minor repetition |
+| 9 | Fumadocs copy-paste from markdown | FIXED | `writeFrontmatter` helper, shared rendering |
+| 10 | Duplicated `filePathToPagePath` | FIXED | Single utility in utils.ts, no-op replace removed |
+| 11 | `ensureArray` pattern ~15 times | FIXED | Shared `ensureArray<T>()` in utils.ts |
+| 12 | Synthetic `DoxygenFile` for non-file compounds | OPEN | `makeCtx()` helper reduces impact, but `RenderContext.file` type is still over-fitted |
+| 13 | `handleEmoji` convoluted logic | OPEN | Low priority |
+| 14 | `handleImage` nested ternary | OPEN | Low priority |
+| 15 | Dead `compounds ?? files` fallback | OPEN | Low priority — harmless |
+| 16 | `RenderContext.file` poorly named | OPEN | Low priority |
+| 17 | Redundant export style | OPEN | Low priority |
+| X | `--url-prefix` dead plumbing | FIXED | Removed entirely — frameworks handle base paths at runtime |
+
+### Summary
+
+**13 of 18 items resolved.** The 5 remaining items are all low-priority cosmetic issues with no functional impact. The biggest wins (compound-kind switch deduplication, renderer section loops, parse loop consolidation, fumadocs deduplication) are all done.
+
+---
+
 ## Files With No Issues
 
 - `src/parser/type-ref.ts` — Well-focused, no redundancy

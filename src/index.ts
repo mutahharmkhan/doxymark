@@ -30,7 +30,6 @@ export type { WarningCollector } from "./parser/warnings.js";
 export type {
   TemplateSet,
   RenderContext,
-  RenderConfig,
   RenderedOutput,
   RenderedFile,
 } from "./renderer/types.js";

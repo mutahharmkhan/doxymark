@@ -10,9 +10,7 @@ const FIXTURES_DIR = join(import.meta.dirname, "../fixtures");
 describe("renderer", () => {
   it("should render parsed files to markdown", async () => {
     const parseResult = await parse(FIXTURES_DIR);
-    const output = render(parseResult, markdownTemplates, {
-      urlPrefix: "/api",
-    });
+    const output = render(parseResult, markdownTemplates);
 
     expect(output.files.length).toBeGreaterThan(0);
 
@@ -25,9 +23,7 @@ describe("renderer", () => {
 
   it("should render lv_obj.h with functions section", async () => {
     const parseResult = await parse(FIXTURES_DIR);
-    const output = render(parseResult, markdownTemplates, {
-      urlPrefix: "/api",
-    });
+    const output = render(parseResult, markdownTemplates);
 
     const objFile = output.files.find((f) => f.path.includes("lv_obj"));
     expect(objFile).toBeDefined();
@@ -38,9 +34,7 @@ describe("renderer", () => {
 
   it("should render with Fumadocs preset producing MDX", async () => {
     const parseResult = await parse(FIXTURES_DIR);
-    const output = render(parseResult, fumadocsPreset, {
-      urlPrefix: "/api",
-    });
+    const output = render(parseResult, fumadocsPreset);
 
     expect(output.files.length).toBeGreaterThan(0);
 
@@ -53,9 +47,7 @@ describe("renderer", () => {
 
   it("should produce anchor tags in markdown", async () => {
     const parseResult = await parse(FIXTURES_DIR);
-    const output = render(parseResult, markdownTemplates, {
-      urlPrefix: "/api",
-    });
+    const output = render(parseResult, markdownTemplates);
 
     const objFile = output.files.find((f) => f.path.includes("lv_obj"));
     expect(objFile).toBeDefined();
@@ -64,9 +56,7 @@ describe("renderer", () => {
 
   it("should produce {#id} anchors in Fumadocs preset", async () => {
     const parseResult = await parse(FIXTURES_DIR);
-    const output = render(parseResult, fumadocsPreset, {
-      urlPrefix: "/api",
-    });
+    const output = render(parseResult, fumadocsPreset);
 
     const objFile = output.files.find((f) => f.path.includes("lv_obj"));
     expect(objFile).toBeDefined();

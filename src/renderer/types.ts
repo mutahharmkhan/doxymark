@@ -37,12 +37,6 @@ export interface TemplateSet {
 export interface RenderContext {
   file: DoxygenFile;
   index: SymbolIndex;
-  urlPrefix: string;
-}
-
-export interface RenderConfig {
-  urlPrefix: string;
-  preset?: string;
 }
 
 export interface RenderedFile {

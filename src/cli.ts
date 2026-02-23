@@ -15,7 +15,6 @@ interface CliOptions {
   output?: string;
   index?: string;
   preset: string;
-  urlPrefix: string;
   dumpIr?: string;
   validate: boolean;
   verbose: boolean;
@@ -27,7 +26,6 @@ function parseArgs(args: string[]): CliOptions {
   const options: CliOptions = {
     input: "",
     preset: "markdown",
-    urlPrefix: "",
     validate: false,
     verbose: false,
     dryRun: false,
@@ -59,9 +57,6 @@ function parseArgs(args: string[]): CliOptions {
         break;
       case "--preset":
         options.preset = nextArg(arg);
-        break;
-      case "--url-prefix":
-        options.urlPrefix = nextArg(arg);
         break;
       case "--dump-ir":
         options.dumpIr = nextArg(arg);
@@ -108,7 +103,6 @@ Options:
   --output, -o <dir>          Output directory for markdown files
   --index <file>              Path to write api-index.json
   --preset <name>             Template preset: markdown (default), fumadocs
-  --url-prefix <prefix>       URL prefix for symbol index (default: "")
   --dump-ir <file>            Dump parsed IR to JSON file
   --validate                  Check for unresolved cross-references
   --verbose, -v               Detailed logging
@@ -211,9 +205,7 @@ async function main(): Promise<void> {
     const templates = getTemplateSet(options.preset);
     log(options.verbose, `Using preset: ${options.preset}`);
 
-    const output = render(parseResult, templates, {
-      urlPrefix: options.urlPrefix,
-    });
+    const output = render(parseResult, templates);
 
     log(options.verbose, `Rendering ${output.files.length} files`);
 

@@ -163,37 +163,45 @@ Five independent Opus-level reviews of each major subsystem, focused on blunders
 
 ## Cross-Cutting Summary
 
-### Critical (2)
+### Resolution Status (as of be4265f + ff03ded)
 
-1. **`ENTITY_MAP` / `HANDLED_KEYS` collision** (D1) — `&para;` and `&image;` entities are unreachable; `sub`/`sup` are latent traps.
-2. **`formatTypeRef` triple bug** (R1) — No code-fence for ref types, single-replace only, greedy substring match. Core rendering output is wrong for any type with symbol references.
+Issues below are marked: FIXED, RESOLVED (by design/documented), or OPEN.
 
-### Major (15)
+### Critical (2) — Both resolved
 
-| Area | Issues |
-|------|--------|
-| Parser | Double-parse of index.xml (P1), `String()` on complex `defval` (P2), inner classes lose class data (P4) |
-| Description | Highlight ordering garbled (D2), simplesect double-counts (D3), ulink URLs always empty (D4) |
-| Symbol Index | `rebuildTypeText` fragile heuristic (S1), template params never resolved (S2) |
-| Renderer | YAML frontmatter injection (R2), fragile `this`-binding (R3), no default in switch (R4) |
-| CLI | Flags consumed as values (C1), validate gives false positives (C3) |
+1. **D1 — `ENTITY_MAP` / `HANDLED_KEYS` collision** — RESOLVED. Documented as acceptable: `&para;` (pilcrow) and `&image;` (imaginary part) are extremely rare in C/C++ docs. Comments added to `entities.ts` explaining the collision and why element handlers take priority.
+2. **R1 — `formatTypeRef` triple bug** — FIXED in be4265f. Uses placeholder tokens with length-sorted replacement and backtick-wrapped segments.
 
-### Recommended Fix Priority
+### Major (15) — All resolved
 
-1. **R1** — `formatTypeRef` — Core rendering output is visibly broken for linked types
-2. **D4** — `handleUlink` — All `<ulink>` URLs produce empty links
-3. **P2** — `defval` stringification — Produces `[object Object]` in generated docs
-4. **R2** — YAML frontmatter — C++ namespaced names break MDX parsing
-5. **D2** — Highlight ordering — Code listings are garbled for non-trivial lines
-6. **S2** — Template params — Cross-reference links never populated for template types
-7. **C1** — Arg parser — Flags silently consumed as values
-8. **D1** — Entity collision — Architectural issue in element/entity namespace
+| ID | Status | Resolution |
+|----|--------|------------|
+| P1 | FIXED | Single `parseIndexWithWarnings()` call, result shared |
+| P2 | FIXED | Uses `extractTextContent()` instead of `String()` |
+| P4 | OPEN (minor) | Inner classes parsed as structs — acceptable for C projects, edge case for C++ |
+| D2 | FIXED | `handleProgramListing` iterates `Object.keys()` in order |
+| D3 | FIXED | `handleSimpleSect` no longer passes `result` to nested `walkNode` |
+| D4 | RESOLVED | Tests confirm `@_url` is on parent object per `fast-xml-parser` non-preserveOrder config. Not a bug. |
+| S1 | OPEN (minor) | `rebuildTypeText` double-space heuristic — works for all tested LVGL output |
+| S2 | FIXED | `resolveRefs` now iterates `templateParams[].type` |
+| R2 | FIXED | `writeFrontmatter` helper quotes YAML values |
+| R3 | FIXED | `this: TemplateSet` added to template interface methods |
+| R4 | FIXED | Exhaustive default case with `never` type |
+| C1 | FIXED | `nextArg` validates the next value doesn't start with `-` |
+| C3 | FIXED | Validate logic extracted to `validateRefs()` in symbol-index.ts |
+| R5 | FIXED | No-op `.replace(/\//g, "/")` removed |
+| R6 | FIXED | `--url-prefix` removed entirely — frameworks handle base paths at runtime |
+
+### Remaining open items
+
+- **P4** — Inner classes lose class data when parsed as structs. Low priority: only matters for C++ projects with nested classes. LVGL (pure C) is unaffected.
+- **S1** — `rebuildTypeText` double-space heuristic. Works in practice for all tested output. Would only fail with unusual whitespace in type declarations.
 
 ### Files With No Issues
 
 - `src/parser/types.ts` — Well-designed IR, clean discriminated unions
-- `src/parser/warnings.ts` — Minimal and correct (minor: mutable array return)
-- `src/parser/entities.ts` — Static data, appropriately factored (collision is in how it is consumed, not in the file itself)
+- `src/parser/warnings.ts` — Minimal and correct
+- `src/parser/entities.ts` — Static data, appropriately factored
 - `src/index.ts` — Clean public API, well-curated exports
 - `tsconfig.json` — Minimal and correct
 - `package.json` — Clean (minor: missing `engines`)

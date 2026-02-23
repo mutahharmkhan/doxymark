@@ -17,7 +17,6 @@ import { filePathToPagePath } from "../parser/utils.js";
 import type {
   TemplateSet,
   RenderContext,
-  RenderConfig,
   RenderedOutput,
   RenderedFile,
 } from "./types.js";
@@ -25,14 +24,13 @@ import type {
 export function render(
   parseResult: ParseResult,
   templates: TemplateSet,
-  config: RenderConfig,
 ): RenderedOutput {
   const files: RenderedFile[] = [];
 
   const compounds = parseResult.compounds ?? parseResult.files;
 
   for (const compound of compounds) {
-    const rendered = renderCompound(compound, templates, parseResult, config);
+    const rendered = renderCompound(compound, templates, parseResult);
     if (rendered) {
       files.push(rendered);
     }
@@ -45,17 +43,16 @@ function renderCompound(
   compound: DoxygenCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
-  config: RenderConfig,
 ): RenderedFile | null {
   switch (compound.kind) {
     case "file":
-      return renderFile(compound, templates, parseResult, config);
+      return renderFile(compound, templates, parseResult);
     case "class":
-      return renderClass(compound, templates, parseResult, config);
+      return renderClass(compound, templates, parseResult);
     case "namespace":
-      return renderNamespace(compound, templates, parseResult, config);
+      return renderNamespace(compound, templates, parseResult);
     case "group":
-      return renderGroup(compound, templates, parseResult, config);
+      return renderGroup(compound, templates, parseResult);
     case "page":
       return renderPage(compound, templates);
     default: {
@@ -119,12 +116,10 @@ function renderFile(
   file: DoxygenFile,
   templates: TemplateSet,
   parseResult: ParseResult,
-  config: RenderConfig,
 ): RenderedFile | null {
   const ctx: RenderContext = {
     file,
     index: parseResult.index,
-    urlPrefix: config.urlPrefix,
   };
 
   const sections = renderMemberSections(templates, ctx, file);
@@ -142,7 +137,6 @@ function renderFile(
 function makeCtx(
   compound: { name: string; compoundId: string; path: string; brief: string; description: string },
   parseResult: ParseResult,
-  config: RenderConfig,
 ): RenderContext {
   return {
     file: {
@@ -160,7 +154,6 @@ function makeCtx(
       variables: [],
     },
     index: parseResult.index,
-    urlPrefix: config.urlPrefix,
   };
 }
 
@@ -168,9 +161,8 @@ function renderClass(
   cls: DoxygenClassCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
-  config: RenderConfig,
 ): RenderedFile | null {
-  const ctx = makeCtx(cls, parseResult, config);
+  const ctx = makeCtx(cls, parseResult);
 
   const sections: string[] = [];
 
@@ -209,9 +201,8 @@ function renderNamespace(
   ns: DoxygenNamespaceCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
-  config: RenderConfig,
 ): RenderedFile | null {
-  const ctx = makeCtx(ns, parseResult, config);
+  const ctx = makeCtx(ns, parseResult);
 
   const sections = renderMemberSections(templates, ctx, ns);
 
@@ -229,9 +220,8 @@ function renderGroup(
   group: DoxygenGroupCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
-  config: RenderConfig,
 ): RenderedFile | null {
-  const ctx = makeCtx(group, parseResult, config);
+  const ctx = makeCtx(group, parseResult);
 
   const sections = renderMemberSections(templates, ctx, group);
 
