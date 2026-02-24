@@ -14,6 +14,9 @@ import type {
   DerivedClassRef,
   DoxygenFriend,
   TemplateParam,
+  IncludeRef,
+  SourceLocation,
+  MemberGroup,
 } from "./types.js";
 import { extractMembers, extractTemplateParams } from "./members.js";
 import { parseBriefDescription, parseDescription } from "./description.js";
@@ -36,6 +39,8 @@ const xmlParser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: "@_",
   trimValues: false,
+  parseTagValue: false,
+  numberParseOptions: { hex: false, leadingZeros: false },
 });
 
 /**
@@ -81,9 +86,16 @@ export function parseCompound(
   const desc = parseDescription(getChild(children, "detaileddescription"), col);
 
   const sectionWrappers = findChildren(children, "sectiondef");
-  const members = extractMembers(sectionWrappers, col);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, col);
 
   const structs = parseInnerClasses(inputDir, children, structEntries, col);
+
+  // Extract includes and includedby
+  const includes = extractIncludeRefs(children, "includes");
+  const includedby = extractIncludeRefs(children, "includedby");
+
+  // Extract compound-level location
+  const location = extractSourceLocation(locationNode);
 
   return {
     kind: "file",
@@ -98,6 +110,10 @@ export function parseCompound(
     typedefs: members.typedefs,
     macros: members.macros,
     variables: members.variables,
+    includes,
+    includedby,
+    location,
+    memberGroups,
   };
 }
 
@@ -171,7 +187,7 @@ export function parseNamespaceCompound(
 
   // Extract members from sectiondefs
   const sectionWrappers = findChildren(children, "sectiondef");
-  const members = extractMembers(sectionWrappers, collector);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector);
 
   // Inner structs
   const structs = parseInnerClasses(inputDir, children, structEntries, collector);
@@ -202,6 +218,7 @@ export function parseNamespaceCompound(
     variables: members.variables,
     namespaces,
     additionalSections: desc.additionalSections,
+    memberGroups,
   };
 }
 
@@ -223,7 +240,7 @@ export function parseGroupCompound(
 
   // Extract members
   const sectionWrappers = findChildren(children, "sectiondef");
-  const members = extractMembers(sectionWrappers, collector);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector);
 
   // Inner structs
   const structs = parseInnerClasses(inputDir, children, structEntries, collector);
@@ -256,6 +273,7 @@ export function parseGroupCompound(
     variables: members.variables,
     innerGroups,
     additionalSections: desc.additionalSections,
+    memberGroups,
   };
 }
 
@@ -480,9 +498,15 @@ function parseStructCompound(
         const memberBrief = parseBriefDescription(getChild(mChildren, "briefdescription"), collector);
         const memberDesc = parseDescription(getChild(mChildren, "detaileddescription"), collector);
 
+        const argsstringChildren = getChild(mChildren, "argsstring");
+        const memberArgsstring = argsstringChildren
+          ? getText(argsstringChildren) || undefined
+          : undefined;
+
         structMembers.push({
           name: getText(getChild(mChildren, "name") ?? []),
           type: parseTypeRef(getChild(mChildren, "type")),
+          argsstring: memberArgsstring,
           brief: memberBrief,
           description: memberDesc.markdown,
         });
@@ -533,4 +557,88 @@ function deriveClassPath(
 function extractFileName(compoundName: string): string {
   const parts = compoundName.split("/");
   return parts[parts.length - 1];
+}
+
+function extractIncludeRefs(children: PONode[], tagName: "includes" | "includedby"): IncludeRef[] {
+  const nodes = findChildren(children, tagName);
+  return nodes.map((node) => {
+    const nodeChildren = node[tagName] as PONode[];
+    const name = getText(nodeChildren);
+    const refid = getAttr(node, "refid");
+    const local = getAttr(node, "local") === "yes";
+    // For includedby, strip absolute path prefix to keep relative name
+    const displayName = name.replace(/^.*\/src\//, "").replace(/^.*\//, "");
+    return {
+      name: displayName || name,
+      refid: refid ?? undefined,
+      local,
+    };
+  });
+}
+
+function extractSourceLocation(locationNode: PONode | undefined): SourceLocation | undefined {
+  if (!locationNode) return undefined;
+  const file = getAttr(locationNode, "file") ?? "";
+  const line = parseInt(getAttr(locationNode, "line") ?? "0", 10);
+  if (!file) return undefined;
+  const bodyStart = getAttr(locationNode, "bodystart")
+    ? parseInt(getAttr(locationNode, "bodystart")!, 10)
+    : undefined;
+  const bodyEnd = getAttr(locationNode, "bodyend")
+    ? parseInt(getAttr(locationNode, "bodyend")!, 10)
+    : undefined;
+  return { file, line, bodyStart, bodyEnd };
+}
+
+/**
+ * Extract members with group information from sectiondef wrappers.
+ * Checks each sectiondef for a <header> child to identify user-defined groups.
+ */
+function extractMembersWithGroups(
+  sectionDefWrappers: PONode[],
+  collector: import("./warnings.js").WarningCollector,
+): { members: import("./members.js").ExtractedMembers; memberGroups: MemberGroup[] } {
+  const memberGroups: MemberGroup[] = [];
+  const allMembers = extractMembers([], collector); // empty starting point
+
+  for (const wrapper of sectionDefWrappers) {
+    const sectionChildren = wrapper["sectiondef"] as PONode[];
+    const kind = getAttr(wrapper, "kind") ?? "";
+
+    // Check for user-defined group header
+    let groupName: string | undefined;
+    if (kind === "user-defined" && sectionChildren) {
+      const headerNode = findChild(sectionChildren, "header");
+      if (headerNode) {
+        const headerChildren = headerNode["header"] as PONode[];
+        groupName = getText(headerChildren);
+        if (groupName) {
+          // Check for group description
+          const descNode = findChild(sectionChildren, "description");
+          const description = descNode ? getText(descNode["description"] as PONode[]) : undefined;
+          memberGroups.push({ header: groupName, description: description || undefined });
+        }
+      }
+    }
+
+    const extracted = extractMembers([wrapper], collector);
+
+    // Tag extracted members with group name
+    if (groupName) {
+      for (const fn of extracted.functions) fn.group = groupName;
+      for (const en of extracted.enums) en.group = groupName;
+      for (const td of extracted.typedefs) td.group = groupName;
+      for (const mac of extracted.macros) mac.group = groupName;
+      for (const v of extracted.variables) v.group = groupName;
+    }
+
+    allMembers.functions.push(...extracted.functions);
+    allMembers.enums.push(...extracted.enums);
+    allMembers.typedefs.push(...extracted.typedefs);
+    allMembers.macros.push(...extracted.macros);
+    allMembers.variables.push(...extracted.variables);
+    allMembers.friends.push(...extracted.friends);
+  }
+
+  return { members: allMembers, memberGroups };
 }

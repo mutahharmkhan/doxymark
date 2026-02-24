@@ -430,7 +430,7 @@ describe("parseDescription", () => {
   });
 
   describe("computeroutput + ref nesting", () => {
-    it("should produce backtick-wrapped ref placeholder inside computeroutput", () => {
+    it("should produce backtick-styled link for ref inside computeroutput", () => {
       // <computeroutput><ref refid="abc">lv_obj_flag_t</ref></computeroutput>
       const node = [
         po("para", [
@@ -440,8 +440,70 @@ describe("parseDescription", () => {
         ]),
       ];
       const result = parseDescription(node);
-      // Parser produces `[name]({{dxref:...}})` — the backtick wrapping is correct at this stage
-      expect(result.markdown).toBe("`[lv_obj_flag_t]({{dxref:abc}})`");
+      // Ref inside computeroutput produces [`name`](path) directly
+      expect(result.markdown).toBe("[`lv_obj_flag_t`]({{dxref:abc}})");
+    });
+
+    it("should handle mixed text and ref inside computeroutput", () => {
+      // <computeroutput><ref refid="abc">LV_PART_KNOB</ref> | LV_STATE_PRESSED</computeroutput>
+      const node = [
+        po("para", [
+          po("computeroutput", [
+            po("ref", [text("LV_PART_KNOB")], { refid: "abc" }),
+            text(" | LV_STATE_PRESSED"),
+          ]),
+        ]),
+      ];
+      const result = parseDescription(node);
+      expect(result.markdown).toBe("[`LV_PART_KNOB`]({{dxref:abc}})` | LV_STATE_PRESSED`");
+    });
+
+    it("should keep simple backtick wrapping when no refs present", () => {
+      // <computeroutput>plain_text</computeroutput>
+      const node = [
+        po("para", [
+          po("computeroutput", [text("plain_text")]),
+        ]),
+      ];
+      const result = parseDescription(node);
+      expect(result.markdown).toBe("`plain_text`");
+    });
+  });
+
+  describe(":: stripping", () => {
+    it("should strip leading :: from type references in text", () => {
+      const node = [
+        po("para", [text("See ::TypeName for details")]),
+      ];
+      const result = parseDescription(node);
+      expect(result.markdown).toBe("See TypeName for details");
+    });
+
+    it("should not strip :: inside words", () => {
+      const node = [
+        po("para", [text("std::string is a class")]),
+      ];
+      const result = parseDescription(node);
+      expect(result.markdown).toBe("std::string is a class");
+    });
+  });
+
+  describe("nested blockquotes", () => {
+    it("should flatten nested blockquotes with single inner blockquote", () => {
+      // <blockquote><blockquote><para>text</para></blockquote></blockquote>
+      const node = [
+        po("para", [
+          po("blockquote", [
+            po("blockquote", [
+              po("para", [text("inner text")]),
+            ]),
+          ]),
+        ]),
+      ];
+      const result = parseDescription(node);
+      expect(result.markdown).toContain("> inner text");
+      // Should NOT have "> > inner text" (double nesting)
+      expect(result.markdown).not.toContain("> > inner text");
     });
   });
 

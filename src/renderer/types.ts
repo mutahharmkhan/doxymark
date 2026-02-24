@@ -13,6 +13,8 @@ import type {
   DoxygenFriend,
   SymbolIndex,
   SymbolRef,
+  IncludeRef,
+  MemberGroup,
 } from "../parser/types.js";
 
 export interface DirectoryEntry {
@@ -38,6 +40,8 @@ export interface TemplateSet {
   symbolRef(ref: SymbolRef, displayText?: string): string;
   sectionHeading(title: string, level: number): string;
   anchor(id: string): string;
+  includesList?(includes: IncludeRef[], includedby: IncludeRef[]): string;
+  memberGroupHeading?(group: MemberGroup): string;
   directoryMeta?(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null;
 }
 

@@ -8,6 +8,7 @@ import type {
   EnumValue,
   Param,
   TemplateParam,
+  SourceLocation,
 } from "./types.js";
 import { parseTypeRef } from "./type-ref.js";
 import { parseDescription, parseBriefDescription } from "./description.js";
@@ -192,6 +193,7 @@ function extractFunction(
     seeAlso: desc.seeAlso,
     isStatic,
     additionalSections: desc.additionalSections,
+    location: extractLocation(children),
     isConst,
     isConstexpr,
     isNoexcept,
@@ -301,6 +303,7 @@ function extractEnum(
     description: desc.markdown,
     values,
     additionalSections: desc.additionalSections,
+    location: extractLocation(children),
   };
 }
 
@@ -333,6 +336,7 @@ function extractTypedef(
     brief,
     description: desc.markdown,
     additionalSections: desc.additionalSections,
+    location: extractLocation(children),
   };
 }
 
@@ -376,6 +380,7 @@ function extractMacro(
     deprecated: desc.deprecated,
     seeAlso: desc.seeAlso.length > 0 ? desc.seeAlso : undefined,
     additionalSections: desc.additionalSections,
+    location: extractLocation(children),
   };
 }
 
@@ -397,6 +402,7 @@ function extractVariable(
     brief,
     description: desc.markdown,
     additionalSections: desc.additionalSections,
+    location: extractLocation(children),
   };
 }
 
@@ -412,6 +418,21 @@ function extractFriend(
   const desc = parseDescription(getChild(children, "detaileddescription"), collector);
 
   return { name, id, type, brief, description: desc.markdown };
+}
+
+function extractLocation(children: PONode[]): SourceLocation | undefined {
+  const locNode = findChild(children, "location");
+  if (!locNode) return undefined;
+  const file = getAttr(locNode, "file") ?? "";
+  const line = parseInt(getAttr(locNode, "line") ?? "0", 10);
+  if (!file) return undefined;
+  const bodyStart = getAttr(locNode, "bodystart")
+    ? parseInt(getAttr(locNode, "bodystart")!, 10)
+    : undefined;
+  const bodyEnd = getAttr(locNode, "bodyend")
+    ? parseInt(getAttr(locNode, "bodyend")!, 10)
+    : undefined;
+  return { file, line, bodyStart, bodyEnd };
 }
 
 /**

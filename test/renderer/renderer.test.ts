@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { join } from "node:path";
 import { parseIndex, parse } from "../../src/parser/index.js";
 import { render } from "../../src/renderer/renderer.js";
-import { markdownTemplates, sanitizeForTableCell } from "../../src/renderer/templates/markdown.js";
+import { markdownTemplates, sanitizeForTableCell, formatTypeRef, cleanAnonymousTypes, renderMacroDefinition } from "../../src/renderer/templates/markdown.js";
 import { fumadocsPreset } from "../../src/renderer/presets/fumadocs.js";
 import type { DoxygenTypedef, DoxygenMacro, DoxygenFunction, DoxygenEnum, DoxygenStruct, DoxygenVariable } from "../../src/parser/types.js";
 import { resolveDescriptionRefs } from "../../src/parser/symbol-index.js";
@@ -801,5 +801,122 @@ describe("inline anchor resolution", () => {
     for (const file of mdxFiles) {
       expect(file.content).not.toContain("{{dxanchor:");
     }
+  });
+});
+
+describe("macro body rendering", () => {
+  it("should not produce double backslash for multi-line macro initializers", () => {
+    const mac: DoxygenMacro = {
+      name: "MY_MACRO",
+      id: "test",
+      params: ["x", "y"],
+      initializer: "do { \\\n    foo(x); \\\n    bar(y); \\\n} while(0)",
+      brief: "",
+      description: "",
+      additionalSections: {},
+    };
+    const parts: string[] = [];
+    renderMacroDefinition(mac, parts);
+    const output = parts.join("\n");
+    // Should not contain double backslashes like "\ \"
+    expect(output).not.toMatch(/\\\s*\\/);
+    // Should contain proper single continuations
+    expect(output).toContain(" \\");
+  });
+
+  it("should handle initializer lines without trailing backslash", () => {
+    const mac: DoxygenMacro = {
+      name: "SIMPLE",
+      id: "test",
+      initializer: "42",
+      brief: "",
+      description: "",
+      additionalSections: {},
+    };
+    const parts: string[] = [];
+    renderMacroDefinition(mac, parts);
+    const output = parts.join("\n");
+    expect(output).toContain("#define SIMPLE 42");
+  });
+});
+
+describe("anonymous type cleaning", () => {
+  it("should replace anonymous union names", () => {
+    expect(cleanAnonymousTypes("union lv_font_glyph_dsc_t::@10526505117")).toBe("(anonymous union)");
+  });
+
+  it("should replace anonymous struct names", () => {
+    expect(cleanAnonymousTypes("struct foo::@12345")).toBe("(anonymous struct)");
+  });
+
+  it("should not modify non-anonymous types", () => {
+    expect(cleanAnonymousTypes("int")).toBe("int");
+    expect(cleanAnonymousTypes("struct lv_color_t")).toBe("struct lv_color_t");
+  });
+});
+
+describe("includes list rendering", () => {
+  it("should render includes and includedby sections", () => {
+    const includes = [
+      { name: "stdio.h", local: false },
+      { name: "my_header.h", local: true, path: "/api/my_header" },
+    ];
+    const includedby = [
+      { name: "main.c", local: true, path: "/api/main" },
+    ];
+    const result = markdownTemplates.includesList!(includes, includedby);
+    expect(result).toContain("## Includes");
+    expect(result).toContain("<stdio.h>");
+    expect(result).toContain('[\"my_header.h\"](/api/my_header)');
+    expect(result).toContain("## Included by");
+    expect(result).toContain("[main.c](/api/main)");
+  });
+
+  it("should return empty string when no includes", () => {
+    const result = markdownTemplates.includesList!([], []);
+    expect(result).toBe("");
+  });
+});
+
+describe("void return suppression", () => {
+  it("should not render Returns section for void functions with return doc", () => {
+    const fn: DoxygenFunction = {
+      name: "test_fn",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [],
+      brief: "",
+      description: "",
+      returnDescription: "nothing useful",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+    };
+    const ctx = {
+      file: {
+        kind: "file" as const,
+        name: "test.h",
+        compoundId: "test",
+        path: "test.h",
+        brief: "",
+        description: "",
+        functions: [],
+        enums: [],
+        structs: [],
+        typedefs: [],
+        macros: [],
+        variables: [],
+        includes: [],
+        includedby: [],
+        memberGroups: [],
+      },
+      index: {},
+    };
+    const output = markdownTemplates.function.call(markdownTemplates, fn, ctx);
+    expect(output).not.toContain("**Returns:**");
   });
 });

@@ -163,9 +163,12 @@ function walkNodes(
     const children = node[tag] as PONode[];
 
     switch (tag) {
-      case "#text":
-        parts.push(String(node["#text"]));
+      case "#text": {
+        // Strip C++ scope resolution prefix (e.g. "::TypeName" → "TypeName")
+        const rawText = String(node["#text"]);
+        parts.push(rawText.replace(/(?<!\w)::(\w)/g, '$1'));
         break;
+      }
 
       case "para":
         walkNodes(children, parts, result, collector);
@@ -189,9 +192,7 @@ function walkNodes(
         break;
 
       case "computeroutput":
-        parts.push("`");
-        walkNodes(children, parts, result, collector);
-        parts.push("`");
+        handleComputerOutput(children, parts, result, collector);
         break;
 
       case "programlisting":
@@ -338,6 +339,46 @@ function walkNodes(
           collector.warn(`Unknown description element: <${tag}>`);
         }
         break;
+      }
+    }
+  }
+}
+
+function handleComputerOutput(
+  children: PONode[],
+  parts: string[],
+  result: DescriptionResult,
+  collector: WarningCollector,
+): void {
+  // Check if any child is a <ref> element
+  const hasRef = children.some((c) => getTagName(c) === "ref");
+  if (!hasRef) {
+    // Simple case: no refs, just wrap in backticks
+    parts.push("`");
+    walkNodes(children, parts, result, collector);
+    parts.push("`");
+    return;
+  }
+
+  // Mixed case: refs and text inside computeroutput
+  // Emit refs as backtick-styled links, plain text as inline code
+  for (const child of children) {
+    const tag = getTagName(child);
+    if (tag === "ref") {
+      const refChildren = child["ref"] as PONode[];
+      const name = getText(refChildren);
+      const refid = getAttr(child, "refid") ?? "";
+      if (name) {
+        const ref: SymbolRef = { name, refid };
+        result.refs.push(ref);
+        parts.push(`[\`${name}\`]({{dxref:${refid}}})`);
+      }
+    } else if (tag === "#text") {
+      const text = String(child["#text"]);
+      if (text.trim()) {
+        parts.push(`\`${text}\``);
+      } else {
+        parts.push(text);
       }
     }
   }
@@ -658,6 +699,17 @@ function handleBlockquote(
   result: DescriptionResult,
   collector: WarningCollector,
 ): void {
+  // Flatten: if the only meaningful child is another blockquote, skip a nesting level
+  const meaningfulChildren = children.filter((c) => {
+    const t = getTagName(c);
+    return t !== "#text" || String(c["#text"]).trim() !== "";
+  });
+  if (meaningfulChildren.length === 1 && getTagName(meaningfulChildren[0]) === "blockquote") {
+    const innerChildren = meaningfulChildren[0]["blockquote"] as PONode[];
+    handleBlockquote(innerChildren, parts, result, collector);
+    return;
+  }
+
   const innerParts: string[] = [];
   walkNodes(children, innerParts, result, collector);
   const content = cleanMarkdown(innerParts.join(""));

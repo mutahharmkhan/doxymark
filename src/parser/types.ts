@@ -15,6 +15,27 @@ export interface SymbolIndexEntry {
   kind: string;
 }
 
+// ── Include / Location / Group types ──
+
+export interface IncludeRef {
+  name: string;
+  refid?: string;
+  local: boolean;
+  path?: string;
+}
+
+export interface SourceLocation {
+  file: string;
+  line: number;
+  bodyStart?: number;
+  bodyEnd?: number;
+}
+
+export interface MemberGroup {
+  header: string;
+  description?: string;
+}
+
 // ── Compound types ──
 
 export type DoxygenCompound =
@@ -39,6 +60,10 @@ export interface DoxygenFile {
   typedefs: DoxygenTypedef[];
   macros: DoxygenMacro[];
   variables: DoxygenVariable[];
+  includes: IncludeRef[];
+  includedby: IncludeRef[];
+  location?: SourceLocation;
+  memberGroups: MemberGroup[];
 }
 
 // ── Class compound ──
@@ -110,6 +135,7 @@ export interface DoxygenNamespaceCompound {
   variables: DoxygenVariable[];
   namespaces: string[];
   additionalSections: Record<string, string[]>;
+  memberGroups: MemberGroup[];
 }
 
 // ── Members ──
@@ -132,6 +158,10 @@ export interface DoxygenFunction {
   isStatic: boolean;
   additionalSections: Record<string, string[]>;
   inbodyDescription?: string;
+  location?: SourceLocation;
+  group?: string;
+  references?: SymbolRef[];
+  referencedby?: SymbolRef[];
   // C++ attributes
   isConst?: boolean;
   isConstexpr?: boolean;
@@ -176,6 +206,8 @@ export interface DoxygenEnum {
   description: string;
   values: EnumValue[];
   additionalSections: Record<string, string[]>;
+  location?: SourceLocation;
+  group?: string;
 }
 
 export interface EnumValue {
@@ -196,11 +228,14 @@ export interface DoxygenStruct {
   members: StructMember[];
   functions: DoxygenFunction[];
   additionalSections: Record<string, string[]>;
+  location?: SourceLocation;
+  group?: string;
 }
 
 export interface StructMember {
   name: string;
   type: TypeRef;
+  argsstring?: string;
   brief: string;
   description: string;
 }
@@ -216,6 +251,8 @@ export interface DoxygenTypedef {
   brief: string;
   description: string;
   additionalSections: Record<string, string[]>;
+  location?: SourceLocation;
+  group?: string;
 }
 
 // ── Macro ──
@@ -236,6 +273,8 @@ export interface DoxygenMacro {
   deprecated?: string;
   seeAlso?: string[];
   additionalSections: Record<string, string[]>;
+  location?: SourceLocation;
+  group?: string;
 }
 
 // ── Variable ──
@@ -247,6 +286,8 @@ export interface DoxygenVariable {
   brief: string;
   description: string;
   additionalSections: Record<string, string[]>;
+  location?: SourceLocation;
+  group?: string;
 }
 
 // ── Group compound ──
@@ -267,6 +308,7 @@ export interface DoxygenGroupCompound {
   variables: DoxygenVariable[];
   innerGroups: string[];
   additionalSections: Record<string, string[]>;
+  memberGroups: MemberGroup[];
 }
 
 // ── Page compound ──

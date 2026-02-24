@@ -15,6 +15,7 @@ import type {
   SymbolIndexEntry,
   SymbolRef,
   TypeRef,
+  IncludeRef,
 } from "./types.js";
 import type { WarningCollector } from "./warnings.js";
 import { filePathToPagePath } from "./utils.js";
@@ -209,13 +210,35 @@ function resolveBasicMemberDescriptions(
   resolveAdditionalSections(member.additionalSections, resolve);
 }
 
+function resolveMacroDescriptions(mac: DoxygenMacro, resolve: ResolveFn): void {
+  mac.brief = resolve(mac.brief);
+  mac.description = resolve(mac.description);
+  mac.returnDescription = resolveStringField(mac.returnDescription, resolve);
+  mac.deprecated = resolveStringField(mac.deprecated, resolve);
+  mac.since = resolveStringField(mac.since, resolve);
+  if (mac.seeAlso) mac.seeAlso = mac.seeAlso.map(resolve);
+  if (mac.notes) mac.notes = mac.notes.map(resolve);
+  if (mac.warnings) mac.warnings = mac.warnings.map(resolve);
+  if (mac.paramDescriptions) {
+    for (const [key, val] of mac.paramDescriptions) {
+      mac.paramDescriptions.set(key, resolve(val));
+    }
+  }
+  if (mac.retvalDescriptions) {
+    for (const [key, val] of mac.retvalDescriptions) {
+      mac.retvalDescriptions.set(key, resolve(val));
+    }
+  }
+  resolveAdditionalSections(mac.additionalSections, resolve);
+}
+
 function resolveMembersDescriptions(members: MembersList, resolve: ResolveFn): void {
   for (const fn of members.functions) resolveFunctionDescriptions(fn, resolve);
   for (const en of members.enums) resolveEnumDescriptions(en, resolve);
   for (const st of members.structs) resolveStructDescriptions(st, resolve);
   for (const td of members.typedefs) resolveBasicMemberDescriptions(td, resolve);
   if (members.macros) {
-    for (const mac of members.macros) resolveBasicMemberDescriptions(mac, resolve);
+    for (const mac of members.macros) resolveMacroDescriptions(mac, resolve);
   }
   for (const v of members.variables) resolveBasicMemberDescriptions(v, resolve);
 }
@@ -346,11 +369,24 @@ function indexPageCompound(page: DoxygenPageCompound, refidMap: Record<string, s
 /**
  * Resolve all SymbolRef.path fields throughout the IR using the symbol index.
  */
-export function resolveRefs(compounds: DoxygenCompound[], index: SymbolIndex): void {
+function resolveIncludeRefs(includes: IncludeRef[], refidMap: Record<string, string>): void {
+  for (const inc of includes) {
+    if (inc.refid && !inc.path) {
+      const resolved = refidMap[inc.refid];
+      if (resolved) inc.path = resolved;
+    }
+  }
+}
+
+export function resolveRefs(compounds: DoxygenCompound[], index: SymbolIndex, refidMap?: Record<string, string>): void {
   for (const compound of compounds) {
     switch (compound.kind) {
       case "file":
         resolveMemberListRefs(compound, index);
+        if (refidMap) {
+          resolveIncludeRefs(compound.includes, refidMap);
+          resolveIncludeRefs(compound.includedby, refidMap);
+        }
         break;
       case "class":
         for (const section of compound.accessSections) {

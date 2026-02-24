@@ -13,6 +13,8 @@ import type {
   DoxygenFriend,
   SymbolRef,
   TypeRef,
+  IncludeRef,
+  MemberGroup,
 } from "../../parser/types.js";
 import type { TemplateSet, RenderContext } from "../types.js";
 
@@ -27,11 +29,16 @@ export function sanitizeForTableCell(text: string): string {
   return result.trim();
 }
 
+/** Clean anonymous union/struct names from Doxygen's generated identifiers. */
+export function cleanAnonymousTypes(text: string): string {
+  return text.replace(/(union|struct)\s+\w+::@\d+\w*/g, '(anonymous $1)');
+}
+
 export function formatTypeRef(
   typeRef: TypeRef,
   symbolRef: (ref: SymbolRef, displayText?: string) => string,
 ): string {
-  if (typeRef.refs.length === 0) return `\`${typeRef.text}\``;
+  if (typeRef.refs.length === 0) return `\`${cleanAnonymousTypes(typeRef.text)}\``;
 
   // Sort refs by name length descending to prevent greedy substring matches
   // (e.g., ref "T" must not replace the T in "ThingOrOther")
@@ -117,6 +124,42 @@ export function renderAdditionalSections(
   }
 }
 
+/** Render a macro #define code block, stripping existing trailing backslashes to avoid doubling. */
+export function renderMacroDefinition(mac: DoxygenMacro, parts: string[]): void {
+  if (mac.params) {
+    const paramStr = mac.params.join(", ");
+    parts.push("```c");
+    if (mac.initializer) {
+      parts.push(`#define ${mac.name}(${paramStr}) \\`);
+      const initLines = mac.initializer.split("\n").map(l => l.replace(/\s*\\$/, ''));
+      for (let i = 0; i < initLines.length; i++) {
+        const continuation = i < initLines.length - 1 ? " \\" : "";
+        parts.push(`    ${initLines[i]}${continuation}`);
+      }
+    } else {
+      parts.push(`#define ${mac.name}(${paramStr})`);
+    }
+    parts.push("```");
+  } else if (mac.initializer) {
+    parts.push("```c");
+    const initLines = mac.initializer.split("\n").map(l => l.replace(/\s*\\$/, ''));
+    if (initLines.length === 1) {
+      parts.push(`#define ${mac.name} ${initLines[0]}`);
+    } else {
+      parts.push(`#define ${mac.name} ${initLines[0]} \\`);
+      for (let i = 1; i < initLines.length; i++) {
+        const continuation = i < initLines.length - 1 ? " \\" : "";
+        parts.push(`    ${initLines[i]}${continuation}`);
+      }
+    }
+    parts.push("```");
+  } else {
+    parts.push("```c");
+    parts.push(`#define ${mac.name}`);
+    parts.push("```");
+  }
+}
+
 export const markdownTemplates: TemplateSet = {
   extension: ".md",
 
@@ -192,7 +235,7 @@ export const markdownTemplates: TemplateSet = {
       parts.push("");
     }
 
-    if (fn.returnDescription) {
+    if (fn.returnDescription && fn.returnType.text !== "void") {
       parts.push(
         `**Returns:** ${formatTypeRef(fn.returnType, this.symbolRef)} — ${fn.returnDescription}`,
       );
@@ -312,8 +355,11 @@ export const markdownTemplates: TemplateSet = {
       for (const member of st.members) {
         const rawDesc = member.brief || member.description || "";
         const memberDesc = rawDesc ? sanitizeForTableCell(rawDesc) : "";
+        const typeDisplay = member.argsstring
+          ? `\`${cleanAnonymousTypes(member.type.text)}${member.argsstring}\``
+          : formatTypeRef(member.type, this.symbolRef);
         parts.push(
-          `| \`${member.name}\` | ${formatTypeRef(member.type, this.symbolRef)} | ${memberDesc} |`,
+          `| \`${member.name}\` | ${typeDisplay} | ${memberDesc} |`,
         );
       }
       parts.push("");
@@ -342,38 +388,7 @@ export const markdownTemplates: TemplateSet = {
     parts.push(`### ${mac.name}`);
     parts.push("");
 
-    if (mac.params) {
-      const paramStr = mac.params.join(", ");
-      parts.push("```c");
-      if (mac.initializer) {
-        parts.push(`#define ${mac.name}(${paramStr}) \\`);
-        const initLines = mac.initializer.split("\n");
-        for (let i = 0; i < initLines.length; i++) {
-          const continuation = i < initLines.length - 1 ? " \\" : "";
-          parts.push(`    ${initLines[i]}${continuation}`);
-        }
-      } else {
-        parts.push(`#define ${mac.name}(${paramStr})`);
-      }
-      parts.push("```");
-    } else if (mac.initializer) {
-      parts.push("```c");
-      const initLines = mac.initializer.split("\n");
-      if (initLines.length === 1) {
-        parts.push(`#define ${mac.name} ${mac.initializer}`);
-      } else {
-        parts.push(`#define ${mac.name} ${initLines[0]} \\`);
-        for (let i = 1; i < initLines.length; i++) {
-          const continuation = i < initLines.length - 1 ? " \\" : "";
-          parts.push(`    ${initLines[i]}${continuation}`);
-        }
-      }
-      parts.push("```");
-    } else {
-      parts.push("```c");
-      parts.push(`#define ${mac.name}`);
-      parts.push("```");
-    }
+    renderMacroDefinition(mac, parts);
     parts.push("");
 
     const desc = renderDescription(mac.brief, mac.description);
@@ -652,6 +667,49 @@ export const markdownTemplates: TemplateSet = {
 
   sectionHeading(title: string, level: number): string {
     return "#".repeat(level) + " " + title;
+  },
+
+  includesList(includes: IncludeRef[], includedby: IncludeRef[]): string {
+    if (includes.length === 0 && includedby.length === 0) return "";
+    const parts: string[] = [];
+
+    if (includes.length > 0) {
+      parts.push("## Includes");
+      parts.push("");
+      for (const inc of includes) {
+        const bracket = inc.local ? `"${inc.name}"` : `<${inc.name}>`;
+        if (inc.path) {
+          parts.push(`- [${bracket}](${inc.path})`);
+        } else {
+          parts.push(`- ${bracket}`);
+        }
+      }
+      parts.push("");
+    }
+
+    if (includedby.length > 0) {
+      parts.push("## Included by");
+      parts.push("");
+      for (const inc of includedby) {
+        if (inc.path) {
+          parts.push(`- [${inc.name}](${inc.path})`);
+        } else {
+          parts.push(`- ${inc.name}`);
+        }
+      }
+      parts.push("");
+    }
+
+    return parts.join("\n");
+  },
+
+  memberGroupHeading(group: MemberGroup): string {
+    const parts = [`## ${group.header}`];
+    if (group.description) {
+      parts.push("");
+      parts.push(group.description);
+    }
+    return parts.join("\n");
   },
 
   anchor(id: string): string {

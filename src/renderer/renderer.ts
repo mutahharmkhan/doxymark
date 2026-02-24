@@ -12,6 +12,7 @@ import type {
   DoxygenNamespaceCompound,
   DoxygenGroupCompound,
   DoxygenPageCompound,
+  MemberGroup,
 } from "../parser/types.js";
 import { filePathToPagePath } from "../parser/utils.js";
 import type {
@@ -157,6 +158,83 @@ function renderMemberSections(
   return sections;
 }
 
+/**
+ * Render member sections, with optional member group support.
+ * If members have group tags and the template supports memberGroupHeading,
+ * renders grouped members under group headings first, then ungrouped members
+ * in the standard category sections.
+ */
+function renderMemberSectionsWithGroups(
+  templates: TemplateSet,
+  ctx: RenderContext,
+  members: {
+    functions: DoxygenFunction[];
+    enums: DoxygenEnum[];
+    structs: DoxygenStruct[];
+    typedefs: DoxygenTypedef[];
+    macros?: DoxygenMacro[];
+    variables: DoxygenVariable[];
+    memberGroups?: MemberGroup[];
+  },
+): string[] {
+  const groups = members.memberGroups ?? [];
+
+  // If no groups or template doesn't support group headings, use standard rendering
+  if (groups.length === 0 || !templates.memberGroupHeading) {
+    return renderMemberSections(templates, ctx, members);
+  }
+
+  const sections: string[] = [];
+
+  // Render grouped members first
+  for (const group of groups) {
+    const groupFns = members.functions.filter(m => m.group === group.header);
+    const groupEnums = members.enums.filter(m => m.group === group.header);
+    const groupStructs = members.structs.filter(m => m.group === group.header);
+    const groupTypedefs = members.typedefs.filter(m => m.group === group.header);
+    const groupMacros = members.macros?.filter(m => m.group === group.header);
+    const groupVars = members.variables.filter(m => m.group === group.header);
+
+    const hasMembers = groupFns.length > 0 || groupEnums.length > 0 ||
+      groupStructs.length > 0 || groupTypedefs.length > 0 ||
+      (groupMacros?.length ?? 0) > 0 || groupVars.length > 0;
+
+    if (hasMembers) {
+      sections.push(templates.memberGroupHeading(group));
+      sections.push("");
+      const groupSections = renderMemberSections(templates, ctx, {
+        functions: groupFns,
+        enums: groupEnums,
+        structs: groupStructs,
+        typedefs: groupTypedefs,
+        macros: groupMacros,
+        variables: groupVars,
+      });
+      sections.push(...groupSections);
+    }
+  }
+
+  // Render ungrouped members
+  const ungroupedFns = members.functions.filter(m => !m.group);
+  const ungroupedEnums = members.enums.filter(m => !m.group);
+  const ungroupedStructs = members.structs.filter(m => !m.group);
+  const ungroupedTypedefs = members.typedefs.filter(m => !m.group);
+  const ungroupedMacros = members.macros?.filter(m => !m.group);
+  const ungroupedVars = members.variables.filter(m => !m.group);
+
+  const ungroupedSections = renderMemberSections(templates, ctx, {
+    functions: ungroupedFns,
+    enums: ungroupedEnums,
+    structs: ungroupedStructs,
+    typedefs: ungroupedTypedefs,
+    macros: ungroupedMacros,
+    variables: ungroupedVars,
+  });
+  sections.push(...ungroupedSections);
+
+  return sections;
+}
+
 // ── Individual compound renderers ──
 
 function renderFile(
@@ -169,7 +247,19 @@ function renderFile(
     index: parseResult.index,
   };
 
-  const sections = renderMemberSections(templates, ctx, file);
+  const sections: string[] = [];
+
+  // Include dependency lists
+  if (templates.includesList) {
+    const includesSection = templates.includesList(file.includes, file.includedby);
+    if (includesSection) {
+      sections.push(includesSection);
+    }
+  }
+
+  // Member group headings + grouped members, then ungrouped
+  const memberSections = renderMemberSectionsWithGroups(templates, ctx, file);
+  sections.push(...memberSections);
 
   if (sections.length === 0) return null;
 
@@ -199,6 +289,9 @@ function makeCtx(
       typedefs: [],
       macros: [],
       variables: [],
+      includes: [],
+      includedby: [],
+      memberGroups: [],
     },
     index: parseResult.index,
   };

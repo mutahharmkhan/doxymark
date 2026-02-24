@@ -11,6 +11,8 @@ import type {
   DoxygenGroupCompound,
   DoxygenPageCompound,
   SymbolRef,
+  IncludeRef,
+  MemberGroup,
 } from "../../parser/types.js";
 import type { TemplateSet, RenderContext, DirectoryEntry, RenderedFile } from "../types.js";
 import {
@@ -19,6 +21,8 @@ import {
   formatTypeRef,
   formatSignature,
   hasCppAttributes,
+  renderMacroDefinition,
+  cleanAnonymousTypes,
 } from "../templates/markdown.js";
 
 /** Quote a YAML value if it contains special characters. */
@@ -157,7 +161,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("");
     }
 
-    if (fn.returnDescription) {
+    if (fn.returnDescription && fn.returnType.text !== "void") {
       parts.push(
         `**Returns:** ${formatTypeRef(fn.returnType, this.symbolRef)} — ${fn.returnDescription}`,
       );
@@ -273,8 +277,11 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("|--------|------|-------------|");
       for (const member of st.members) {
         const memberDesc = member.brief || member.description || "";
+        const typeDisplay = member.argsstring
+          ? `\`${cleanAnonymousTypes(member.type.text)}${member.argsstring}\``
+          : formatTypeRef(member.type, this.symbolRef);
         parts.push(
-          `| \`${member.name}\` | ${formatTypeRef(member.type, this.symbolRef)} | ${memberDesc} |`,
+          `| \`${member.name}\` | ${typeDisplay} | ${memberDesc} |`,
         );
       }
       parts.push("");
@@ -303,38 +310,7 @@ export const fumadocsPreset: TemplateSet = {
     parts.push(`### ${mac.name}`);
     parts.push("");
 
-    if (mac.params) {
-      const paramStr = mac.params.join(", ");
-      parts.push("```c");
-      if (mac.initializer) {
-        parts.push(`#define ${mac.name}(${paramStr}) \\`);
-        const initLines = mac.initializer.split("\n");
-        for (let i = 0; i < initLines.length; i++) {
-          const continuation = i < initLines.length - 1 ? " \\" : "";
-          parts.push(`    ${initLines[i]}${continuation}`);
-        }
-      } else {
-        parts.push(`#define ${mac.name}(${paramStr})`);
-      }
-      parts.push("```");
-    } else if (mac.initializer) {
-      parts.push("```c");
-      const initLines = mac.initializer.split("\n");
-      if (initLines.length === 1) {
-        parts.push(`#define ${mac.name} ${mac.initializer}`);
-      } else {
-        parts.push(`#define ${mac.name} ${initLines[0]} \\`);
-        for (let i = 1; i < initLines.length; i++) {
-          const continuation = i < initLines.length - 1 ? " \\" : "";
-          parts.push(`    ${initLines[i]}${continuation}`);
-        }
-      }
-      parts.push("```");
-    } else {
-      parts.push("```c");
-      parts.push(`#define ${mac.name}`);
-      parts.push("```");
-    }
+    renderMacroDefinition(mac, parts);
     parts.push("");
 
     const desc = renderDescription(mac.brief, mac.description);
@@ -577,6 +553,49 @@ export const fumadocsPreset: TemplateSet = {
 
   anchor(id: string): string {
     return `{#${id}}`;
+  },
+
+  includesList(includes: IncludeRef[], includedby: IncludeRef[]): string {
+    if (includes.length === 0 && includedby.length === 0) return "";
+    const parts: string[] = [];
+
+    if (includes.length > 0) {
+      parts.push("## Includes");
+      parts.push("");
+      for (const inc of includes) {
+        const bracket = inc.local ? `"${inc.name}"` : `<${inc.name}>`;
+        if (inc.path) {
+          parts.push(`- <ApiLink name="${inc.name}">${bracket}</ApiLink>`);
+        } else {
+          parts.push(`- ${bracket}`);
+        }
+      }
+      parts.push("");
+    }
+
+    if (includedby.length > 0) {
+      parts.push("## Included by");
+      parts.push("");
+      for (const inc of includedby) {
+        if (inc.path) {
+          parts.push(`- <ApiLink name="${inc.name}" />`);
+        } else {
+          parts.push(`- ${inc.name}`);
+        }
+      }
+      parts.push("");
+    }
+
+    return parts.join("\n");
+  },
+
+  memberGroupHeading(group: MemberGroup): string {
+    const parts = [`## ${group.header}`];
+    if (group.description) {
+      parts.push("");
+      parts.push(group.description);
+    }
+    return parts.join("\n");
   },
 
   directoryMeta(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null {
