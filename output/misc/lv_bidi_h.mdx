@@ -1,0 +1,62 @@
+---
+title: lv_bidi.h
+description: API reference for lv_bidi.h
+---
+
+## Functions
+
+{#lv_bidi_calculate_align}
+### lv_bidi_calculate_align
+
+```c
+static void lv_bidi_calculate_align(lv_text_align_t *align, lv_base_dir_t *base_dir, const char *txt)
+```
+
+For compatibility if LV_USE_BIDI = 0 Get the real text alignment from the a text alignment, base direction and a text.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `align` | <ApiLink name="lv_text_align_t" />` *` | For LV_TEXT_ALIGN_AUTO give LV_TEXT_ALIGN_LEFT else leave unchanged, write back the calculated align here |
+| `base_dir` | `lv_base_dir_t *` | Unused |
+| `txt` | `const char *` | Unused |
+
+---
+
+## Enums
+
+{#lv_base_dir_t}
+### lv_base_dir_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_BASE_DIR_LTR` = 0x00 |  |
+| `LV_BASE_DIR_RTL` = 0x01 |  |
+| `LV_BASE_DIR_AUTO` = 0x02 |  |
+| `LV_BASE_DIR_NEUTRAL` = 0x20 |  |
+| `LV_BASE_DIR_WEAK` = 0x21 |  |
+
+---
+
+## Macros
+
+{#LV_BIDI_LRO}
+### LV_BIDI_LRO
+
+```c
+#define LV_BIDI_LRO "\xE2\x80\xAD" /*U+202D*/
+```
+
+Special non printable strong characters. They can be inserted to texts to affect the run's direction
+
+---
+
+{#LV_BIDI_RLO}
+### LV_BIDI_RLO
+
+```c
+#define LV_BIDI_RLO "\xE2\x80\xAE" /*U+202E*/
+```
+
+---

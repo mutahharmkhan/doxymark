@@ -32,6 +32,7 @@ export type {
   RenderContext,
   RenderedOutput,
   RenderedFile,
+  DirectoryEntry,
 } from "./renderer/types.js";
 export { render } from "./renderer/renderer.js";
 export { markdownTemplates } from "./renderer/templates/markdown.js";

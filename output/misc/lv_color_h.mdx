@@ -1,0 +1,874 @@
+---
+title: lv_color.h
+description: API reference for lv_color.h
+---
+
+## Functions
+
+{#lv_color_format_get_bpp}
+### lv_color_format_get_bpp
+
+```c
+uint8_t lv_color_format_get_bpp(lv_color_format_t cf)
+```
+
+Get the pixel size of a color format in bits, bpp
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cf` | <ApiLink name="lv_color_format_t" /> | a color format (`LV_COLOR_FORMAT_...`) |
+
+**Returns:** `uint8_t` — the pixel size in bits
+
+**See also:** [LV_COLOR_FORMAT_GET_BPP](misc/lv_color_h#LV_COLOR_FORMAT_GET_BPP)
+
+---
+
+{#lv_color_format_get_size}
+### lv_color_format_get_size
+
+```c
+uint8_t lv_color_format_get_size(lv_color_format_t cf)
+```
+
+Get the pixel size of a color format in bytes
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cf` | <ApiLink name="lv_color_format_t" /> | a color format (`LV_COLOR_FORMAT_...`) |
+
+**Returns:** `uint8_t` — the pixel size in bytes
+
+**See also:** [LV_COLOR_FORMAT_GET_SIZE](misc/lv_color_h#LV_COLOR_FORMAT_GET_SIZE)
+
+---
+
+{#lv_color_format_has_alpha}
+### lv_color_format_has_alpha
+
+```c
+bool lv_color_format_has_alpha(lv_color_format_t src_cf)
+```
+
+Check if a color format has alpha channel or not
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `src_cf` | <ApiLink name="lv_color_format_t" /> | a color format (`LV_COLOR_FORMAT_...`) |
+
+**Returns:** `bool` — true: has alpha channel; false: doesn't have alpha channel
+
+---
+
+{#lv_color_to_32}
+### lv_color_to_32
+
+```c
+lv_color32_t lv_color_to_32(lv_color_t color, lv_opa_t opa)
+```
+
+Create an ARGB8888 color from RGB888 + alpha
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `color` | <ApiLink name="lv_color_t" /> | an RGB888 color |
+| `opa` | `lv_opa_t` | the alpha value |
+
+**Returns:** <ApiLink name="lv_color32_t" /> — the ARGB8888 color
+
+---
+
+{#lv_color_to_int}
+### lv_color_to_int
+
+```c
+uint32_t lv_color_to_int(lv_color_t c)
+```
+
+Convert an RGB888 color to an integer
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color_t" /> | an RGB888 color |
+
+**Returns:** `uint32_t` — `c` as an integer
+
+---
+
+{#lv_color_eq}
+### lv_color_eq
+
+```c
+bool lv_color_eq(lv_color_t c1, lv_color_t c2)
+```
+
+Check if two RGB888 color are equal
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c1` | <ApiLink name="lv_color_t" /> | the first color |
+| `c2` | <ApiLink name="lv_color_t" /> | the second color |
+
+**Returns:** `bool` — true: equal
+
+---
+
+{#lv_color32_eq}
+### lv_color32_eq
+
+```c
+bool lv_color32_eq(lv_color32_t c1, lv_color32_t c2)
+```
+
+Check if two ARGB8888 color are equal
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c1` | <ApiLink name="lv_color32_t" /> | the first color |
+| `c2` | <ApiLink name="lv_color32_t" /> | the second color |
+
+**Returns:** `bool` — true: equal
+
+---
+
+{#lv_color_hex}
+### lv_color_hex
+
+```c
+lv_color_t lv_color_hex(uint32_t c)
+```
+
+Create a color from 0x000000..0xffffff input
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | `uint32_t` | the hex input |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the color
+
+---
+
+{#lv_color_make}
+### lv_color_make
+
+```c
+lv_color_t lv_color_make(uint8_t r, uint8_t g, uint8_t b)
+```
+
+Create an RGB888 color
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `r` | `uint8_t` | the red channel (0..255) |
+| `g` | `uint8_t` | the green channel (0..255) |
+| `b` | `uint8_t` | the blue channel (0..255) |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the color
+
+---
+
+{#lv_color32_make}
+### lv_color32_make
+
+```c
+lv_color32_t lv_color32_make(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+```
+
+Create an ARGB8888 color
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `r` | `uint8_t` | the red channel (0..255) |
+| `g` | `uint8_t` | the green channel (0..255) |
+| `b` | `uint8_t` | the blue channel (0..255) |
+| `a` | `uint8_t` | the alpha channel (0..255) |
+
+**Returns:** <ApiLink name="lv_color32_t" /> — the color
+
+---
+
+{#lv_color_hex3}
+### lv_color_hex3
+
+```c
+lv_color_t lv_color_hex3(uint32_t c)
+```
+
+Create a color from 0x000..0xfff input
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | `uint32_t` | the hex input (e.g. 0x123 will be 0x112233) |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the color
+
+---
+
+{#lv_color_is_in_range}
+### lv_color_is_in_range
+
+```c
+static bool lv_color_is_in_range(lv_color_t color, lv_color_t l_color, lv_color_t h_color)
+```
+
+Check if a color with an RGB888 color is within the color range defined by l_color and h_color.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `color` | <ApiLink name="lv_color_t" /> | the color to check |
+| `l_color` | <ApiLink name="lv_color_t" /> | the lower bound color |
+| `h_color` | <ApiLink name="lv_color_t" /> | the upper bound color |
+
+**Returns:** `bool` — true: pixel is within the color range
+
+---
+
+{#lv_color16_to_color}
+### lv_color16_to_color
+
+```c
+static lv_color_t lv_color16_to_color(lv_color16_t c)
+```
+
+Convert a RGB565 color to RGB888
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color16_t" /> | a RGB565 color on [lv_color16_t](misc/lv_color_h#lv_color16_t) |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the color
+
+---
+
+{#lv_color_to_u16}
+### lv_color_to_u16
+
+```c
+uint16_t lv_color_to_u16(lv_color_t color)
+```
+
+Convert am RGB888 color to RGB565 stored in `uint16_t`
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `color` | <ApiLink name="lv_color_t" /> | and RGB888 color |
+
+**Returns:** `uint16_t` — `color` as RGB565 on `uin16_t`
+
+---
+
+{#lv_color_to_u32}
+### lv_color_to_u32
+
+```c
+uint32_t lv_color_to_u32(lv_color_t color)
+```
+
+Convert am RGB888 color to XRGB8888 stored in `uint32_t`
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `color` | <ApiLink name="lv_color_t" /> | and RGB888 color |
+
+**Returns:** `uint32_t` — `color` as XRGB8888 on `uin32_t` (the alpha channel is always set to 0xFF)
+
+---
+
+{#lv_color_16_16_mix}
+### lv_color_16_16_mix
+
+```c
+uint16_t lv_color_16_16_mix(uint16_t c1, uint16_t c2, uint8_t mix)
+```
+
+Mix two RGB565 colors
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c1` | `uint16_t` | the first color (typically the foreground color) |
+| `c2` | `uint16_t` | the second color (typically the background color) |
+| `mix` | `uint8_t` | 0..255, or LV_OPA_0/10/20... |
+
+**Returns:** `uint16_t` — mix == 0: c2 mix == 255: c1 mix == 128: 0.5 x c1 + 0.5 x c2
+
+---
+
+{#lv_color_lighten}
+### lv_color_lighten
+
+```c
+lv_color_t lv_color_lighten(lv_color_t c, lv_opa_t lvl)
+```
+
+Mix white to a color
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color_t" /> | the base color |
+| `lvl` | `lv_opa_t` | the intensity of white (0: no change, 255: fully white) |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the mixed color
+
+---
+
+{#lv_color_darken}
+### lv_color_darken
+
+```c
+lv_color_t lv_color_darken(lv_color_t c, lv_opa_t lvl)
+```
+
+Mix black to a color
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color_t" /> | the base color |
+| `lvl` | `lv_opa_t` | the intensity of black (0: no change, 255: fully black) |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the mixed color
+
+---
+
+{#lv_color_hsv_to_rgb}
+### lv_color_hsv_to_rgb
+
+```c
+lv_color_t lv_color_hsv_to_rgb(uint16_t h, uint8_t s, uint8_t v)
+```
+
+Convert a HSV color to RGB
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `h` | `uint16_t` | hue [0..359] |
+| `s` | `uint8_t` | saturation [0..100] |
+| `v` | `uint8_t` | value [0..100] |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the given RGB color in RGB (with LV_COLOR_DEPTH depth)
+
+---
+
+{#lv_color_rgb_to_hsv}
+### lv_color_rgb_to_hsv
+
+```c
+lv_color_hsv_t lv_color_rgb_to_hsv(uint8_t r8, uint8_t g8, uint8_t b8)
+```
+
+Convert a 32-bit RGB color to HSV
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `r8` | `uint8_t` | 8-bit red |
+| `g8` | `uint8_t` | 8-bit green |
+| `b8` | `uint8_t` | 8-bit blue |
+
+**Returns:** <ApiLink name="lv_color_hsv_t" /> — the given RGB color in HSV
+
+---
+
+{#lv_color_to_hsv}
+### lv_color_to_hsv
+
+```c
+lv_color_hsv_t lv_color_to_hsv(lv_color_t color)
+```
+
+Convert a color to HSV
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `color` | <ApiLink name="lv_color_t" /> | color |
+
+**Returns:** <ApiLink name="lv_color_hsv_t" /> — the given color in HSV
+
+---
+
+{#lv_color_white}
+### lv_color_white
+
+```c
+lv_color_t lv_color_white(void)
+```
+
+A helper for white color
+
+**Returns:** <ApiLink name="lv_color_t" /> — a white color
+
+---
+
+{#lv_color_black}
+### lv_color_black
+
+```c
+lv_color_t lv_color_black(void)
+```
+
+A helper for black color
+
+**Returns:** <ApiLink name="lv_color_t" /> — a black color
+
+---
+
+{#lv_color_premultiply}
+### lv_color_premultiply
+
+```c
+void lv_color_premultiply(lv_color32_t *c)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color32_t" />` *` |  |
+
+---
+
+{#lv_color16_premultiply}
+### lv_color16_premultiply
+
+```c
+void lv_color16_premultiply(lv_color16_t *c, lv_opa_t a)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color16_t" />` *` |  |
+| `a` | `lv_opa_t` |  |
+
+---
+
+{#lv_color_luminance}
+### lv_color_luminance
+
+```c
+uint8_t lv_color_luminance(lv_color_t c)
+```
+
+Get the luminance of a color: luminance = 0.3 R + 0.59 G + 0.11 B
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color_t" /> | a color |
+
+**Returns:** `uint8_t` — the brightness [0..255]
+
+---
+
+{#lv_color16_luminance}
+### lv_color16_luminance
+
+```c
+uint8_t lv_color16_luminance(const lv_color16_t c)
+```
+
+Get the luminance of a color16: luminance = 0.3 R + 0.59 G + 0.11 B
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | `const `<ApiLink name="lv_color16_t" /> | a color |
+
+**Returns:** `uint8_t` — the brightness [0..255]
+
+---
+
+{#lv_color24_luminance}
+### lv_color24_luminance
+
+```c
+uint8_t lv_color24_luminance(const uint8_t *c)
+```
+
+Get the luminance of a color24: luminance = 0.3 R + 0.59 G + 0.11 B
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | `const uint8_t *` | a color |
+
+**Returns:** `uint8_t` — the brightness [0..255]
+
+---
+
+{#lv_color32_luminance}
+### lv_color32_luminance
+
+```c
+uint8_t lv_color32_luminance(lv_color32_t c)
+```
+
+Get the luminance of a color32: luminance = 0.3 R + 0.59 G + 0.11 B
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color32_t" /> | a color |
+
+**Returns:** `uint8_t` — the brightness [0..255]
+
+---
+
+{#lv_color_swap_16}
+### lv_color_swap_16
+
+```c
+static uint16_t lv_color_swap_16(uint16_t c)
+```
+
+Swap the endianness of an rgb565 color
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | `uint16_t` | a color |
+
+**Returns:** `uint16_t` — the swapped color
+
+---
+
+## Enums
+
+{#_lv_opacity_level_t}
+### _lv_opacity_level_t
+
+Opacity percentages.
+
+| Value | Description |
+|-------|-------------|
+| `LV_OPA_TRANSP` = 0 |  |
+| `LV_OPA_0` = 0 |  |
+| `LV_OPA_10` = 25 |  |
+| `LV_OPA_20` = 51 |  |
+| `LV_OPA_30` = 76 |  |
+| `LV_OPA_40` = 102 |  |
+| `LV_OPA_50` = 127 |  |
+| `LV_OPA_60` = 153 |  |
+| `LV_OPA_70` = 178 |  |
+| `LV_OPA_80` = 204 |  |
+| `LV_OPA_90` = 229 |  |
+| `LV_OPA_100` = 255 |  |
+| `LV_OPA_COVER` = 255 |  |
+
+---
+
+{#lv_color_format_t}
+### lv_color_format_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_COLOR_FORMAT_UNKNOWN` = 0 |  |
+| `LV_COLOR_FORMAT_RAW` = 0x01 |  |
+| `LV_COLOR_FORMAT_RAW_ALPHA` = 0x02 |  |
+| `LV_COLOR_FORMAT_L8` = 0x06 |  |
+| `LV_COLOR_FORMAT_I1` = 0x07 |  |
+| `LV_COLOR_FORMAT_I2` = 0x08 |  |
+| `LV_COLOR_FORMAT_I4` = 0x09 |  |
+| `LV_COLOR_FORMAT_I8` = 0x0A |  |
+| `LV_COLOR_FORMAT_A8` = 0x0E |  |
+| `LV_COLOR_FORMAT_RGB565` = 0x12 |  |
+| `LV_COLOR_FORMAT_ARGB8565` = 0x13 | Not supported by sw renderer yet. |
+| `LV_COLOR_FORMAT_RGB565A8` = 0x14 | Color array followed by Alpha array |
+| `LV_COLOR_FORMAT_AL88` = 0x15 | L8 with alpha > |
+| `LV_COLOR_FORMAT_RGB565_SWAPPED` = 0x1B |  |
+| `LV_COLOR_FORMAT_RGB888` = 0x0F |  |
+| `LV_COLOR_FORMAT_ARGB8888` = 0x10 |  |
+| `LV_COLOR_FORMAT_XRGB8888` = 0x11 |  |
+| `LV_COLOR_FORMAT_ARGB8888_PREMULTIPLIED` = 0x1A |  |
+| `LV_COLOR_FORMAT_A1` = 0x0B |  |
+| `LV_COLOR_FORMAT_A2` = 0x0C |  |
+| `LV_COLOR_FORMAT_A4` = 0x0D |  |
+| `LV_COLOR_FORMAT_ARGB1555` = 0x16 |  |
+| `LV_COLOR_FORMAT_ARGB4444` = 0x17 |  |
+| `LV_COLOR_FORMAT_ARGB2222` = 0X18 |  |
+| `LV_COLOR_FORMAT_YUV_START` = 0x20 |  |
+| `LV_COLOR_FORMAT_I420` = LV_COLOR_FORMAT_YUV_START |  |
+| `LV_COLOR_FORMAT_I422` = 0x21 |  |
+| `LV_COLOR_FORMAT_I444` = 0x22 |  |
+| `LV_COLOR_FORMAT_I400` = 0x23 |  |
+| `LV_COLOR_FORMAT_NV21` = 0x24 |  |
+| `LV_COLOR_FORMAT_NV12` = 0x25 |  |
+| `LV_COLOR_FORMAT_YUY2` = 0x26 |  |
+| `LV_COLOR_FORMAT_UYVY` = 0x27 |  |
+| `LV_COLOR_FORMAT_YUV_END` = LV_COLOR_FORMAT_UYVY |  |
+| `LV_COLOR_FORMAT_PROPRIETARY_START` = 0x30 |  |
+| `LV_COLOR_FORMAT_NEMA_TSC_START` = LV_COLOR_FORMAT_PROPRIETARY_START |  |
+| `LV_COLOR_FORMAT_NEMA_TSC4` = LV_COLOR_FORMAT_NEMA_TSC_START |  |
+| `LV_COLOR_FORMAT_NEMA_TSC6` = 0x31 |  |
+| `LV_COLOR_FORMAT_NEMA_TSC6A` = 0x32 |  |
+| `LV_COLOR_FORMAT_NEMA_TSC6AP` = 0x33 |  |
+| `LV_COLOR_FORMAT_NEMA_TSC12` = 0x34 |  |
+| `LV_COLOR_FORMAT_NEMA_TSC12A` = 0x35 |  |
+| `LV_COLOR_FORMAT_NEMA_TSC_END` = LV_COLOR_FORMAT_NEMA_TSC12A |  |
+| `LV_COLOR_FORMAT_NATIVE` = LV_COLOR_FORMAT_RGB565 |  |
+| `LV_COLOR_FORMAT_NATIVE_WITH_ALPHA` = LV_COLOR_FORMAT_RGB565A8 |  |
+
+---
+
+## Structs
+
+{#lv_color_t}
+### lv_color_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `blue` | `uint8_t` |  |
+| `green` | `uint8_t` |  |
+| `red` | `uint8_t` |  |
+
+---
+
+{#lv_color16_t}
+### lv_color16_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `blue` | `uint16_t` |  |
+| `green` | `uint16_t` |  |
+| `red` | `uint16_t` |  |
+
+---
+
+{#lv_color32_t}
+### lv_color32_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `blue` | `uint8_t` |  |
+| `green` | `uint8_t` |  |
+| `red` | `uint8_t` |  |
+| `alpha` | `uint8_t` |  |
+
+---
+
+{#lv_color_hsv_t}
+### lv_color_hsv_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `h` | `uint16_t` |  |
+| `s` | `uint8_t` |  |
+| `v` | `uint8_t` |  |
+
+---
+
+{#lv_color16a_t}
+### lv_color16a_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `lumi` | `uint8_t` |  |
+| `alpha` | `uint8_t` |  |
+
+---
+
+## Macros
+
+{#LV_COLOR_NATIVE_WITH_ALPHA_SIZE}
+### LV_COLOR_NATIVE_WITH_ALPHA_SIZE
+
+```c
+#define LV_COLOR_NATIVE_WITH_ALPHA_SIZE 3
+```
+
+---
+
+{#LV_OPA_MIN}
+### LV_OPA_MIN
+
+```c
+#define LV_OPA_MIN 2
+```
+
+Fully transparent if opa <= LV_OPA_MIN
+
+---
+
+{#LV_OPA_MAX}
+### LV_OPA_MAX
+
+```c
+#define LV_OPA_MAX 253
+```
+
+Fully cover if opa >= LV_OPA_MAX
+
+---
+
+{#LV_COLOR_FORMAT_GET_BPP}
+### LV_COLOR_FORMAT_GET_BPP
+
+```c
+#define LV_COLOR_FORMAT_GET_BPP(cf)
+```
+
+Get the pixel size of a color format in bits, bpp
+
+**Parameters:**
+
+| Name | Description |
+|------|-------------|
+| `cf` | a color format (`LV_COLOR_FORMAT_...`) |
+
+**Returns:** the pixel size in bits
+
+**See also:** [lv_color_format_get_bpp]({{dxref:lv__color_8h_1a423b610930d97a5aadcb7377501e24b5}})
+
+---
+
+{#LV_COLOR_FORMAT_GET_SIZE}
+### LV_COLOR_FORMAT_GET_SIZE
+
+```c
+#define LV_COLOR_FORMAT_GET_SIZE(cf) \
+    ((LV_COLOR_FORMAT_GET_BPP(cf) + 7) >> 3)
+```
+
+Get the pixel size of a color format in bytes
+
+**Parameters:**
+
+| Name | Description |
+|------|-------------|
+| `cf` | a color format (`LV_COLOR_FORMAT_...`) |
+
+**Returns:** the pixel size in bytes
+
+**See also:** [lv_color_format_get_size]({{dxref:lv__color_8h_1af32de6483e3a70fd6544aed8f40ec889}})
+
+---
+
+{#LV_COLOR_FORMAT_IS_ALPHA_ONLY}
+### LV_COLOR_FORMAT_IS_ALPHA_ONLY
+
+```c
+#define LV_COLOR_FORMAT_IS_ALPHA_ONLY(cf) \
+    ((cf) >= LV_COLOR_FORMAT_A1 && (cf) <= LV_COLOR_FORMAT_A8)
+```
+
+---
+
+{#LV_COLOR_FORMAT_IS_INDEXED}
+### LV_COLOR_FORMAT_IS_INDEXED
+
+```c
+#define LV_COLOR_FORMAT_IS_INDEXED(cf) \
+    ((cf) >= LV_COLOR_FORMAT_I1 && (cf) <= LV_COLOR_FORMAT_I8)
+```
+
+---
+
+{#LV_COLOR_FORMAT_IS_YUV}
+### LV_COLOR_FORMAT_IS_YUV
+
+```c
+#define LV_COLOR_FORMAT_IS_YUV(cf) \
+    ((cf) >= LV_COLOR_FORMAT_YUV_START && (cf) <= LV_COLOR_FORMAT_YUV_END)
+```
+
+---
+
+{#LV_COLOR_INDEXED_PALETTE_SIZE}
+### LV_COLOR_INDEXED_PALETTE_SIZE
+
+```c
+#define LV_COLOR_INDEXED_PALETTE_SIZE(cf) \
+    ((cf) == LV_COLOR_FORMAT_I1 ? 2 :\ \
+    (cf) == LV_COLOR_FORMAT_I2 ? 4 :\ \
+    (cf) == LV_COLOR_FORMAT_I4 ? 16 :\ \
+    (cf) == LV_COLOR_FORMAT_I8 ? 256 : 0)
+```
+
+---
+
+{#LV_COLOR_MAKE}
+### LV_COLOR_MAKE
+
+```c
+#define LV_COLOR_MAKE(r8, g8, b8) \
+    {b8, g8, r8}
+```
+
+---
+
+{#LV_OPA_MIX2}
+### LV_OPA_MIX2
+
+```c
+#define LV_OPA_MIX2(a1, a2) \
+    ((lv_opa_t)(((int32_t)(a1) * (a2)) >> 8))
+```
+
+---
+
+{#LV_OPA_MIX3}
+### LV_OPA_MIX3
+
+```c
+#define LV_OPA_MIX3(a1, a2, a3) \
+    ((lv_opa_t)(((int32_t)(a1) * (a2) * (a3)) >> 16))
+```
+
+---
+
+## Variables
+
+{#lv_color_filter_shade}
+### lv_color_filter_shade
+
+```c
+const lv_color_filter_dsc_t lv_color_filter_shade
+```
+
+---

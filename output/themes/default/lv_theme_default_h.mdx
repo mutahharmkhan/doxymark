@@ -1,0 +1,66 @@
+---
+title: lv_theme_default.h
+description: API reference for lv_theme_default.h
+---
+
+## Functions
+
+{#lv_theme_default_init}
+### lv_theme_default_init
+
+```c
+lv_theme_t * lv_theme_default_init(lv_display_t *disp, lv_color_t color_primary, lv_color_t color_secondary, bool dark, const lv_font_t *font)
+```
+
+Initialize the theme
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disp` | `lv_display_t *` | pointer to display |
+| `color_primary` | <ApiLink name="lv_color_t" /> | the primary color of the theme |
+| `color_secondary` | <ApiLink name="lv_color_t" /> | the secondary color for the theme |
+| `dark` | `bool` |  |
+| `font` | `const lv_font_t *` | pointer to a font to use. |
+
+**Returns:** `lv_theme_t *` — a pointer to reference this theme later
+
+---
+
+{#lv_theme_default_is_inited}
+### lv_theme_default_is_inited
+
+```c
+bool lv_theme_default_is_inited(void)
+```
+
+Check if default theme is initialized
+
+**Returns:** `bool` — true if default theme is initialized, false otherwise
+
+---
+
+{#lv_theme_default_get}
+### lv_theme_default_get
+
+```c
+lv_theme_t * lv_theme_default_get(void)
+```
+
+Get default theme
+
+**Returns:** `lv_theme_t *` — a pointer to default theme, or NULL if this is not initialized
+
+---
+
+{#lv_theme_default_deinit}
+### lv_theme_default_deinit
+
+```c
+void lv_theme_default_deinit(void)
+```
+
+Deinitialize the default theme
+
+---

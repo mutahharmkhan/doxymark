@@ -1,0 +1,13 @@
+{
+  "title": "Spinner",
+  "pages": [
+    {
+      "slug": "lv_spinner_h",
+      "title": "lv_spinner.h"
+    },
+    {
+      "slug": "lv_spinner_private_h",
+      "title": "lv_spinner_private.h"
+    }
+  ]
+}

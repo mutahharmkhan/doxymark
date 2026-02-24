@@ -1,0 +1,381 @@
+---
+title: lv_anim_timeline.h
+description: API reference for lv_anim_timeline.h
+---
+
+## Functions
+
+{#lv_anim_timeline_create}
+### lv_anim_timeline_create
+
+```c
+lv_anim_timeline_t * lv_anim_timeline_create(void)
+```
+
+Create an animation timeline.
+
+**Returns:** `lv_anim_timeline_t *` — pointer to the animation timeline.
+
+---
+
+{#lv_anim_timeline_delete}
+### lv_anim_timeline_delete
+
+```c
+void lv_anim_timeline_delete(lv_anim_timeline_t *at)
+```
+
+Delete animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+---
+
+{#lv_anim_timeline_add}
+### lv_anim_timeline_add
+
+```c
+void lv_anim_timeline_add(lv_anim_timeline_t *at, uint32_t start_time, const lv_anim_t *a)
+```
+
+Add animation to the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+| `start_time` | `uint32_t` | the time the animation started on the timeline, note that start_time will override the value of delay. |
+| `a` | `const lv_anim_t *` | pointer to an animation. |
+
+---
+
+{#lv_anim_timeline_start}
+### lv_anim_timeline_start
+
+```c
+uint32_t lv_anim_timeline_start(lv_anim_timeline_t *at)
+```
+
+Start the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+**Returns:** `uint32_t` — total time spent in animation timeline.
+
+---
+
+{#lv_anim_timeline_pause}
+### lv_anim_timeline_pause
+
+```c
+void lv_anim_timeline_pause(lv_anim_timeline_t *at)
+```
+
+Pause the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+---
+
+{#lv_anim_timeline_set_reverse}
+### lv_anim_timeline_set_reverse
+
+```c
+void lv_anim_timeline_set_reverse(lv_anim_timeline_t *at, bool reverse)
+```
+
+Set the playback direction of the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+| `reverse` | `bool` | whether to play in reverse. |
+
+---
+
+{#lv_anim_timeline_set_delay}
+### lv_anim_timeline_set_delay
+
+```c
+void lv_anim_timeline_set_delay(lv_anim_timeline_t *at, uint32_t delay)
+```
+
+Set the time to wait before starting the animation. Applies only when playing from the very start, or reverse from the very end.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to an animation timeline |
+| `delay` | `uint32_t` | the delay time in milliseconds |
+
+---
+
+{#lv_anim_timeline_set_repeat_count}
+### lv_anim_timeline_set_repeat_count
+
+```c
+void lv_anim_timeline_set_repeat_count(lv_anim_timeline_t *at, uint32_t cnt)
+```
+
+Make the animation timeline repeat itself.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+| `cnt` | `uint32_t` | repeat count or `LV_ANIM_REPEAT_INFINITE` for infinite repetition. 0: to disable repetition. |
+
+---
+
+{#lv_anim_timeline_set_repeat_delay}
+### lv_anim_timeline_set_repeat_delay
+
+```c
+void lv_anim_timeline_set_repeat_delay(lv_anim_timeline_t *at, uint32_t delay)
+```
+
+Set a delay before repeating the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+| `delay` | `uint32_t` | delay in milliseconds before repeating the animation timeline. |
+
+---
+
+{#lv_anim_timeline_set_progress}
+### lv_anim_timeline_set_progress
+
+```c
+void lv_anim_timeline_set_progress(lv_anim_timeline_t *at, uint16_t progress)
+```
+
+Set the progress of the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+| `progress` | `uint16_t` | set value 0~65535 to map 0~100% animation progress. |
+
+---
+
+{#lv_anim_timeline_set_user_data}
+### lv_anim_timeline_set_user_data
+
+```c
+void lv_anim_timeline_set_user_data(lv_anim_timeline_t *at, void *user_data)
+```
+
+Set the user_data of a an animation timeline
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+| `user_data` | `void *` | pointer to any data. Only the pointer will be saved. |
+
+---
+
+{#lv_anim_timeline_get_playtime}
+### lv_anim_timeline_get_playtime
+
+```c
+uint32_t lv_anim_timeline_get_playtime(lv_anim_timeline_t *at)
+```
+
+Get the time used to play the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+**Returns:** `uint32_t` — total time spent in animation timeline.
+
+---
+
+{#lv_anim_timeline_get_reverse}
+### lv_anim_timeline_get_reverse
+
+```c
+bool lv_anim_timeline_get_reverse(lv_anim_timeline_t *at)
+```
+
+Get whether the animation timeline is played in reverse.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+**Returns:** `bool` — return true if it is reverse playback.
+
+---
+
+{#lv_anim_timeline_get_delay}
+### lv_anim_timeline_get_delay
+
+```c
+uint32_t lv_anim_timeline_get_delay(lv_anim_timeline_t *at)
+```
+
+Get the wait time when playing from the very start, or reverse from the very end.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to an animation timeline |
+
+**Returns:** `uint32_t` — the remaining time in milliseconds
+
+---
+
+{#lv_anim_timeline_get_progress}
+### lv_anim_timeline_get_progress
+
+```c
+uint16_t lv_anim_timeline_get_progress(lv_anim_timeline_t *at)
+```
+
+Get the progress of the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+**Returns:** `uint16_t` — return value 0~65535 to map 0~100% animation progress.
+
+---
+
+{#lv_anim_timeline_get_repeat_count}
+### lv_anim_timeline_get_repeat_count
+
+```c
+uint32_t lv_anim_timeline_get_repeat_count(lv_anim_timeline_t *at)
+```
+
+Get repeat count of the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+---
+
+{#lv_anim_timeline_get_repeat_delay}
+### lv_anim_timeline_get_repeat_delay
+
+```c
+uint32_t lv_anim_timeline_get_repeat_delay(lv_anim_timeline_t *at)
+```
+
+Get repeat delay of the animation timeline.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+---
+
+{#lv_anim_timeline_get_user_data}
+### lv_anim_timeline_get_user_data
+
+```c
+void * lv_anim_timeline_get_user_data(lv_anim_timeline_t *at)
+```
+
+Get the user_data of a an animation timeline
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `at` | `lv_anim_timeline_t *` | pointer to the animation timeline. |
+
+---
+
+{#lv_anim_timeline_merge}
+### lv_anim_timeline_merge
+
+```c
+void lv_anim_timeline_merge(lv_anim_timeline_t *dest, const lv_anim_timeline_t *src, int32_t delay)
+```
+
+Merge (add) all animations of a timeline to another
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dest` | `lv_anim_timeline_t *` | merge animation into this timeline |
+| `src` | `const lv_anim_timeline_t *` | merge the animations of this timeline |
+| `delay` | `int32_t` | add the animations with this extra delay |
+
+---
+
+## Structs
+
+{#_lv_anim_timeline_dsc_t}
+### _lv_anim_timeline_dsc_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `anim` | `lv_anim_t` |  |
+| `start_time` | `uint32_t` |  |
+| `is_started` | `uint8_t` |  |
+| `is_completed` | `uint8_t` |  |
+
+---
+
+## Typedefs
+
+{#lv_anim_timeline_dsc_t}
+### lv_anim_timeline_dsc_t
+
+```c
+typedef struct _lv_anim_timeline_dsc_t lv_anim_timeline_dsc_t
+```
+
+---
+
+## Macros
+
+{#LV_ANIM_TIMELINE_PROGRESS_MAX}
+### LV_ANIM_TIMELINE_PROGRESS_MAX
+
+```c
+#define LV_ANIM_TIMELINE_PROGRESS_MAX 65535
+```
+
+---

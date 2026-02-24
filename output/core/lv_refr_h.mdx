@@ -1,0 +1,58 @@
+---
+title: lv_refr.h
+description: API reference for lv_refr.h
+---
+
+## Functions
+
+{#lv_refr_now}
+### lv_refr_now
+
+```c
+void lv_refr_now(lv_display_t *disp)
+```
+
+Redraw the invalidated areas now. Normally the redrawing is periodically executed in [`lv_timer_handler`](misc/lv_timer_h#lv_timer_handler) but a long blocking process can prevent the call of [`lv_timer_handler`](misc/lv_timer_h#lv_timer_handler). In this case if the GUI is updated in the process (e.g. progress bar) this function can be called when the screen should be updated.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disp` | `lv_display_t *` | pointer to display to refresh. NULL to refresh all displays. |
+
+---
+
+{#lv_obj_redraw}
+### lv_obj_redraw
+
+```c
+void lv_obj_redraw(lv_layer_t *layer, lv_obj_t *obj)
+```
+
+Redrawn on object and all its children using the passed draw context
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `layer` | `lv_layer_t *` | pointer to a layer where to draw. |
+| `obj` | <ApiLink name="lv_obj_t" />` *` | the start object from the redraw should start |
+
+---
+
+{#lv_display_refr_timer}
+### lv_display_refr_timer
+
+```c
+void lv_display_refr_timer(lv_timer_t *timer)
+```
+
+Called periodically to handle the refreshing
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `timer` | `lv_timer_t *` | pointer to the timer itself, or `NULL` |
+
+---

@@ -1,0 +1,134 @@
+---
+title: lv_pending.h
+description: API reference for lv_pending.h
+---
+
+## Functions
+
+{#lv_pending_create}
+### lv_pending_create
+
+```c
+lv_pending_t * lv_pending_create(size_t obj_size, uint32_t capacity_default)
+```
+
+Create a pending list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj_size` | `size_t` | the size of the objects in the list |
+| `capacity_default` | `uint32_t` | the default capacity of the list |
+
+**Returns:** `lv_pending_t *` — a pointer to the pending list
+
+---
+
+{#lv_pending_destroy}
+### lv_pending_destroy
+
+```c
+void lv_pending_destroy(lv_pending_t *pending)
+```
+
+Destroy a pending list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `pending` | `lv_pending_t *` | pointer to the pending list |
+
+---
+
+{#lv_pending_set_free_cb}
+### lv_pending_set_free_cb
+
+```c
+void lv_pending_set_free_cb(lv_pending_t *pending, lv_pending_free_cb_t free_cb, void *user_data)
+```
+
+Set a free callback for the pending list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `pending` | `lv_pending_t *` | pointer to the pending list |
+| `free_cb` | `lv_pending_free_cb_t` | the free callback |
+| `user_data` | `void *` | user data to pass to the free callback |
+
+---
+
+{#lv_pending_add}
+### lv_pending_add
+
+```c
+void lv_pending_add(lv_pending_t *pending, void *obj)
+```
+
+Add an object to the pending list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `pending` | `lv_pending_t *` | pointer to the pending list |
+| `obj` | `void *` | pointer to the object to add |
+
+---
+
+{#lv_pending_remove_all}
+### lv_pending_remove_all
+
+```c
+void lv_pending_remove_all(lv_pending_t *pending)
+```
+
+Remove all objects from both pending lists
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `pending` | `lv_pending_t *` | pointer to the pending list |
+
+---
+
+{#lv_pending_swap}
+### lv_pending_swap
+
+```c
+void lv_pending_swap(lv_pending_t *pending)
+```
+
+Remove all old object references and swap new object references
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `pending` | `lv_pending_t *` | pointer to the pending list |
+
+---
+
+## Typedefs
+
+{#lv_pending_t}
+### lv_pending_t
+
+```c
+typedef struct _lv_pending_t lv_pending_t
+```
+
+---
+
+{#lv_pending_free_cb_t}
+### lv_pending_free_cb_t
+
+```c
+typedef void(* lv_pending_free_cb_t) (void *obj, void *user_data)
+```
+
+---

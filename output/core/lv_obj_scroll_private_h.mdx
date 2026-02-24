@@ -1,0 +1,27 @@
+---
+title: lv_obj_scroll_private.h
+description: API reference for lv_obj_scroll_private.h
+---
+
+## Functions
+
+{#lv_obj_scroll_by_raw}
+### lv_obj_scroll_by_raw
+
+```c
+lv_result_t lv_obj_scroll_by_raw(lv_obj_t *obj, int32_t x, int32_t y)
+```
+
+Low level function to scroll by given x and y coordinates. [`LV_EVENT_SCROLL`](misc/lv_event_h#lv_event_code_t) is sent.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object to scroll |
+| `x` | `int32_t` | pixels to scroll horizontally |
+| `y` | `int32_t` | pixels to scroll vertically |
+
+**Returns:** <ApiLink name="lv_result_t" /> — `LV_RESULT_INVALID`: to object was deleted in [`LV_EVENT_SCROLL`](misc/lv_event_h#lv_event_code_t); `LV_RESULT_OK`: if the object is still valid
+
+---

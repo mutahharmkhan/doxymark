@@ -1,0 +1,701 @@
+---
+title: lv_span.h
+description: API reference for lv_span.h
+---
+
+## Functions
+
+{#lv_span_stack_init}
+### lv_span_stack_init
+
+```c
+void lv_span_stack_init(void)
+```
+
+---
+
+{#lv_span_stack_deinit}
+### lv_span_stack_deinit
+
+```c
+void lv_span_stack_deinit(void)
+```
+
+---
+
+{#lv_spangroup_create}
+### lv_spangroup_create
+
+```c
+lv_obj_t * lv_spangroup_create(lv_obj_t *parent)
+```
+
+Create a spangroup object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new spangroup |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created spangroup
+
+---
+
+{#lv_spangroup_add_span}
+### lv_spangroup_add_span
+
+```c
+lv_span_t * lv_spangroup_add_span(lv_obj_t *obj)
+```
+
+Create a span string descriptor and add to spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+**Returns:** `lv_span_t *` — pointer to the created span.
+
+---
+
+{#lv_spangroup_delete_span}
+### lv_spangroup_delete_span
+
+```c
+void lv_spangroup_delete_span(lv_obj_t *obj, lv_span_t *span)
+```
+
+Remove the span from the spangroup and free memory.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `span` | `lv_span_t *` | pointer to a span. |
+
+<Callout type="info">
+Note that before calling [`lv_spangroup_delete_span`](widgets/span/lv_span_h#lv_spangroup_delete_span) [`lv_observer_remove`](core/lv_observer_h#lv_observer_remove) needs to be called manually as LVGL can't remove the binding automatically.
+</Callout>
+
+---
+
+{#lv_span_set_text}
+### lv_span_set_text
+
+```c
+void lv_span_set_text(lv_span_t *span, const char *text)
+```
+
+Set a new text for a span. Memory will be allocated to store the text by the span. As the spangroup is not passed a redraw (invalidation) can't be triggered automatically. Therefore `lv_spangroup_refresh(spangroup)` needs to be called manually,
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `span` | `lv_span_t *` | pointer to a span. |
+| `text` | `const char *` | pointer to a text. |
+
+---
+
+{#lv_span_set_text_fmt}
+### lv_span_set_text_fmt
+
+```c
+void lv_span_set_text_fmt(lv_span_t *span, const char *fmt,...)
+```
+
+Set a new text for a span using a printf-like formatting string. Memory will be allocated to store the text by the span. As the spangroup is not passed a redraw (invalidation) can't be triggered automatically. Therefore `lv_spangroup_refresh(spangroup)` needs to be called manually,
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `span` | `lv_span_t *` | pointer to a span. |
+| `fmt` | `const char *` | `printf`-like format string |
+| `...` | |  |
+
+---
+
+{#lv_span_set_text_static}
+### lv_span_set_text_static
+
+```c
+void lv_span_set_text_static(lv_span_t *span, const char *text)
+```
+
+Set a static text. It will not be saved by the span so the 'text' variable has to be 'alive' while the span exist. As the spangroup is not passed a redraw (invalidation) can't be triggered automatically. Therefore `lv_spangroup_refresh(spangroup)` needs to be called manually,
+
+Set a static text. It will not be saved by the span so the 'text' variable has to be 'alive' while the span exist.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `span` | `lv_span_t *` | pointer to a span. |
+| `text` | `const char *` | pointer to a text. |
+
+---
+
+{#lv_spangroup_set_span_text}
+### lv_spangroup_set_span_text
+
+```c
+void lv_spangroup_set_span_text(lv_obj_t *obj, lv_span_t *span, const char *text)
+```
+
+Set a new text for a span. Memory will be allocated to store the text by the span.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup widget. |
+| `span` | `lv_span_t *` | pointer to a span. |
+| `text` | `const char *` | pointer to a text. |
+
+---
+
+{#lv_spangroup_set_span_text_static}
+### lv_spangroup_set_span_text_static
+
+```c
+void lv_spangroup_set_span_text_static(lv_obj_t *obj, lv_span_t *span, const char *text)
+```
+
+Set a new text for a span. Memory will be allocated to store the text by the span.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup widget. |
+| `span` | `lv_span_t *` | pointer to a span. |
+| `text` | `const char *` | pointer to a text. |
+
+---
+
+{#lv_spangroup_set_span_text_fmt}
+### lv_spangroup_set_span_text_fmt
+
+```c
+void lv_spangroup_set_span_text_fmt(lv_obj_t *obj, lv_span_t *span, const char *fmt,...)
+```
+
+Set a new text for a span using a printf-like formatting string. Memory will be allocated to store the text by the span.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup widget. |
+| `span` | `lv_span_t *` | pointer to a span. |
+| `fmt` | `const char *` | `printf`-like format string |
+| `...` | |  |
+
+---
+
+{#lv_spangroup_set_span_style}
+### lv_spangroup_set_span_style
+
+```c
+void lv_spangroup_set_span_style(lv_obj_t *obj, lv_span_t *span, const lv_style_t *style)
+```
+
+Copy all style properties of style to the bbuilt-in static style of the span.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer_to a spangroup |
+| `span` | `lv_span_t *` | pointer to a span. |
+| `style` | `const `<ApiLink name="lv_style_t" />` *` | pointer to a style to copy into the span's built-in style |
+
+---
+
+{#lv_spangroup_set_align}
+### lv_spangroup_set_align
+
+```c
+void lv_spangroup_set_align(lv_obj_t *obj, lv_text_align_t align)
+```
+
+DEPRECATED. Use the text_align style property instead Set the align of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `align` | <ApiLink name="lv_text_align_t" /> | see [lv_text_align_t](misc/lv_text_h#lv_text_align_t) for details. |
+
+---
+
+{#lv_spangroup_set_overflow}
+### lv_spangroup_set_overflow
+
+```c
+void lv_spangroup_set_overflow(lv_obj_t *obj, lv_span_overflow_t overflow)
+```
+
+Set the overflow of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `overflow` | <ApiLink name="lv_span_overflow_t" /> | see [lv_span_overflow_t](widgets/span/lv_span_h#lv_span_overflow_t) for details. |
+
+---
+
+{#lv_spangroup_set_indent}
+### lv_spangroup_set_indent
+
+```c
+void lv_spangroup_set_indent(lv_obj_t *obj, int32_t indent)
+```
+
+Set the indent of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `indent` | `int32_t` | the first line indentation |
+
+---
+
+{#lv_spangroup_set_mode}
+### lv_spangroup_set_mode
+
+```c
+void lv_spangroup_set_mode(lv_obj_t *obj, lv_span_mode_t mode)
+```
+
+DEPRECATED, set the width to LV_SIZE_CONTENT or fixed value to control expanding/wrapping" Set the mode of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `mode` | <ApiLink name="lv_span_mode_t" /> | see [lv_span_mode_t](widgets/span/lv_span_h#lv_span_mode_t) for details. |
+
+---
+
+{#lv_spangroup_set_max_lines}
+### lv_spangroup_set_max_lines
+
+```c
+void lv_spangroup_set_max_lines(lv_obj_t *obj, int32_t lines)
+```
+
+Set maximum lines of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `lines` | `int32_t` | max lines that can be displayed in LV_SPAN_MODE_BREAK mode. < 0 means no limit. |
+
+---
+
+{#lv_span_get_style}
+### lv_span_get_style
+
+```c
+lv_style_t * lv_span_get_style(lv_span_t *span)
+```
+
+Get a pointer to the style of a span's built-in style. Any lv_style_set_... functions can be applied on the returned style.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `span` | `lv_span_t *` | pointer to the span |
+
+**Returns:** <ApiLink name="lv_style_t" />` *` — pointer to the style. (valid as long as the span is valid)
+
+---
+
+{#lv_span_get_text}
+### lv_span_get_text
+
+```c
+const char * lv_span_get_text(lv_span_t *span)
+```
+
+Get a pointer to the text of a span
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `span` | `lv_span_t *` | pointer to the span |
+
+**Returns:** `const char *` — pointer to the text
+
+---
+
+{#lv_spangroup_get_child}
+### lv_spangroup_get_child
+
+```c
+lv_span_t * lv_spangroup_get_child(const lv_obj_t *obj, int32_t id)
+```
+
+Get a spangroup child by its index.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | The spangroup object |
+| `id` | `int32_t` | the index of the child. 0: the oldest (firstly created) child 1: the second oldest child count-1: the youngest -1: the youngest -2: the second youngest |
+
+**Returns:** `lv_span_t *` — The child span at index `id`, or NULL if the ID does not exist
+
+---
+
+{#lv_spangroup_get_span_count}
+### lv_spangroup_get_span_count
+
+```c
+uint32_t lv_spangroup_get_span_count(const lv_obj_t *obj)
+```
+
+Get number of spans
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | the spangroup object to get the child count of. |
+
+**Returns:** `uint32_t` — the span count of the spangroup.
+
+---
+
+{#lv_spangroup_get_align}
+### lv_spangroup_get_align
+
+```c
+lv_text_align_t lv_spangroup_get_align(lv_obj_t *obj)
+```
+
+Get the align of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+**Returns:** <ApiLink name="lv_text_align_t" /> — the align value.
+
+---
+
+{#lv_spangroup_get_overflow}
+### lv_spangroup_get_overflow
+
+```c
+lv_span_overflow_t lv_spangroup_get_overflow(lv_obj_t *obj)
+```
+
+Get the overflow of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+**Returns:** <ApiLink name="lv_span_overflow_t" /> — the overflow value.
+
+---
+
+{#lv_spangroup_get_indent}
+### lv_spangroup_get_indent
+
+```c
+int32_t lv_spangroup_get_indent(lv_obj_t *obj)
+```
+
+Get the indent of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+**Returns:** `int32_t` — the indent value.
+
+---
+
+{#lv_spangroup_get_mode}
+### lv_spangroup_get_mode
+
+```c
+lv_span_mode_t lv_spangroup_get_mode(lv_obj_t *obj)
+```
+
+Get the mode of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+---
+
+{#lv_spangroup_get_max_lines}
+### lv_spangroup_get_max_lines
+
+```c
+int32_t lv_spangroup_get_max_lines(lv_obj_t *obj)
+```
+
+Get maximum lines of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+**Returns:** `int32_t` — the max lines value.
+
+---
+
+{#lv_spangroup_get_max_line_height}
+### lv_spangroup_get_max_line_height
+
+```c
+int32_t lv_spangroup_get_max_line_height(lv_obj_t *obj)
+```
+
+Get max line height of all span in the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+---
+
+{#lv_spangroup_get_expand_width}
+### lv_spangroup_get_expand_width
+
+```c
+uint32_t lv_spangroup_get_expand_width(lv_obj_t *obj, uint32_t max_width)
+```
+
+Get the text content width when all span of spangroup on a line.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `max_width` | `uint32_t` | if text content width >= max_width, return max_width to reduce computation, if max_width == 0, returns the text content width. |
+
+**Returns:** `uint32_t` — text content width or max_width.
+
+---
+
+{#lv_spangroup_get_expand_height}
+### lv_spangroup_get_expand_height
+
+```c
+int32_t lv_spangroup_get_expand_height(lv_obj_t *obj, int32_t width)
+```
+
+Get the text content height with width fixed.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `width` | `int32_t` | the width of the span group. |
+
+---
+
+{#lv_spangroup_get_span_coords}
+### lv_spangroup_get_span_coords
+
+```c
+lv_span_coords_t lv_spangroup_get_span_coords(lv_obj_t *obj, const lv_span_t *span)
+```
+
+Get the span's coords in the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `span` | `const lv_span_t *` | pointer to a span. |
+
+**Returns:** <ApiLink name="lv_span_coords_t" /> — the span's coords in the spangroup.
+
+<Callout type="info">
+Before calling this function, please make sure that the layout of span group has been updated. Like calling [lv_obj_update_layout()](core/lv_obj_pos_h#lv_obj_update_layout) like function. 
+```
++--------+
+|Heading +--->------------------+
+|  Pos   |   |     Heading      |
++--------+---+------------------+
+|                               |
+|                               |
+|                               |
+|            Middle   +--------+|
+|                     |Trailing||
+|                   +-|  Pos   ||
+|                   | +--------+|
++-------------------v-----------+
+|     Trailing      |
++-------------------+
+
+```
+</Callout>
+
+---
+
+{#lv_spangroup_get_span_by_point}
+### lv_spangroup_get_span_by_point
+
+```c
+lv_span_t * lv_spangroup_get_span_by_point(lv_obj_t *obj, const lv_point_t *point)
+```
+
+Get the span object by point.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+| `point` | `const `<ApiLink name="lv_point_t" />` *` | pointer to point containing absolute coordinates |
+
+**Returns:** `lv_span_t *` — pointer to the span under the point or `NULL` if not found.
+
+---
+
+{#lv_spangroup_refresh}
+### lv_spangroup_refresh
+
+```c
+void lv_spangroup_refresh(lv_obj_t *obj)
+```
+
+Update the mode of the spangroup.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a spangroup object. |
+
+---
+
+{#lv_spangroup_bind_span_text}
+### lv_spangroup_bind_span_text
+
+```c
+lv_observer_t * lv_spangroup_bind_span_text(lv_obj_t *obj, lv_span_t *span, lv_subject_t *subject, const char *fmt)
+```
+
+Bind an integer, string, or pointer Subject to a Spangroup's Span.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to Spangroup |
+| `span` | `lv_span_t *` | pointer to Span |
+| `subject` | `lv_subject_t *` | pointer to Subject |
+| `fmt` | `const char *` | optional printf-like format string with 1 format specifier (e.g. "%d °C") or NULL to bind to the value directly. |
+
+**Returns:** `lv_observer_t *` — pointer to newly-created Observer
+
+<Callout type="info">
+If `fmt == NULL` strings and pointers (`\0` terminated string) will be shown as text as they are, integers as d, floats as %0.1f
+</Callout>
+
+---
+
+## Enums
+
+{#lv_span_overflow_t}
+### lv_span_overflow_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_SPAN_OVERFLOW_CLIP` |  |
+| `LV_SPAN_OVERFLOW_ELLIPSIS` |  |
+| `LV_SPAN_OVERFLOW_LAST` | Fence member |
+
+---
+
+{#lv_span_mode_t}
+### lv_span_mode_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_SPAN_MODE_FIXED` | fixed the obj size |
+| `LV_SPAN_MODE_EXPAND` | Expand the object size to the text size |
+| `LV_SPAN_MODE_BREAK` | Keep width, break the too long lines and expand height |
+| `LV_SPAN_MODE_LAST` | Fence member |
+
+---
+
+## Structs
+
+{#_lv_span_coords_t}
+### _lv_span_coords_t
+
+Coords of a span
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `heading` | <ApiLink name="lv_area_t" /> |  |
+| `middle` | <ApiLink name="lv_area_t" /> |  |
+| `trailing` | <ApiLink name="lv_area_t" /> |  |
+
+---
+
+## Typedefs
+
+{#lv_span_coords_t}
+### lv_span_coords_t
+
+```c
+typedef struct _lv_span_coords_t lv_span_coords_t
+```
+
+Coords of a span
+
+---
+
+## Variables
+
+{#lv_spangroup_class}
+### lv_spangroup_class
+
+```c
+const lv_obj_class_t lv_spangroup_class
+```
+
+---

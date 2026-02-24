@@ -1,0 +1,222 @@
+---
+title: lv_grad.h
+description: API reference for lv_grad.h
+---
+
+## Functions
+
+{#lv_grad_init_stops}
+### lv_grad_init_stops
+
+```c
+void lv_grad_init_stops(lv_grad_dsc_t *grad, const lv_color_t colors[], const lv_opa_t opa[], const uint8_t fracs[], int num_stops)
+```
+
+Initialize gradient color map from a table
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `grad` | <ApiLink name="lv_grad_dsc_t" />` *` | pointer to a gradient descriptor |
+| `colors` | `const `<ApiLink name="lv_color_t" /> | color array |
+| `opa` | `const lv_opa_t` | opacity array: if NULL, then LV_OPA_COVER is assumed |
+| `fracs` | `const uint8_t` | position array (0..255): if NULL, then colors are distributed evenly |
+| `num_stops` | `int` | number of gradient stops (1..LV_GRADIENT_MAX_STOPS) |
+
+---
+
+{#lv_grad_horizontal_init}
+### lv_grad_horizontal_init
+
+```c
+void lv_grad_horizontal_init(lv_grad_dsc_t *dsc)
+```
+
+Helper function to initialize a horizontal gradient.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | <ApiLink name="lv_grad_dsc_t" />` *` | gradient descriptor |
+
+---
+
+{#lv_grad_vertical_init}
+### lv_grad_vertical_init
+
+```c
+void lv_grad_vertical_init(lv_grad_dsc_t *dsc)
+```
+
+Helper function to initialize a vertical gradient.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | <ApiLink name="lv_grad_dsc_t" />` *` | gradient descriptor |
+
+---
+
+{#lv_grad_linear_init}
+### lv_grad_linear_init
+
+```c
+void lv_grad_linear_init(lv_grad_dsc_t *dsc, int32_t from_x, int32_t from_y, int32_t to_x, int32_t to_y, lv_grad_extend_t extend)
+```
+
+Helper function to initialize linear gradient
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | <ApiLink name="lv_grad_dsc_t" />` *` | gradient descriptor |
+| `from_x` | `int32_t` | start x position: can be a coordinate or an [lv_pct()](misc/lv_area_h#lv_pct) value predefined constants LV_GRAD_LEFT, LV_GRAD_RIGHT, LV_GRAD_TOP, LV_GRAD_BOTTOM, LV_GRAD_CENTER can be used as well |
+| `from_y` | `int32_t` | start y position |
+| `to_x` | `int32_t` | end x position |
+| `to_y` | `int32_t` | end y position |
+| `extend` | <ApiLink name="lv_grad_extend_t" /> | one of LV_GRAD_EXTEND_PAD, LV_GRAD_EXTEND_REPEAT or LV_GRAD_EXTEND_REFLECT |
+
+---
+
+{#lv_grad_radial_init}
+### lv_grad_radial_init
+
+```c
+void lv_grad_radial_init(lv_grad_dsc_t *dsc, int32_t center_x, int32_t center_y, int32_t to_x, int32_t to_y, lv_grad_extend_t extend)
+```
+
+Helper function to initialize radial gradient
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | <ApiLink name="lv_grad_dsc_t" />` *` | gradient descriptor |
+| `center_x` | `int32_t` | center x position: can be a coordinate or an [lv_pct()](misc/lv_area_h#lv_pct) value predefined constants LV_GRAD_LEFT, LV_GRAD_RIGHT, LV_GRAD_TOP, LV_GRAD_BOTTOM, LV_GRAD_CENTER can be used as well |
+| `center_y` | `int32_t` | center y position |
+| `to_x` | `int32_t` | point on the end circle x position |
+| `to_y` | `int32_t` | point on the end circle y position |
+| `extend` | <ApiLink name="lv_grad_extend_t" /> | one of LV_GRAD_EXTEND_PAD, LV_GRAD_EXTEND_REPEAT or LV_GRAD_EXTEND_REFLECT |
+
+---
+
+{#lv_grad_radial_set_focal}
+### lv_grad_radial_set_focal
+
+```c
+void lv_grad_radial_set_focal(lv_grad_dsc_t *dsc, int32_t center_x, int32_t center_y, int32_t radius)
+```
+
+Set focal (starting) circle of a radial gradient
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | <ApiLink name="lv_grad_dsc_t" />` *` | gradient descriptor |
+| `center_x` | `int32_t` | center x position: can be a coordinate or an [lv_pct()](misc/lv_area_h#lv_pct) value predefined constants LV_GRAD_LEFT, LV_GRAD_RIGHT, LV_GRAD_TOP, LV_GRAD_BOTTOM, LV_GRAD_CENTER can be used as well |
+| `center_y` | `int32_t` | center y position |
+| `radius` | `int32_t` | radius of the starting circle (NOTE: this must be a scalar number, not percentage) |
+
+---
+
+{#lv_grad_conical_init}
+### lv_grad_conical_init
+
+```c
+void lv_grad_conical_init(lv_grad_dsc_t *dsc, int32_t center_x, int32_t center_y, int32_t start_angle, int32_t end_angle, lv_grad_extend_t extend)
+```
+
+Helper function to initialize conical gradient
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | <ApiLink name="lv_grad_dsc_t" />` *` | gradient descriptor |
+| `center_x` | `int32_t` | center x position: can be a coordinate or an [lv_pct()](misc/lv_area_h#lv_pct) value predefined constants LV_GRAD_LEFT, LV_GRAD_RIGHT, LV_GRAD_TOP, LV_GRAD_BOTTOM, LV_GRAD_CENTER can be used as well |
+| `center_y` | `int32_t` | center y position |
+| `start_angle` | `int32_t` | start angle in degrees |
+| `end_angle` | `int32_t` | end angle in degrees |
+| `extend` | <ApiLink name="lv_grad_extend_t" /> | one of LV_GRAD_EXTEND_PAD, LV_GRAD_EXTEND_REPEAT or LV_GRAD_EXTEND_REFLECT |
+
+---
+
+## Enums
+
+{#lv_grad_dir_t}
+### lv_grad_dir_t
+
+The direction of the gradient.
+
+| Value | Description |
+|-------|-------------|
+| `LV_GRAD_DIR_NONE` | No gradient (the `grad_color` property is ignored) |
+| `LV_GRAD_DIR_VER` | Simple vertical (top to bottom) gradient |
+| `LV_GRAD_DIR_HOR` | Simple horizontal (left to right) gradient |
+| `LV_GRAD_DIR_LINEAR` | Linear gradient defined by start and end points. Can be at any angle. |
+| `LV_GRAD_DIR_RADIAL` | Radial gradient defined by start and end circles |
+| `LV_GRAD_DIR_CONICAL` | Conical gradient defined by center point, start and end angles |
+
+---
+
+{#lv_grad_extend_t}
+### lv_grad_extend_t
+
+Gradient behavior outside the defined range.
+
+| Value | Description |
+|-------|-------------|
+| `LV_GRAD_EXTEND_PAD` | Repeat the same color |
+| `LV_GRAD_EXTEND_REPEAT` | Repeat the pattern |
+| `LV_GRAD_EXTEND_REFLECT` | Repeat the pattern mirrored |
+
+---
+
+## Structs
+
+{#lv_grad_stop_t}
+### lv_grad_stop_t
+
+A gradient stop definition. This matches a color and a position in a virtual 0-255 scale.
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `color` | <ApiLink name="lv_color_t" /> | The stop color |
+| `opa` | `lv_opa_t` | The opacity of the color |
+| `frac` | `uint8_t` | The stop position in 1/255 unit |
+
+---
+
+{#lv_grad_dsc_t}
+### lv_grad_dsc_t
+
+A descriptor of a gradient.
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `stops` | <ApiLink name="lv_grad_stop_t" /> | A gradient stop array |
+| `stops_count` | `uint8_t` | The number of used stops in the array |
+| `dir` | <ApiLink name="lv_grad_dir_t" /> | The gradient direction. Any of LV_GRAD_DIR_NONE, LV_GRAD_DIR_VER, LV_GRAD_DIR_HOR, LV_GRAD_TYPE_LINEAR, LV_GRAD_TYPE_RADIAL, LV_GRAD_TYPE_CONICAL |
+| `extend` | <ApiLink name="lv_grad_extend_t" /> | Behaviour outside the defined range. LV_GRAD_EXTEND_NONE, LV_GRAD_EXTEND_PAD, LV_GRAD_EXTEND_REPEAT, LV_GRAD_EXTEND_REFLECT |
+| `start` | <ApiLink name="lv_point_t" /> | Linear gradient vector start point |
+| `end` | <ApiLink name="lv_point_t" /> | Linear gradient vector end point
+
+Center of the ending circle in local coordinates |
+| `linear` | `struct lv_grad_dsc_t::@161010315137261061332241076107317372064204054044::@103123362245141243250250053233073156147326265005` |  |
+| `focal` | <ApiLink name="lv_point_t" /> | Center of the focal (starting) circle in local coordinates |
+| `focal_extent` | <ApiLink name="lv_point_t" /> | Point on the circle (can be the same as the center) |
+| `end_extent` | <ApiLink name="lv_point_t" /> | Point on the circle determining the radius of the gradient |
+| `radial` | `struct lv_grad_dsc_t::@161010315137261061332241076107317372064204054044::@060173352144300102274111155076363136101303233021` |  |
+| `center` | <ApiLink name="lv_point_t" /> | Conical gradient center point |
+| `start_angle` | `int16_t` | Start angle 0..3600 |
+| `end_angle` | `int16_t` | End angle 0..3600 |
+| `conical` | `struct lv_grad_dsc_t::@161010315137261061332241076107317372064204054044::@004347334151134116112070175200245037123013240073` |  |
+| `params` | `union lv_grad_dsc_t::@161010315137261061332241076107317372064204054044` |  |
+| `state` | `void *` |  |
+
+---

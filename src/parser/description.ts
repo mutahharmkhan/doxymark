@@ -266,7 +266,7 @@ function walkNodes(
       case "anchor": {
         const anchorId = getAttr(node, "id") ?? "";
         if (anchorId) {
-          parts.push(`<a id="${anchorId}"></a>`);
+          parts.push(`{{dxanchor:${anchorId}}}`);
         }
         break;
       }

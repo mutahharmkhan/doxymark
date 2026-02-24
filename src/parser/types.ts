@@ -224,9 +224,17 @@ export interface DoxygenMacro {
   name: string;
   id: string;
   params?: string[];
+  paramDescriptions?: Map<string, string>;
   initializer?: string;
   brief: string;
   description: string;
+  returnDescription?: string;
+  retvalDescriptions?: Map<string, string>;
+  notes?: string[];
+  warnings?: string[];
+  since?: string;
+  deprecated?: string;
+  seeAlso?: string[];
   additionalSections: Record<string, string[]>;
 }
 

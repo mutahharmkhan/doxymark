@@ -364,9 +364,17 @@ function extractMacro(
     name,
     id,
     params,
+    paramDescriptions: desc.paramDescriptions.size > 0 ? desc.paramDescriptions : undefined,
     initializer,
     brief,
     description: desc.markdown,
+    returnDescription: desc.returnDescription || undefined,
+    retvalDescriptions: desc.retvalDescriptions.size > 0 ? desc.retvalDescriptions : undefined,
+    notes: desc.notes.length > 0 ? desc.notes : undefined,
+    warnings: desc.warnings.length > 0 ? desc.warnings : undefined,
+    since: desc.since,
+    deprecated: desc.deprecated,
+    seeAlso: desc.seeAlso.length > 0 ? desc.seeAlso : undefined,
     additionalSections: desc.additionalSections,
   };
 }

@@ -1,0 +1,340 @@
+---
+title: lv_ll.h
+description: API reference for lv_ll.h
+---
+
+Handle linked lists. The nodes are dynamically allocated by the 'lv_mem' module.
+
+## Functions
+
+{#lv_ll_init}
+### lv_ll_init
+
+```c
+void lv_ll_init(lv_ll_t *ll_p, uint32_t node_size)
+```
+
+Initialize linked list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to [lv_ll_t](misc/lv_ll_h#lv_ll_t) variable |
+| `node_size` | `uint32_t` | the size of 1 node in bytes |
+
+---
+
+{#lv_ll_ins_head}
+### lv_ll_ins_head
+
+```c
+void * lv_ll_ins_head(lv_ll_t *ll_p)
+```
+
+Add a new head to a linked list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+
+**Returns:** `void *` — pointer to the new head
+
+---
+
+{#lv_ll_ins_prev}
+### lv_ll_ins_prev
+
+```c
+void * lv_ll_ins_prev(lv_ll_t *ll_p, void *n_act)
+```
+
+Insert a new node in front of the n_act node
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+| `n_act` | `void *` | pointer a node |
+
+**Returns:** `void *` — pointer to the new node
+
+---
+
+{#lv_ll_ins_tail}
+### lv_ll_ins_tail
+
+```c
+void * lv_ll_ins_tail(lv_ll_t *ll_p)
+```
+
+Add a new tail to a linked list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+
+**Returns:** `void *` — pointer to the new tail
+
+---
+
+{#lv_ll_remove}
+### lv_ll_remove
+
+```c
+void lv_ll_remove(lv_ll_t *ll_p, void *node_p)
+```
+
+Remove the node 'node_p' from 'll_p' linked list. It does not free the memory of node.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to the linked list of 'node_p' |
+| `node_p` | `void *` | pointer to node in 'll_p' linked list |
+
+---
+
+{#lv_ll_clear_custom}
+### lv_ll_clear_custom
+
+```c
+void lv_ll_clear_custom(lv_ll_t *ll_p, void(*cleanup)(void *))
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` |  |
+| `cleanup` | `void(*)(void *)` |  |
+
+---
+
+{#lv_ll_clear}
+### lv_ll_clear
+
+```c
+void lv_ll_clear(lv_ll_t *ll_p)
+```
+
+Remove and free all elements from a linked list. The list remain valid but become empty.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+
+---
+
+{#lv_ll_chg_list}
+### lv_ll_chg_list
+
+```c
+void lv_ll_chg_list(lv_ll_t *ll_ori_p, lv_ll_t *ll_new_p, void *node, bool head)
+```
+
+Move a node to a new linked list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_ori_p` | <ApiLink name="lv_ll_t" />` *` | pointer to the original (old) linked list |
+| `ll_new_p` | <ApiLink name="lv_ll_t" />` *` | pointer to the new linked list |
+| `node` | `void *` | pointer to a node |
+| `head` | `bool` | true: be the head in the new list false be the tail in the new list |
+
+---
+
+{#lv_ll_get_head}
+### lv_ll_get_head
+
+```c
+void * lv_ll_get_head(const lv_ll_t *ll_p)
+```
+
+Return with head node of the linked list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | `const `<ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+
+**Returns:** `void *` — pointer to the head of 'll_p'
+
+---
+
+{#lv_ll_get_tail}
+### lv_ll_get_tail
+
+```c
+void * lv_ll_get_tail(const lv_ll_t *ll_p)
+```
+
+Return with tail node of the linked list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | `const `<ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+
+**Returns:** `void *` — pointer to the tail of 'll_p'
+
+---
+
+{#lv_ll_get_next}
+### lv_ll_get_next
+
+```c
+void * lv_ll_get_next(const lv_ll_t *ll_p, const void *n_act)
+```
+
+Return with the pointer of the next node after 'n_act'
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | `const `<ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+| `n_act` | `const void *` | pointer a node |
+
+**Returns:** `void *` — pointer to the next node
+
+---
+
+{#lv_ll_get_prev}
+### lv_ll_get_prev
+
+```c
+void * lv_ll_get_prev(const lv_ll_t *ll_p, const void *n_act)
+```
+
+Return with the pointer of the previous node after 'n_act'
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | `const `<ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+| `n_act` | `const void *` | pointer a node |
+
+**Returns:** `void *` — pointer to the previous node
+
+---
+
+{#lv_ll_get_len}
+### lv_ll_get_len
+
+```c
+uint32_t lv_ll_get_len(const lv_ll_t *ll_p)
+```
+
+Return the length of the linked list.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | `const `<ApiLink name="lv_ll_t" />` *` | pointer to linked list |
+
+**Returns:** `uint32_t` — length of the linked list
+
+---
+
+{#lv_ll_move_before}
+### lv_ll_move_before
+
+```c
+void lv_ll_move_before(lv_ll_t *ll_p, void *n_act, void *n_after)
+```
+
+Move a node before another node in the same linked list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to a linked list |
+| `n_act` | `void *` | pointer to node to move |
+| `n_after` | `void *` | pointer to a node which should be after `n_act` |
+
+---
+
+{#lv_ll_is_empty}
+### lv_ll_is_empty
+
+```c
+bool lv_ll_is_empty(lv_ll_t *ll_p)
+```
+
+Check if a linked list is empty
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ll_p` | <ApiLink name="lv_ll_t" />` *` | pointer to a linked list |
+
+**Returns:** `bool` — true: the linked list is empty; false: not empty
+
+---
+
+## Structs
+
+{#lv_ll_t}
+### lv_ll_t
+
+Description of a linked list
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `n_size` | `uint32_t` |  |
+| `head` | <ApiLink name="lv_ll_node_t" />` *` |  |
+| `tail` | <ApiLink name="lv_ll_node_t" />` *` |  |
+
+---
+
+## Typedefs
+
+{#lv_ll_node_t}
+### lv_ll_node_t
+
+```c
+typedef uint8_t lv_ll_node_t
+```
+
+Dummy type to make handling easier
+
+---
+
+## Macros
+
+{#LV_LL_READ}
+### LV_LL_READ
+
+```c
+#define LV_LL_READ(list, i) \
+    for(i = lv_ll_get_head(list); i != NULL; i = lv_ll_get_next(list, i))
+```
+
+---
+
+{#LV_LL_READ_BACK}
+### LV_LL_READ_BACK
+
+```c
+#define LV_LL_READ_BACK(list, i) \
+    for(i = lv_ll_get_tail(list); i != NULL; i = lv_ll_get_prev(list, i))
+```
+
+---

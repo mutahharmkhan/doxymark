@@ -1,0 +1,97 @@
+---
+title: lv_image_header_cache.h
+description: API reference for lv_image_header_cache.h
+---
+
+## Functions
+
+{#lv_image_header_cache_init}
+### lv_image_header_cache_init
+
+```c
+lv_result_t lv_image_header_cache_init(uint32_t count)
+```
+
+Initialize image header cache.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `count` | `uint32_t` | initial size of the cache in count of image headers. |
+
+**Returns:** <ApiLink name="lv_result_t" /> — LV_RESULT_OK: initialization succeeded, LV_RESULT_INVALID: failed.
+
+---
+
+{#lv_image_header_cache_resize}
+### lv_image_header_cache_resize
+
+```c
+void lv_image_header_cache_resize(uint32_t count, bool evict_now)
+```
+
+Resize image header cache. If set to 0, the cache is disabled.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `count` | `uint32_t` | new max count of cached image headers. |
+| `evict_now` | `bool` | true: evict the image headers should be removed by the eviction policy, false: wait for the next cache cleanup. |
+
+---
+
+{#lv_image_header_cache_drop}
+### lv_image_header_cache_drop
+
+```c
+void lv_image_header_cache_drop(const void *src)
+```
+
+Invalidate image header cache. Use NULL to invalidate all image headers. It's also automatically called when an image is invalidated.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `src` | `const void *` | pointer to an image source. |
+
+---
+
+{#lv_image_header_cache_is_enabled}
+### lv_image_header_cache_is_enabled
+
+```c
+bool lv_image_header_cache_is_enabled(void)
+```
+
+Return true if the image header cache is enabled.
+
+**Returns:** `bool` — true: enabled, false: disabled.
+
+---
+
+{#lv_image_header_cache_iter_create}
+### lv_image_header_cache_iter_create
+
+```c
+lv_iter_t * lv_image_header_cache_iter_create(void)
+```
+
+Create an iterator to iterate over the image header cache.
+
+**Returns:** `lv_iter_t *` — an iterator to iterate over the image header cache.
+
+---
+
+{#lv_image_header_cache_dump}
+### lv_image_header_cache_dump
+
+```c
+void lv_image_header_cache_dump(void)
+```
+
+Dump the content of the image header cache in a human-readable format with cache order.
+
+---

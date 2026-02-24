@@ -1,0 +1,76 @@
+---
+title: lv_draw_sw_grad.h
+description: API reference for lv_draw_sw_grad.h
+---
+
+## Functions
+
+{#lv_draw_sw_grad_color_calculate}
+### lv_draw_sw_grad_color_calculate
+
+```c
+void lv_draw_sw_grad_color_calculate(const lv_grad_dsc_t *dsc, int32_t range, int32_t frac, lv_color_t *color_out, lv_opa_t *opa_out)
+```
+
+Compute the color in the given gradient and fraction Gradient are specified in a virtual [0-255] range, so this function scales the virtual range to the given range
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | `const `<ApiLink name="lv_grad_dsc_t" />` *` | The gradient descriptor to use |
+| `range` | `int32_t` | The range to use in computation. |
+| `frac` | `int32_t` | The current part used in the range. frac is in [0; range] |
+| `color_out` | <ApiLink name="lv_color_t" />` *` | Calculated gradient color |
+| `opa_out` | `lv_opa_t *` | Calculated opacity |
+
+---
+
+{#lv_draw_sw_grad_get}
+### lv_draw_sw_grad_get
+
+```c
+lv_draw_sw_grad_calc_t * lv_draw_sw_grad_get(const lv_grad_dsc_t *gradient, int32_t w, int32_t h)
+```
+
+Get a gradient cache from the given parameters
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `gradient` | `const `<ApiLink name="lv_grad_dsc_t" />` *` |  |
+| `w` | `int32_t` |  |
+| `h` | `int32_t` |  |
+
+---
+
+{#lv_draw_sw_grad_cleanup}
+### lv_draw_sw_grad_cleanup
+
+```c
+void lv_draw_sw_grad_cleanup(lv_draw_sw_grad_calc_t *grad)
+```
+
+Clean up the gradient item after it was get with `lv_grad_get_from_cache`.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `grad` | <ApiLink name="lv_draw_sw_grad_calc_t" />` *` | pointer to a gradient |
+
+---
+
+## Structs
+
+{#lv_draw_sw_grad_calc_t}
+### lv_draw_sw_grad_calc_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `color_map` | <ApiLink name="lv_color_t" />` *` |  |
+| `opa_map` | `lv_opa_t *` |  |
+| `size` | `uint32_t` |  |
+
+---

@@ -1,0 +1,13 @@
+{
+  "title": "Scale",
+  "pages": [
+    {
+      "slug": "lv_scale_h",
+      "title": "lv_scale.h"
+    },
+    {
+      "slug": "lv_scale_private_h",
+      "title": "lv_scale_private.h"
+    }
+  ]
+}

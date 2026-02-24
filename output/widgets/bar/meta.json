@@ -1,0 +1,13 @@
+{
+  "title": "Bar",
+  "pages": [
+    {
+      "slug": "lv_bar_h",
+      "title": "lv_bar.h"
+    },
+    {
+      "slug": "lv_bar_private_h",
+      "title": "lv_bar_private.h"
+    }
+  ]
+}

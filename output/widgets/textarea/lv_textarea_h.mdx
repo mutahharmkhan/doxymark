@@ -1,0 +1,729 @@
+---
+title: lv_textarea.h
+description: API reference for lv_textarea.h
+---
+
+## Functions
+
+{#lv_textarea_create}
+### lv_textarea_create
+
+```c
+lv_obj_t * lv_textarea_create(lv_obj_t *parent)
+```
+
+Create a text area object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new text area |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created text area
+
+---
+
+{#lv_textarea_add_char}
+### lv_textarea_add_char
+
+```c
+void lv_textarea_add_char(lv_obj_t *obj, uint32_t c)
+```
+
+Insert a character to the current cursor position. To add a wide char, e.g. 'Á' use `[lv_text_encoded_conv_wc](misc/lv_text_private_h#lv_text_encoded_conv_wc)('Á')`
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `c` | `uint32_t` | a character (e.g. 'a') |
+
+---
+
+{#lv_textarea_add_text}
+### lv_textarea_add_text
+
+```c
+void lv_textarea_add_text(lv_obj_t *obj, const char *txt)
+```
+
+Insert a text to the current cursor position
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `txt` | `const char *` | a '\0' terminated string to insert |
+
+---
+
+{#lv_textarea_delete_char}
+### lv_textarea_delete_char
+
+```c
+void lv_textarea_delete_char(lv_obj_t *obj)
+```
+
+Delete a the left character from the current cursor position
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+---
+
+{#lv_textarea_delete_char_forward}
+### lv_textarea_delete_char_forward
+
+```c
+void lv_textarea_delete_char_forward(lv_obj_t *obj)
+```
+
+Delete the right character from the current cursor position
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+---
+
+{#lv_textarea_set_text}
+### lv_textarea_set_text
+
+```c
+void lv_textarea_set_text(lv_obj_t *obj, const char *txt)
+```
+
+Set the text of a text area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `txt` | `const char *` | pointer to the text |
+
+---
+
+{#lv_textarea_set_placeholder_text}
+### lv_textarea_set_placeholder_text
+
+```c
+void lv_textarea_set_placeholder_text(lv_obj_t *obj, const char *txt)
+```
+
+Set the placeholder text of a text area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `txt` | `const char *` | pointer to the text |
+
+---
+
+{#lv_textarea_set_cursor_pos}
+### lv_textarea_set_cursor_pos
+
+```c
+void lv_textarea_set_cursor_pos(lv_obj_t *obj, int32_t pos)
+```
+
+Set the cursor position
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `pos` | `int32_t` | the new cursor position in character index < 0 : index from the end of the text LV_TEXTAREA_CURSOR_LAST: go after the last character |
+
+---
+
+{#lv_textarea_set_cursor_click_pos}
+### lv_textarea_set_cursor_click_pos
+
+```c
+void lv_textarea_set_cursor_click_pos(lv_obj_t *obj, bool en)
+```
+
+Enable/Disable the positioning of the cursor by clicking the text on the text area.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `en` | `bool` | true: enable click positions; false: disable |
+
+---
+
+{#lv_textarea_set_password_mode}
+### lv_textarea_set_password_mode
+
+```c
+void lv_textarea_set_password_mode(lv_obj_t *obj, bool en)
+```
+
+Enable/Disable password mode
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `en` | `bool` | true: enable, false: disable |
+
+---
+
+{#lv_textarea_set_password_bullet}
+### lv_textarea_set_password_bullet
+
+```c
+void lv_textarea_set_password_bullet(lv_obj_t *obj, const char *bullet)
+```
+
+Set the replacement characters to show in password mode
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `bullet` | `const char *` | pointer to the replacement text |
+
+---
+
+{#lv_textarea_set_one_line}
+### lv_textarea_set_one_line
+
+```c
+void lv_textarea_set_one_line(lv_obj_t *obj, bool en)
+```
+
+Configure the text area to one line or back to normal
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `en` | `bool` | true: one line, false: normal |
+
+---
+
+{#lv_textarea_set_accepted_chars}
+### lv_textarea_set_accepted_chars
+
+```c
+void lv_textarea_set_accepted_chars(lv_obj_t *obj, const char *list)
+```
+
+Set a list of characters. Only these characters will be accepted by the text area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `list` | `const char *` | list of characters. A copy is saved. Example: "+-.,0123456789" |
+
+---
+
+{#lv_textarea_set_accepted_chars_static}
+### lv_textarea_set_accepted_chars_static
+
+```c
+void lv_textarea_set_accepted_chars_static(lv_obj_t *obj, const char *list)
+```
+
+Set a list of characters. Only these characters will be accepted by the text area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `list` | `const char *` | list of characters. Only the pointer is saved. Example: "+-.,0123456789" |
+
+---
+
+{#lv_textarea_set_max_length}
+### lv_textarea_set_max_length
+
+```c
+void lv_textarea_set_max_length(lv_obj_t *obj, uint32_t num)
+```
+
+Set max length of a Text Area.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `num` | `uint32_t` | the maximal number of characters can be added ([`lv_textarea_set_text`](widgets/textarea/lv_textarea_h#lv_textarea_set_text) ignores it) |
+
+---
+
+{#lv_textarea_set_insert_replace}
+### lv_textarea_set_insert_replace
+
+```c
+void lv_textarea_set_insert_replace(lv_obj_t *obj, const char *txt)
+```
+
+In [`LV_EVENT_INSERT`](misc/lv_event_h#lv_event_code_t) the text which planned to be inserted can be replaced by another text. It can be used to add automatic formatting to the text area.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `txt` | `const char *` | pointer to a new string to insert. If `""` no text will be added. The variable must be live after the `event_cb` exists. (Should be `global` or `static`) |
+
+---
+
+{#lv_textarea_set_text_selection}
+### lv_textarea_set_text_selection
+
+```c
+void lv_textarea_set_text_selection(lv_obj_t *obj, bool en)
+```
+
+Enable/disable selection mode.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `en` | `bool` | true or false to enable/disable selection mode |
+
+---
+
+{#lv_textarea_set_password_show_time}
+### lv_textarea_set_password_show_time
+
+```c
+void lv_textarea_set_password_show_time(lv_obj_t *obj, uint32_t time)
+```
+
+Set how long show the password before changing it to '*'
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `time` | `uint32_t` | show time in milliseconds. 0: hide immediately. |
+
+---
+
+{#lv_textarea_set_align}
+### lv_textarea_set_align
+
+```c
+void lv_textarea_set_align(lv_obj_t *obj, lv_text_align_t align)
+```
+
+> **Deprecated:** Use the normal text_align style property instead Set the label's alignment. It sets where the label is aligned (in one line mode it can be smaller than the text area) and how the lines of the area align in case of multiline text area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+| `align` | <ApiLink name="lv_text_align_t" /> | the align mode from [lv_text_align_t](misc/lv_text_h#lv_text_align_t) |
+
+---
+
+{#lv_textarea_get_text}
+### lv_textarea_get_text
+
+```c
+const char * lv_textarea_get_text(const lv_obj_t *obj)
+```
+
+Get the text of a text area. In password mode it gives the real text (not '*'s).
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `const char *` — pointer to the text
+
+---
+
+{#lv_textarea_get_placeholder_text}
+### lv_textarea_get_placeholder_text
+
+```c
+const char * lv_textarea_get_placeholder_text(lv_obj_t *obj)
+```
+
+Get the placeholder text of a text area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `const char *` — pointer to the text
+
+---
+
+{#lv_textarea_get_label}
+### lv_textarea_get_label
+
+```c
+lv_obj_t * lv_textarea_get_label(const lv_obj_t *obj)
+```
+
+Get the label of a text area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the label object
+
+---
+
+{#lv_textarea_get_cursor_pos}
+### lv_textarea_get_cursor_pos
+
+```c
+uint32_t lv_textarea_get_cursor_pos(const lv_obj_t *obj)
+```
+
+Get the current cursor position in character index
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `uint32_t` — the cursor position
+
+---
+
+{#lv_textarea_get_cursor_click_pos}
+### lv_textarea_get_cursor_click_pos
+
+```c
+bool lv_textarea_get_cursor_click_pos(lv_obj_t *obj)
+```
+
+Get whether the cursor click positioning is enabled or not.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `bool` — true: enable click positions; false: disable
+
+---
+
+{#lv_textarea_get_password_mode}
+### lv_textarea_get_password_mode
+
+```c
+bool lv_textarea_get_password_mode(const lv_obj_t *obj)
+```
+
+Get the password mode attribute
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `bool` — true: password mode is enabled, false: disabled
+
+---
+
+{#lv_textarea_get_password_bullet}
+### lv_textarea_get_password_bullet
+
+```c
+const char * lv_textarea_get_password_bullet(lv_obj_t *obj)
+```
+
+Get the replacement characters to show in password mode
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `const char *` — pointer to the replacement text
+
+---
+
+{#lv_textarea_get_one_line}
+### lv_textarea_get_one_line
+
+```c
+bool lv_textarea_get_one_line(const lv_obj_t *obj)
+```
+
+Get the one line configuration attribute
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `bool` — true: one line configuration is enabled, false: disabled
+
+---
+
+{#lv_textarea_get_accepted_chars}
+### lv_textarea_get_accepted_chars
+
+```c
+const char * lv_textarea_get_accepted_chars(lv_obj_t *obj)
+```
+
+Get a list of accepted characters.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `const char *` — list of accented characters.
+
+---
+
+{#lv_textarea_get_max_length}
+### lv_textarea_get_max_length
+
+```c
+uint32_t lv_textarea_get_max_length(lv_obj_t *obj)
+```
+
+Get max length of a Text Area.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `uint32_t` — the maximal number of characters to be add
+
+---
+
+{#lv_textarea_text_is_selected}
+### lv_textarea_text_is_selected
+
+```c
+bool lv_textarea_text_is_selected(const lv_obj_t *obj)
+```
+
+Find whether text is selected or not.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `bool` — whether text is selected or not
+
+---
+
+{#lv_textarea_get_text_selection}
+### lv_textarea_get_text_selection
+
+```c
+bool lv_textarea_get_text_selection(lv_obj_t *obj)
+```
+
+Find whether selection mode is enabled.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `bool` — true: selection mode is enabled, false: disabled
+
+---
+
+{#lv_textarea_get_password_show_time}
+### lv_textarea_get_password_show_time
+
+```c
+uint32_t lv_textarea_get_password_show_time(lv_obj_t *obj)
+```
+
+Set how long show the password before changing it to '*'
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `uint32_t` — show time in milliseconds. 0: hide immediately.
+
+---
+
+{#lv_textarea_get_current_char}
+### lv_textarea_get_current_char
+
+```c
+uint32_t lv_textarea_get_current_char(lv_obj_t *obj)
+```
+
+Get a the character from the current cursor position
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+**Returns:** `uint32_t` — a the character or 0
+
+---
+
+{#lv_textarea_clear_selection}
+### lv_textarea_clear_selection
+
+```c
+void lv_textarea_clear_selection(lv_obj_t *obj)
+```
+
+Clear the selection on the text area.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+---
+
+{#lv_textarea_cursor_right}
+### lv_textarea_cursor_right
+
+```c
+void lv_textarea_cursor_right(lv_obj_t *obj)
+```
+
+Move the cursor one character right
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+---
+
+{#lv_textarea_cursor_left}
+### lv_textarea_cursor_left
+
+```c
+void lv_textarea_cursor_left(lv_obj_t *obj)
+```
+
+Move the cursor one character left
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+---
+
+{#lv_textarea_cursor_down}
+### lv_textarea_cursor_down
+
+```c
+void lv_textarea_cursor_down(lv_obj_t *obj)
+```
+
+Move the cursor one line down
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+---
+
+{#lv_textarea_cursor_up}
+### lv_textarea_cursor_up
+
+```c
+void lv_textarea_cursor_up(lv_obj_t *obj)
+```
+
+Move the cursor one line up
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object |
+
+---
+
+## Macros
+
+{#LV_TEXTAREA_CURSOR_LAST}
+### LV_TEXTAREA_CURSOR_LAST
+
+```c
+#define LV_TEXTAREA_CURSOR_LAST (0x7FFF) /*Put the cursor after the last character*/
+```
+
+---
+
+{#LV_PART_TEXTAREA_PLACEHOLDER}
+### LV_PART_TEXTAREA_PLACEHOLDER
+
+```c
+#define LV_PART_TEXTAREA_PLACEHOLDER LV_PART_CUSTOM_FIRST
+```
+
+---
+
+## Variables
+
+{#lv_textarea_class}
+### lv_textarea_class
+
+```c
+const lv_obj_class_t lv_textarea_class
+```
+
+---

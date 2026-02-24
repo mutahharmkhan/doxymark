@@ -1,0 +1,146 @@
+---
+title: lv_grid.h
+description: API reference for lv_grid.h
+---
+
+## Functions
+
+{#lv_grid_init}
+### lv_grid_init
+
+```c
+void lv_grid_init(void)
+```
+
+---
+
+{#lv_obj_set_grid_dsc_array}
+### lv_obj_set_grid_dsc_array
+
+```c
+void lv_obj_set_grid_dsc_array(lv_obj_t *obj, const int32_t col_dsc[], const int32_t row_dsc[])
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` |  |
+| `col_dsc` | `const int32_t` |  |
+| `row_dsc` | `const int32_t` |  |
+
+---
+
+{#lv_obj_set_grid_align}
+### lv_obj_set_grid_align
+
+```c
+void lv_obj_set_grid_align(lv_obj_t *obj, lv_grid_align_t column_align, lv_grid_align_t row_align)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` |  |
+| `column_align` | `lv_grid_align_t` |  |
+| `row_align` | `lv_grid_align_t` |  |
+
+---
+
+{#lv_obj_set_grid_cell}
+### lv_obj_set_grid_cell
+
+```c
+void lv_obj_set_grid_cell(lv_obj_t *obj, lv_grid_align_t column_align, int32_t col_pos, int32_t col_span, lv_grid_align_t row_align, int32_t row_pos, int32_t row_span)
+```
+
+Set the cell of an object. The object's parent needs to have grid layout, else nothing will happen
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `column_align` | `lv_grid_align_t` | the vertical alignment in the cell. `LV_GRID_START/END/CENTER/STRETCH` |
+| `col_pos` | `int32_t` | column ID |
+| `col_span` | `int32_t` | number of columns to take (>= 1) |
+| `row_align` | `lv_grid_align_t` | the horizontal alignment in the cell. `LV_GRID_START/END/CENTER/STRETCH` |
+| `row_pos` | `int32_t` | row ID |
+| `row_span` | `int32_t` | number of rows to take (>= 1) |
+
+---
+
+{#lv_grid_fr}
+### lv_grid_fr
+
+```c
+int32_t lv_grid_fr(uint8_t x)
+```
+
+Just a wrapper to [`LV_GRID_FR`](layouts/grid/lv_grid_h#LV_GRID_FR) for bindings.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `x` | `uint8_t` |  |
+
+---
+
+## Enums
+
+{#lv_grid_align_t}
+### lv_grid_align_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_GRID_ALIGN_START` |  |
+| `LV_GRID_ALIGN_CENTER` |  |
+| `LV_GRID_ALIGN_END` |  |
+| `LV_GRID_ALIGN_STRETCH` |  |
+| `LV_GRID_ALIGN_SPACE_EVENLY` |  |
+| `LV_GRID_ALIGN_SPACE_AROUND` |  |
+| `LV_GRID_ALIGN_SPACE_BETWEEN` |  |
+
+---
+
+## Macros
+
+{#LV_GRID_FR}
+### LV_GRID_FR
+
+```c
+#define LV_GRID_FR(x) \
+    (LV_COORD_MAX - 100 + x)
+```
+
+Can be used track size to make the track fill the free space.
+
+**Parameters:**
+
+| Name | Description |
+|------|-------------|
+| `x` | how much space to take proportionally to other FR tracks |
+
+**Returns:** a special track size
+
+---
+
+{#LV_GRID_CONTENT}
+### LV_GRID_CONTENT
+
+```c
+#define LV_GRID_CONTENT (LV_COORD_MAX - 101)
+```
+
+---
+
+{#LV_GRID_TEMPLATE_LAST}
+### LV_GRID_TEMPLATE_LAST
+
+```c
+#define LV_GRID_TEMPLATE_LAST (LV_COORD_MAX)
+```
+
+---

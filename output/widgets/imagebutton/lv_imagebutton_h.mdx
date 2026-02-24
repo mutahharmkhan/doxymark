@@ -1,0 +1,149 @@
+---
+title: lv_imagebutton.h
+description: API reference for lv_imagebutton.h
+---
+
+## Functions
+
+{#lv_imagebutton_create}
+### lv_imagebutton_create
+
+```c
+lv_obj_t * lv_imagebutton_create(lv_obj_t *parent)
+```
+
+Create an image button object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new image button |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created image button
+
+---
+
+{#lv_imagebutton_set_src}
+### lv_imagebutton_set_src
+
+```c
+void lv_imagebutton_set_src(lv_obj_t *obj, lv_imagebutton_state_t state, const void *src_left, const void *src_mid, const void *src_right)
+```
+
+Set images for a state of the image button
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an image button object |
+| `state` | `lv_imagebutton_state_t` | for which state set the new image |
+| `src_left` | `const void *` | pointer to an image source for the left side of the button (a C array or path to a file) |
+| `src_mid` | `const void *` | pointer to an image source for the middle of the button (ideally 1px wide) (a C array or path to a file) |
+| `src_right` | `const void *` | pointer to an image source for the right side of the button (a C array or path to a file) |
+
+---
+
+{#lv_imagebutton_set_src_left}
+### lv_imagebutton_set_src_left
+
+```c
+void lv_imagebutton_set_src_left(lv_obj_t *obj, lv_imagebutton_state_t state, const void *src_left)
+```
+
+Set the left image for a state of the image button
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an image button object |
+| `state` | `lv_imagebutton_state_t` | for which state set the new image |
+| `src_left` | `const void *` | pointer to an image source for the left side of the button (a C array or path to a file) |
+
+---
+
+{#lv_imagebutton_set_src_right}
+### lv_imagebutton_set_src_right
+
+```c
+void lv_imagebutton_set_src_right(lv_obj_t *obj, lv_imagebutton_state_t state, const void *src_right)
+```
+
+Set the right image for a state of the image button
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an image button object |
+| `state` | `lv_imagebutton_state_t` | for which state set the new image |
+| `src_right` | `const void *` | pointer to an image source for the right side of the button (a C array or path to a file) |
+
+---
+
+{#lv_imagebutton_set_src_mid}
+### lv_imagebutton_set_src_mid
+
+```c
+void lv_imagebutton_set_src_mid(lv_obj_t *obj, lv_imagebutton_state_t state, const void *src_mid)
+```
+
+Set the middle image for a state of the image button
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an image button object |
+| `state` | `lv_imagebutton_state_t` | for which state set the new image |
+| `src_mid` | `const void *` | pointer to an image source for the middle of the button (a C array or path to a file) |
+
+---
+
+{#lv_imagebutton_set_state}
+### lv_imagebutton_set_state
+
+```c
+void lv_imagebutton_set_state(lv_obj_t *obj, lv_imagebutton_state_t state)
+```
+
+Use this function instead of `lv_obj_add/remove_state` to set a state manually
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an image button object |
+| `state` | `lv_imagebutton_state_t` | the new state |
+
+---
+
+## Enums
+
+{#lv_imagebutton_state_t}
+### lv_imagebutton_state_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_IMAGEBUTTON_STATE_RELEASED` |  |
+| `LV_IMAGEBUTTON_STATE_PRESSED` |  |
+| `LV_IMAGEBUTTON_STATE_DISABLED` |  |
+| `LV_IMAGEBUTTON_STATE_CHECKED_RELEASED` |  |
+| `LV_IMAGEBUTTON_STATE_CHECKED_PRESSED` |  |
+| `LV_IMAGEBUTTON_STATE_CHECKED_DISABLED` |  |
+| `LV_IMAGEBUTTON_STATE_NUM` |  |
+
+---
+
+## Variables
+
+{#lv_imagebutton_class}
+### lv_imagebutton_class
+
+```c
+const lv_obj_class_t lv_imagebutton_class
+```
+
+---

@@ -1,0 +1,31 @@
+---
+title: lv_draw_sw_private.h
+description: API reference for lv_draw_sw_private.h
+---
+
+## Structs
+
+{#lv_draw_sw_thread_dsc_t}
+### lv_draw_sw_thread_dsc_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `task_act` | `lv_draw_task_t *` |  |
+| `thread` | <ApiLink name="lv_thread_t" /> |  |
+| `sync` | <ApiLink name="lv_thread_sync_t" /> |  |
+| `draw_unit` | `lv_draw_unit_t *` |  |
+| `idx` | `uint32_t` |  |
+| `inited` | `volatile bool` |  |
+| `exit_status` | `volatile bool` |  |
+
+---
+
+{#_lv_draw_sw_unit_t}
+### _lv_draw_sw_unit_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `base_unit` | `lv_draw_unit_t` |  |
+| `task_act` | `lv_draw_task_t *` |  |
+
+---

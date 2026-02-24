@@ -15,6 +15,12 @@ import type {
   SymbolRef,
 } from "../parser/types.js";
 
+export interface DirectoryEntry {
+  fileName: string;
+  title: string;
+  kind: string;
+}
+
 export interface TemplateSet {
   extension: ".md" | ".mdx";
   page(file: DoxygenFile, renderedSections: string): string;
@@ -32,6 +38,7 @@ export interface TemplateSet {
   symbolRef(ref: SymbolRef, displayText?: string): string;
   sectionHeading(title: string, level: number): string;
   anchor(id: string): string;
+  directoryMeta?(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null;
 }
 
 export interface RenderContext {

@@ -1,0 +1,332 @@
+---
+title: lv_calendar.h
+description: API reference for lv_calendar.h
+---
+
+## Functions
+
+{#lv_calendar_create}
+### lv_calendar_create
+
+```c
+lv_obj_t * lv_calendar_create(lv_obj_t *parent)
+```
+
+Create a calendar widget
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new calendar |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer the created calendar
+
+---
+
+{#lv_calendar_set_today_date}
+### lv_calendar_set_today_date
+
+```c
+void lv_calendar_set_today_date(lv_obj_t *obj, uint32_t year, uint32_t month, uint32_t day)
+```
+
+Set the today's year, month and day at once
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `year` | `uint32_t` | today's year |
+| `month` | `uint32_t` | today's month [1..12] |
+| `day` | `uint32_t` | today's day [1..31] |
+
+---
+
+{#lv_calendar_set_today_year}
+### lv_calendar_set_today_year
+
+```c
+void lv_calendar_set_today_year(lv_obj_t *obj, uint32_t year)
+```
+
+Set the today's year
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `year` | `uint32_t` | today's year |
+
+---
+
+{#lv_calendar_set_today_month}
+### lv_calendar_set_today_month
+
+```c
+void lv_calendar_set_today_month(lv_obj_t *obj, uint32_t month)
+```
+
+Set the today's year
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `month` | `uint32_t` | today's month [1..12] |
+
+---
+
+{#lv_calendar_set_today_day}
+### lv_calendar_set_today_day
+
+```c
+void lv_calendar_set_today_day(lv_obj_t *obj, uint32_t day)
+```
+
+Set the today's year
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `day` | `uint32_t` | today's day [1..31] |
+
+---
+
+{#lv_calendar_set_month_shown}
+### lv_calendar_set_month_shown
+
+```c
+void lv_calendar_set_month_shown(lv_obj_t *obj, uint32_t year, uint32_t month)
+```
+
+Set the currently shown year and month at once
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `year` | `uint32_t` | shown year |
+| `month` | `uint32_t` | shown month [1..12] |
+
+---
+
+{#lv_calendar_set_shown_year}
+### lv_calendar_set_shown_year
+
+```c
+void lv_calendar_set_shown_year(lv_obj_t *obj, uint32_t year)
+```
+
+Set the currently shown year
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `year` | `uint32_t` | shown year |
+
+---
+
+{#lv_calendar_set_shown_month}
+### lv_calendar_set_shown_month
+
+```c
+void lv_calendar_set_shown_month(lv_obj_t *obj, uint32_t month)
+```
+
+Set the currently shown month
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `month` | `uint32_t` | shown month [1..12] |
+
+---
+
+{#lv_calendar_set_highlighted_dates}
+### lv_calendar_set_highlighted_dates
+
+```c
+void lv_calendar_set_highlighted_dates(lv_obj_t *obj, lv_calendar_date_t highlighted[], size_t date_num)
+```
+
+Set the highlighted dates
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `highlighted` | <ApiLink name="lv_calendar_date_t" /> | pointer to an [`lv_calendar_date_t`](widgets/calendar/lv_calendar_h#lv_calendar_date_t) array containing the dates. Only the pointer will be saved so this variable can't be local which will be destroyed later. |
+| `date_num` | `size_t` | number of dates in the array |
+
+---
+
+{#lv_calendar_set_day_names}
+### lv_calendar_set_day_names
+
+```c
+void lv_calendar_set_day_names(lv_obj_t *obj, const char **day_names)
+```
+
+Set the name of the days
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `day_names` | `const char **` | pointer to an array with the names. E.g. `const char * days[7] = {"Sun", "Mon", ...}` Only the pointer will be saved so this variable can't be local which will be destroyed later. |
+
+---
+
+{#lv_calendar_get_btnmatrix}
+### lv_calendar_get_btnmatrix
+
+```c
+lv_obj_t * lv_calendar_get_btnmatrix(const lv_obj_t *obj)
+```
+
+Get the button matrix object of the calendar. It shows the dates and day names.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to a the button matrix
+
+---
+
+{#lv_calendar_get_today_date}
+### lv_calendar_get_today_date
+
+```c
+const lv_calendar_date_t * lv_calendar_get_today_date(const lv_obj_t *calendar)
+```
+
+Get the today's date
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `calendar` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+
+**Returns:** `const `<ApiLink name="lv_calendar_date_t" />` *` — return pointer to an [`lv_calendar_date_t`](widgets/calendar/lv_calendar_h#lv_calendar_date_t) variable containing the date of today.
+
+---
+
+{#lv_calendar_get_showed_date}
+### lv_calendar_get_showed_date
+
+```c
+const lv_calendar_date_t * lv_calendar_get_showed_date(const lv_obj_t *calendar)
+```
+
+Get the currently showed
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `calendar` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+
+**Returns:** `const `<ApiLink name="lv_calendar_date_t" />` *` — pointer to an [`lv_calendar_date_t`](widgets/calendar/lv_calendar_h#lv_calendar_date_t) variable containing the date is being shown.
+
+---
+
+{#lv_calendar_get_highlighted_dates}
+### lv_calendar_get_highlighted_dates
+
+```c
+lv_calendar_date_t * lv_calendar_get_highlighted_dates(const lv_obj_t *calendar)
+```
+
+Get the highlighted dates
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `calendar` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+
+**Returns:** <ApiLink name="lv_calendar_date_t" />` *` — pointer to an [`lv_calendar_date_t`](widgets/calendar/lv_calendar_h#lv_calendar_date_t) array containing the dates.
+
+---
+
+{#lv_calendar_get_highlighted_dates_num}
+### lv_calendar_get_highlighted_dates_num
+
+```c
+size_t lv_calendar_get_highlighted_dates_num(const lv_obj_t *calendar)
+```
+
+Get the number of the highlighted dates
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `calendar` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+
+**Returns:** `size_t` — number of highlighted days
+
+---
+
+{#lv_calendar_get_pressed_date}
+### lv_calendar_get_pressed_date
+
+```c
+lv_result_t lv_calendar_get_pressed_date(const lv_obj_t *calendar, lv_calendar_date_t *date)
+```
+
+Get the currently pressed day
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `calendar` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a calendar object |
+| `date` | <ApiLink name="lv_calendar_date_t" />` *` | store the pressed date here |
+
+**Returns:** <ApiLink name="lv_result_t" /> — LV_RESULT_OK: there is a valid pressed date LV_RESULT_INVALID: there is no pressed data
+
+---
+
+## Structs
+
+{#lv_calendar_date_t}
+### lv_calendar_date_t
+
+Represents a date on the calendar object (platform-agnostic).
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `year` | `uint16_t` |  |
+| `month` | `uint8_t` | 1..12 |
+| `day` | `uint8_t` | 1..31 |
+
+---
+
+## Variables
+
+{#lv_calendar_class}
+### lv_calendar_class
+
+```c
+const lv_obj_class_t lv_calendar_class
+```
+
+---

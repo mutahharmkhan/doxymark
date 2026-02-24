@@ -1,0 +1,196 @@
+---
+title: lv_cache_entry.h
+description: API reference for lv_cache_entry.h
+---
+
+## Functions
+
+{#lv_cache_entry_get_size}
+### lv_cache_entry_get_size
+
+```c
+uint32_t lv_cache_entry_get_size(const uint32_t node_size)
+```
+
+Get the size of a cache entry.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `node_size` | `const uint32_t` | The size of the node in the cache. |
+
+**Returns:** `uint32_t` — The size of the cache entry.
+
+---
+
+{#lv_cache_entry_get_ref}
+### lv_cache_entry_get_ref
+
+```c
+int32_t lv_cache_entry_get_ref(lv_cache_entry_t *entry)
+```
+
+Get the reference count of a cache entry.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `entry` | `lv_cache_entry_t *` | The cache entry to get the reference count of. |
+
+**Returns:** `int32_t` — The reference count of the cache entry.
+
+---
+
+{#lv_cache_entry_get_node_size}
+### lv_cache_entry_get_node_size
+
+```c
+uint32_t lv_cache_entry_get_node_size(lv_cache_entry_t *entry)
+```
+
+Get the node size of a cache entry. Which is the same size with [lv_cache_entry_get_size()](misc/cache/lv_cache_entry_h#lv_cache_entry_get_size)'s node_size parameter.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `entry` | `lv_cache_entry_t *` | The cache entry to get the node size of. |
+
+**Returns:** `uint32_t` — The node size of the cache entry.
+
+---
+
+{#lv_cache_entry_is_invalid}
+### lv_cache_entry_is_invalid
+
+```c
+bool lv_cache_entry_is_invalid(lv_cache_entry_t *entry)
+```
+
+Check if a cache entry is invalid.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `entry` | `lv_cache_entry_t *` | The cache entry to check. |
+
+**Returns:** `bool` — True: the cache entry is invalid. False: the cache entry is valid.
+
+---
+
+{#lv_cache_entry_get_data}
+### lv_cache_entry_get_data
+
+```c
+void * lv_cache_entry_get_data(lv_cache_entry_t *entry)
+```
+
+Get the data of a cache entry.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `entry` | `lv_cache_entry_t *` | The cache entry to get the data of. |
+
+**Returns:** `void *` — The pointer to the data of the cache entry.
+
+---
+
+{#lv_cache_entry_get_cache}
+### lv_cache_entry_get_cache
+
+```c
+const lv_cache_t * lv_cache_entry_get_cache(const lv_cache_entry_t *entry)
+```
+
+Get the cache instance of a cache entry.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `entry` | `const lv_cache_entry_t *` | The cache entry to get the cache instance of. |
+
+**Returns:** `const lv_cache_t *` — The pointer to the cache instance of the cache entry.
+
+---
+
+{#lv_cache_entry_get_entry}
+### lv_cache_entry_get_entry
+
+```c
+lv_cache_entry_t * lv_cache_entry_get_entry(void *data, const uint32_t node_size)
+```
+
+Get the cache entry of a data. The data should be allocated by the cache instance.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `data` | `void *` | The data to get the cache entry of. |
+| `node_size` | `const uint32_t` | The size of the node in the cache. |
+
+**Returns:** `lv_cache_entry_t *` — The pointer to the cache entry of the data.
+
+---
+
+{#lv_cache_entry_alloc}
+### lv_cache_entry_alloc
+
+```c
+lv_cache_entry_t * lv_cache_entry_alloc(const uint32_t node_size, const lv_cache_t *cache)
+```
+
+Allocate a cache entry.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `node_size` | `const uint32_t` | The size of the node in the cache. |
+| `cache` | `const lv_cache_t *` | The cache instance to allocate the cache entry from. |
+
+**Returns:** `lv_cache_entry_t *` — The pointer to the allocated cache entry.
+
+---
+
+{#lv_cache_entry_init}
+### lv_cache_entry_init
+
+```c
+void lv_cache_entry_init(lv_cache_entry_t *entry, const lv_cache_t *cache, const uint32_t node_size)
+```
+
+Initialize a cache entry.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `entry` | `lv_cache_entry_t *` | The cache entry to initialize. |
+| `cache` | `const lv_cache_t *` | The cache instance to allocate the cache entry from. |
+| `node_size` | `const uint32_t` | The size of the node in the cache. |
+
+---
+
+{#lv_cache_entry_delete}
+### lv_cache_entry_delete
+
+```c
+void lv_cache_entry_delete(lv_cache_entry_t *entry)
+```
+
+Deallocate a cache entry. And the data of the cache entry will be freed.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `entry` | `lv_cache_entry_t *` | The cache entry to deallocate. |
+
+---

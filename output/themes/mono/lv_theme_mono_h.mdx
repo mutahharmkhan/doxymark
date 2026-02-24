@@ -1,0 +1,64 @@
+---
+title: lv_theme_mono.h
+description: API reference for lv_theme_mono.h
+---
+
+## Functions
+
+{#lv_theme_mono_init}
+### lv_theme_mono_init
+
+```c
+lv_theme_t * lv_theme_mono_init(lv_display_t *disp, bool dark_bg, const lv_font_t *font)
+```
+
+Initialize the theme
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disp` | `lv_display_t *` | pointer to display |
+| `dark_bg` | `bool` |  |
+| `font` | `const lv_font_t *` | pointer to a font to use. |
+
+**Returns:** `lv_theme_t *` — a pointer to reference this theme later
+
+---
+
+{#lv_theme_mono_is_inited}
+### lv_theme_mono_is_inited
+
+```c
+bool lv_theme_mono_is_inited(void)
+```
+
+Check if the theme is initialized
+
+**Returns:** `bool` — true if default theme is initialized, false otherwise
+
+---
+
+{#lv_theme_mono_get}
+### lv_theme_mono_get
+
+```c
+lv_theme_t * lv_theme_mono_get(void)
+```
+
+Get mono theme
+
+**Returns:** `lv_theme_t *` — a pointer to mono theme, or NULL if this is not initialized
+
+---
+
+{#lv_theme_mono_deinit}
+### lv_theme_mono_deinit
+
+```c
+void lv_theme_mono_deinit(void)
+```
+
+Deinitialize the mono theme
+
+---

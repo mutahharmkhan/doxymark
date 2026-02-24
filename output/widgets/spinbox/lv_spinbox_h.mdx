@@ -1,0 +1,485 @@
+---
+title: lv_spinbox.h
+description: API reference for lv_spinbox.h
+---
+
+## Functions
+
+{#lv_spinbox_create}
+### lv_spinbox_create
+
+```c
+lv_obj_t * lv_spinbox_create(lv_obj_t *parent)
+```
+
+Create a spinbox object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new spinbox |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created spinbox
+
+---
+
+{#lv_spinbox_set_value}
+### lv_spinbox_set_value
+
+```c
+void lv_spinbox_set_value(lv_obj_t *obj, int32_t v)
+```
+
+Set spinbox value
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `v` | `int32_t` | value to be set |
+
+---
+
+{#lv_spinbox_set_rollover}
+### lv_spinbox_set_rollover
+
+```c
+void lv_spinbox_set_rollover(lv_obj_t *obj, bool rollover)
+```
+
+Set spinbox rollover function
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `rollover` | `bool` | true or false to enable or disable (default) |
+
+---
+
+{#lv_spinbox_set_digit_format}
+### lv_spinbox_set_digit_format
+
+```c
+void lv_spinbox_set_digit_format(lv_obj_t *obj, uint32_t digit_count, uint32_t sep_pos)
+```
+
+Set spinbox digit format (digit count and decimal format)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `digit_count` | `uint32_t` | number of digit excluding the decimal separator and the sign |
+| `sep_pos` | `uint32_t` | number of digit before the decimal point. If 0, decimal point is not shown |
+
+---
+
+{#lv_spinbox_set_digit_count}
+### lv_spinbox_set_digit_count
+
+```c
+void lv_spinbox_set_digit_count(lv_obj_t *obj, uint32_t digit_count)
+```
+
+Set the number of digits
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `digit_count` | `uint32_t` | number of digits |
+
+---
+
+{#lv_spinbox_set_dec_point_pos}
+### lv_spinbox_set_dec_point_pos
+
+```c
+void lv_spinbox_set_dec_point_pos(lv_obj_t *obj, uint32_t dec_point_pos)
+```
+
+Set the position of the decimal point
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `dec_point_pos` | `uint32_t` | 0: there is no separator, 2: two integer digits |
+
+---
+
+{#lv_spinbox_set_step}
+### lv_spinbox_set_step
+
+```c
+void lv_spinbox_set_step(lv_obj_t *obj, uint32_t step)
+```
+
+Set spinbox step
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `step` | `uint32_t` | steps on increment/decrement. Can be 1, 10, 100, 1000, etc the digit that will change. |
+
+---
+
+{#lv_spinbox_set_range}
+### lv_spinbox_set_range
+
+```c
+void lv_spinbox_set_range(lv_obj_t *obj, int32_t min_value, int32_t max_value)
+```
+
+Set spinbox value range
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `min_value` | `int32_t` | minimum value, inclusive |
+| `max_value` | `int32_t` | maximum value, inclusive |
+
+---
+
+{#lv_spinbox_set_min_value}
+### lv_spinbox_set_min_value
+
+```c
+void lv_spinbox_set_min_value(lv_obj_t *obj, int32_t min_value)
+```
+
+Set the minimum value
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `min_value` | `int32_t` | the minimum value |
+
+---
+
+{#lv_spinbox_set_max_value}
+### lv_spinbox_set_max_value
+
+```c
+void lv_spinbox_set_max_value(lv_obj_t *obj, int32_t max_value)
+```
+
+Set the maximum value
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `max_value` | `int32_t` | the maximum value |
+
+---
+
+{#lv_spinbox_set_cursor_pos}
+### lv_spinbox_set_cursor_pos
+
+```c
+void lv_spinbox_set_cursor_pos(lv_obj_t *obj, uint32_t pos)
+```
+
+Set cursor position to a specific digit for edition
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `pos` | `uint32_t` | selected position in spinbox |
+
+---
+
+{#lv_spinbox_set_digit_step_direction}
+### lv_spinbox_set_digit_step_direction
+
+```c
+void lv_spinbox_set_digit_step_direction(lv_obj_t *obj, lv_dir_t direction)
+```
+
+Set direction of digit step when clicking an encoder button while in editing mode
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+| `direction` | `lv_dir_t` | the direction (LV_DIR_RIGHT or LV_DIR_LEFT) |
+
+---
+
+{#lv_spinbox_get_rollover}
+### lv_spinbox_get_rollover
+
+```c
+bool lv_spinbox_get_rollover(lv_obj_t *obj)
+```
+
+Get spinbox rollover function status
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+---
+
+{#lv_spinbox_get_value}
+### lv_spinbox_get_value
+
+```c
+int32_t lv_spinbox_get_value(lv_obj_t *obj)
+```
+
+Get the spinbox numeral value (user has to convert to float according to its digit format)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+**Returns:** `int32_t` — value integer value of the spinbox
+
+---
+
+{#lv_spinbox_get_step}
+### lv_spinbox_get_step
+
+```c
+int32_t lv_spinbox_get_step(lv_obj_t *obj)
+```
+
+Get the spinbox step value (user has to convert to float according to its digit format)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+**Returns:** `int32_t` — value integer step value of the spinbox
+
+---
+
+{#lv_spinbox_get_digit_count}
+### lv_spinbox_get_digit_count
+
+```c
+uint32_t lv_spinbox_get_digit_count(lv_obj_t *obj)
+```
+
+Get the spinbox digit count
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+**Returns:** `uint32_t` — number of digits
+
+---
+
+{#lv_spinbox_get_dec_point_pos}
+### lv_spinbox_get_dec_point_pos
+
+```c
+uint32_t lv_spinbox_get_dec_point_pos(lv_obj_t *obj)
+```
+
+Get the decimal point position
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+**Returns:** `uint32_t` — decimal point position
+
+---
+
+{#lv_spinbox_get_min_value}
+### lv_spinbox_get_min_value
+
+```c
+int32_t lv_spinbox_get_min_value(lv_obj_t *obj)
+```
+
+Get the spinbox minimum value
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+**Returns:** `int32_t` — minimum value
+
+---
+
+{#lv_spinbox_get_max_value}
+### lv_spinbox_get_max_value
+
+```c
+int32_t lv_spinbox_get_max_value(lv_obj_t *obj)
+```
+
+Get the spinbox maximum value
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+**Returns:** `int32_t` — maximum value
+
+---
+
+{#lv_spinbox_get_digit_step_direction}
+### lv_spinbox_get_digit_step_direction
+
+```c
+lv_dir_t lv_spinbox_get_digit_step_direction(lv_obj_t *obj)
+```
+
+Get the digit step direction
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+**Returns:** `lv_dir_t` — direction (LV_DIR_RIGHT or LV_DIR_LEFT)
+
+---
+
+{#lv_spinbox_step_next}
+### lv_spinbox_step_next
+
+```c
+void lv_spinbox_step_next(lv_obj_t *obj)
+```
+
+Select next lower digit for edition by dividing the step by 10
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+---
+
+{#lv_spinbox_step_prev}
+### lv_spinbox_step_prev
+
+```c
+void lv_spinbox_step_prev(lv_obj_t *obj)
+```
+
+Select next higher digit for edition by multiplying the step by 10
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+---
+
+{#lv_spinbox_increment}
+### lv_spinbox_increment
+
+```c
+void lv_spinbox_increment(lv_obj_t *obj)
+```
+
+Increment spinbox value by one step
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+---
+
+{#lv_spinbox_decrement}
+### lv_spinbox_decrement
+
+```c
+void lv_spinbox_decrement(lv_obj_t *obj)
+```
+
+Decrement spinbox value by one step
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to spinbox |
+
+---
+
+{#lv_spinbox_bind_value}
+### lv_spinbox_bind_value
+
+```c
+lv_observer_t * lv_spinbox_bind_value(lv_obj_t *obj, lv_subject_t *subject)
+```
+
+Bind an integer subject to a Spinbox's value.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to Spinbox |
+| `subject` | `lv_subject_t *` | pointer to Subject |
+
+**Returns:** `lv_observer_t *` — pointer to newly-created Observer
+
+---
+
+## Macros
+
+{#LV_SPINBOX_MAX_DIGIT_COUNT}
+### LV_SPINBOX_MAX_DIGIT_COUNT
+
+```c
+#define LV_SPINBOX_MAX_DIGIT_COUNT 10
+```
+
+---
+
+## Variables
+
+{#lv_spinbox_class}
+### lv_spinbox_class
+
+```c
+const lv_obj_class_t lv_spinbox_class
+```
+
+---

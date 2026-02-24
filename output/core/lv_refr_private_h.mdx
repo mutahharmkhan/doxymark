@@ -1,0 +1,114 @@
+---
+title: lv_refr_private.h
+description: API reference for lv_refr_private.h
+---
+
+## Functions
+
+{#lv_refr_init}
+### lv_refr_init
+
+```c
+void lv_refr_init(void)
+```
+
+Initialize the screen refresh subsystem
+
+---
+
+{#lv_refr_deinit}
+### lv_refr_deinit
+
+```c
+void lv_refr_deinit(void)
+```
+
+Deinitialize the screen refresh subsystem
+
+---
+
+{#lv_inv_area}
+### lv_inv_area
+
+```c
+lv_result_t lv_inv_area(lv_display_t *disp, const lv_area_t *area_p)
+```
+
+Invalidate an area on display to redraw it
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disp` | `lv_display_t *` | pointer to display where the area should be invalidated (NULL can be used if there is only one display) |
+| `area_p` | `const `<ApiLink name="lv_area_t" />` *` | pointer to area which should be invalidated (NULL: delete the invalidated areas) |
+
+**Returns:** <ApiLink name="lv_result_t" /> — LV_RESULT_OK: the area is invalidated; LV_RESULT_INVALID: the area wasn't invalidated.
+
+---
+
+{#lv_refr_get_disp_refreshing}
+### lv_refr_get_disp_refreshing
+
+```c
+lv_display_t * lv_refr_get_disp_refreshing(void)
+```
+
+Get the display which is being refreshed
+
+**Returns:** `lv_display_t *` — the display being refreshed
+
+---
+
+{#lv_refr_set_disp_refreshing}
+### lv_refr_set_disp_refreshing
+
+```c
+void lv_refr_set_disp_refreshing(lv_display_t *disp)
+```
+
+Set the display which is being refreshed
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disp` | `lv_display_t *` | the display being refreshed |
+
+---
+
+{#lv_refr_get_top_obj}
+### lv_refr_get_top_obj
+
+```c
+lv_obj_t * lv_refr_get_top_obj(const lv_area_t *area_p, lv_obj_t *obj)
+```
+
+Search the most top object which fully covers an area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `area_p` | `const `<ApiLink name="lv_area_t" />` *` | pointer to an area |
+| `obj` | <ApiLink name="lv_obj_t" />` *` | the first object to start the searching (typically a screen) |
+
+---
+
+{#lv_obj_refr}
+### lv_obj_refr
+
+```c
+void lv_obj_refr(lv_layer_t *layer, lv_obj_t *obj)
+```
+
+Render an object to a layer
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `layer` | `lv_layer_t *` | target drawing layer |
+| `obj` | <ApiLink name="lv_obj_t" />` *` | object to render |
+
+---

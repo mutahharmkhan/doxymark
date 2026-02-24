@@ -1,0 +1,245 @@
+---
+title: lv_tabview.h
+description: API reference for lv_tabview.h
+---
+
+## Functions
+
+{#lv_tabview_create}
+### lv_tabview_create
+
+```c
+lv_obj_t * lv_tabview_create(lv_obj_t *parent)
+```
+
+Create a tabview widget
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to a parent widget |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the created tabview
+
+---
+
+{#lv_tabview_add_tab}
+### lv_tabview_add_tab
+
+```c
+lv_obj_t * lv_tabview_add_tab(lv_obj_t *obj, const char *name)
+```
+
+Add a tab to the tabview
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+| `name` | `const char *` | the name of the tab, it will be displayed on the tab bar |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the widget where the content of the tab can be created
+
+---
+
+{#lv_tabview_set_tab_text}
+### lv_tabview_set_tab_text
+
+```c
+void lv_tabview_set_tab_text(lv_obj_t *obj, uint32_t idx, const char *new_name)
+```
+
+Change the name of the tab
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+| `idx` | `uint32_t` | the index of the tab to rename |
+| `new_name` | `const char *` | the new name as a string |
+
+---
+
+{#lv_tabview_set_active}
+### lv_tabview_set_active
+
+```c
+void lv_tabview_set_active(lv_obj_t *obj, uint32_t idx, lv_anim_enable_t anim_en)
+```
+
+Show a tab
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+| `idx` | `uint32_t` | the index of the tab to show |
+| `anim_en` | `lv_anim_enable_t` | LV_ANIM_ON/OFF |
+
+---
+
+{#lv_tabview_set_tab_bar_position}
+### lv_tabview_set_tab_bar_position
+
+```c
+void lv_tabview_set_tab_bar_position(lv_obj_t *obj, lv_dir_t dir)
+```
+
+Set the position of the tab bar
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+| `dir` | `lv_dir_t` | LV_DIR_TOP/BOTTOM/LEFT/RIGHT |
+
+---
+
+{#lv_tabview_set_tab_bar_size}
+### lv_tabview_set_tab_bar_size
+
+```c
+void lv_tabview_set_tab_bar_size(lv_obj_t *obj, int32_t size)
+```
+
+Set the width or height of the tab bar
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to tabview widget |
+| `size` | `int32_t` | size of the tab bar in pixels or percentage. will be used as width or height based on the position of the tab bar) |
+
+---
+
+{#lv_tabview_get_tab_count}
+### lv_tabview_get_tab_count
+
+```c
+uint32_t lv_tabview_get_tab_count(lv_obj_t *obj)
+```
+
+Get the number of tabs
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+
+**Returns:** `uint32_t` — the number of tabs
+
+---
+
+{#lv_tabview_get_tab_active}
+### lv_tabview_get_tab_active
+
+```c
+uint32_t lv_tabview_get_tab_active(lv_obj_t *obj)
+```
+
+Get the current tab's index
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+
+**Returns:** `uint32_t` — the zero based index of the current tab
+
+---
+
+{#lv_tabview_get_tab_button}
+### lv_tabview_get_tab_button
+
+```c
+lv_obj_t * lv_tabview_get_tab_button(lv_obj_t *obj, int32_t idx)
+```
+
+Get a given tab button by index
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+| `idx` | `int32_t` | zero based index of the tab button to get. < 0 means start counting tab button from the back (-1 is the last tab button) |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the tab button, or NULL if the index was out of range
+
+---
+
+{#lv_tabview_get_content}
+### lv_tabview_get_content
+
+```c
+lv_obj_t * lv_tabview_get_content(lv_obj_t *obj)
+```
+
+Get the widget where the container of each tab is created
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the main container widget
+
+---
+
+{#lv_tabview_get_tab_bar}
+### lv_tabview_get_tab_bar
+
+```c
+lv_obj_t * lv_tabview_get_tab_bar(lv_obj_t *obj)
+```
+
+Get the tab bar where the buttons are created
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the tab bar
+
+---
+
+{#lv_tabview_get_tab_bar_position}
+### lv_tabview_get_tab_bar_position
+
+```c
+lv_dir_t lv_tabview_get_tab_bar_position(lv_obj_t *obj)
+```
+
+Get the position of the tab bar
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a tabview widget |
+
+**Returns:** `lv_dir_t` — LV_DIR_TOP/BOTTOM/LEFT/RIGHT
+
+---
+
+## Variables
+
+{#lv_tabview_class}
+### lv_tabview_class
+
+```c
+const lv_obj_class_t lv_tabview_class
+```
+
+---

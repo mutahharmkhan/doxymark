@@ -1,0 +1,159 @@
+---
+title: lv_color_op.h
+description: API reference for lv_color_op.h
+---
+
+## Functions
+
+{#lv_color_mix}
+### lv_color_mix
+
+```c
+lv_color_t lv_color_mix(lv_color_t c1, lv_color_t c2, uint8_t mix)
+```
+
+Mix two colors with a given ratio.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c1` | <ApiLink name="lv_color_t" /> | the first color to mix (usually the foreground) |
+| `c2` | <ApiLink name="lv_color_t" /> | the second color to mix (usually the background) |
+| `mix` | `uint8_t` | The ratio of the colors. 0: full `c2`, 255: full `c1`, 127: half `c1` and half`c2` |
+
+**Returns:** <ApiLink name="lv_color_t" /> — the mixed color
+
+---
+
+{#lv_color_mix32}
+### lv_color_mix32
+
+```c
+lv_color32_t lv_color_mix32(lv_color32_t fg, lv_color32_t bg)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `fg` | <ApiLink name="lv_color32_t" /> |  |
+| `bg` | <ApiLink name="lv_color32_t" /> |  |
+
+<Callout type="info">
+Use bg.alpha in the return value
+</Callout>
+
+<Callout type="info">
+Use fg.alpha as mix ratio
+</Callout>
+
+---
+
+{#lv_color_mix32_premultiplied}
+### lv_color_mix32_premultiplied
+
+```c
+lv_color32_t lv_color_mix32_premultiplied(lv_color32_t fg, lv_color32_t bg)
+```
+
+Blends two premultiplied ARGB8888 colors while maintaining correct alpha compositing.
+
+This function correctly blends the foreground (fg) and background (bg) colors, ensuring that the output remains in a premultiplied alpha format.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `fg` | <ApiLink name="lv_color32_t" /> | The foreground color in premultiplied ARGB8888 format. |
+| `bg` | <ApiLink name="lv_color32_t" /> | The background color in premultiplied ARGB8888 format. |
+
+**Returns:** <ApiLink name="lv_color32_t" /> — The resulting blended color in premultiplied ARGB8888 format.
+
+<Callout type="info">
+If the foreground is fully opaque, it is returned as is.
+</Callout>
+
+<Callout type="info">
+If the foreground is fully transparent, the background is returned.
+</Callout>
+
+---
+
+{#lv_color_brightness}
+### lv_color_brightness
+
+```c
+uint8_t lv_color_brightness(lv_color_t c)
+```
+
+Get the brightness of a color
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `c` | <ApiLink name="lv_color_t" /> | a color |
+
+**Returns:** `uint8_t` — brightness in range [0..255]
+
+---
+
+{#lv_color_filter_dsc_init}
+### lv_color_filter_dsc_init
+
+```c
+void lv_color_filter_dsc_init(lv_color_filter_dsc_t *dsc, lv_color_filter_cb_t cb)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dsc` | `lv_color_filter_dsc_t *` |  |
+| `cb` | `lv_color_filter_cb_t` |  |
+
+---
+
+{#lv_color_over32}
+### lv_color_over32
+
+```c
+lv_color32_t lv_color_over32(lv_color32_t fg, lv_color32_t bg)
+```
+
+Blend two colors that have not been pre-multiplied using their alpha values
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `fg` | <ApiLink name="lv_color32_t" /> | the foreground color |
+| `bg` | <ApiLink name="lv_color32_t" /> | the background color |
+
+**Returns:** <ApiLink name="lv_color32_t" /> — result color
+
+---
+
+## Structs
+
+{#_lv_color_filter_dsc_t}
+### _lv_color_filter_dsc_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `filter_cb` | `lv_color_filter_cb_t` |  |
+| `user_data` | `void *` |  |
+
+---
+
+## Typedefs
+
+{#lv_color_filter_cb_t}
+### lv_color_filter_cb_t
+
+```c
+typedef lv_color_t(* lv_color_filter_cb_t) (const struct _lv_color_filter_dsc_t *, lv_color_t, lv_opa_t)
+```
+
+---

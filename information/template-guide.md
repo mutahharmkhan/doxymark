@@ -19,6 +19,7 @@ A template author does not control file output paths, section ordering, or which
 ```
 ParseResult (from parser)
   ├── compounds: DoxygenCompound[]   (the IR objects)
+  ├── files: DoxygenFile[]           (file compounds only, subset of compounds)
   ├── index: SymbolIndex             (symbol name → path + anchor + kind)
   └── warnings: string[]
 
@@ -300,9 +301,13 @@ Represents a Doxygen `@page` or `@example`.
 | `name` | `string` | Typedef name |
 | `id` | `string` | Unique ID for anchoring |
 | `type` | `TypeRef` | The aliased type |
+| `definition` | `string?` | Full definition string from Doxygen (e.g., `"typedef void(* lv_cb_t) (lv_obj_t *)"`) |
+| `argsstring` | `string?` | Raw argument string for function pointer typedefs |
 | `brief` | `string` | Brief description (markdown) |
 | `description` | `string` | Detailed description (markdown) |
 | `additionalSections` | `Record<string, string[]>` | Custom doc sections |
+
+For function pointer typedefs, `type.text` only has the partial type (e.g., `"void(*"`), so templates should prefer `definition` when available for the full signature.
 
 #### DoxygenMacro
 
@@ -366,6 +371,59 @@ The default markdown template renders these as blockquotes:
 ```
 > **Attention:** The object must be initialized first.
 ```
+
+### Description Content Reference
+
+All `brief` and `description` fields are pre-rendered to markdown by the parser. Templates receive them as ready-to-use markdown strings. Here is what the parser produces from Doxygen XML elements:
+
+**Inline markup:**
+- `<emphasis>` → `*italic*`
+- `<bold>` → `**bold**`
+- `<computeroutput>` → `` `code` ``
+- `<ref>` → `[name](path)` (cross-reference link, resolved via symbol index)
+- `<ulink>` → `[text](url)` (external link)
+- `<formula>` → `$...$` (inline LaTeX) or `$$...$$` (block LaTeX)
+- `<s>`, `<strike>`, `<del>` → `~~strikethrough~~`
+- `<underline>` → `<u>text</u>`
+- `<subscript>` → `<sub>text</sub>`
+- `<superscript>` → `<sup>text</sup>`
+- `<linebreak>` → `<br/>`
+- `<nonbreakablespace>` → `\u00A0`
+- `<emoji>` → Unicode emoji or `:name:` format
+- `<anchor>` → `<a id="..."></a>`
+- HTML/XML entities (`<copy>`, `<ndash>`, `<Alpha>`, `<le>`, etc.) → Unicode characters
+
+**Block elements:**
+- `<para>` → paragraph (double newline separation)
+- `<programlisting>` → fenced code block with language detection
+- `<verbatim>`, `<preformatted>` → fenced code block
+- `<orderedlist>` → numbered list (`1. item`)
+- `<itemizedlist>` → bullet list (`- item`)
+- `<table>` → markdown table with header row
+- `<blockquote>` → blockquote (`> text`)
+- `<heading>` → markdown heading (`## text`)
+- `<sect1>` through `<sect6>` → nested headings (`##` through `#######`)
+- `<variablelist>` → definition list (bold term + indented description)
+- `<image>` → `![alt](filename)`
+- `<hruler>` → `---`
+- `<details>` / `<summary>` → `<details><summary>...</summary>...</details>`
+- `<dot>`, `<msc>`, `<plantuml>` → fenced code blocks with diagram language tag
+- `<xrefsect>` → blockquote (`> **Title:** text`)
+
+**Structured sections extracted into IR fields (not in description text):**
+- `<simplesect kind="return">` → `returnDescription`
+- `<simplesect kind="note">` → `notes[]`
+- `<simplesect kind="warning">` → `warnings[]`
+- `<simplesect kind="since">` → `since`
+- `<simplesect kind="deprecated">` → `deprecated`
+- `<simplesect kind="see">` → `seeAlso[]`
+- `<simplesect kind="author|version|date|copyright|pre|post|invariant|remark|attention|important|par|rcs|todo">` → `additionalSections`
+- `<parameterlist kind="param">` → `Param.description` + `Param.direction`
+- `<parameterlist kind="retval">` → `retvalDescriptions`
+- `<parameterlist kind="exception">` → `exceptions`
+- `<parameterlist kind="templateparam">` → `TemplateParam.description`
+
+**Important for MDX templates:** Descriptions may contain bullet lists, code blocks, and tables inside parameter or enum value descriptions. Plain markdown table cells cannot contain these block elements. See `information/table-content-limitations.md` for details. The markdown template uses `sanitizeForTableCell()` to handle this; MDX templates can use JSX table components that support block content in cells.
 
 ## What the Current Fumadocs Template Does
 
@@ -530,14 +588,15 @@ This means if you only override `anchor()`, every member template that calls `th
 
 ### Shared Helpers
 
-The markdown template file exports two helpers you can reuse:
+The markdown template file exports three helpers you can reuse:
 
 ```ts
-import { renderDescription, renderAdditionalSections } from "../templates/markdown.js";
+import { renderDescription, renderAdditionalSections, sanitizeForTableCell } from "../templates/markdown.js";
 ```
 
 - `renderDescription(brief, description)` — joins brief + description, deduplicating if identical. Returns a string.
 - `renderAdditionalSections(sections, parts)` — appends blockquote lines for each additional section to the `parts` array.
+- `sanitizeForTableCell(text)` — converts fenced code blocks to inline code and replaces newlines with `<br/>`, making text safe for plain markdown table cells. Not needed for MDX templates that use JSX table components.
 
 The file also has internal helpers (`formatTypeRef`, `formatSignature`, `hasCppAttributes`) that are not exported. If you need type formatting with cross-reference resolution, you'll need to implement your own or modify the exports.
 
@@ -624,6 +683,9 @@ export type { ParseResult, SymbolIndex, SymbolIndexEntry, DoxygenCompound, Doxyg
   DoxygenFunction, DoxygenEnum, DoxygenStruct, DoxygenTypedef, DoxygenMacro, DoxygenVariable,
   DoxygenFriend, TemplateParam, BaseClassRef, DerivedClassRef, AccessSection, Param, TypeRef,
   SymbolRef, EnumValue, StructMember } from "./parser/types.js";
+
+// Warning collector (for custom parse pipelines)
+export type { WarningCollector } from "./parser/warnings.js";
 
 // Renderer types
 export type { TemplateSet, RenderContext, RenderedOutput, RenderedFile } from "./renderer/types.js";

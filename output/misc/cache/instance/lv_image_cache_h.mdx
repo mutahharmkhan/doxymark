@@ -1,0 +1,97 @@
+---
+title: lv_image_cache.h
+description: API reference for lv_image_cache.h
+---
+
+## Functions
+
+{#lv_image_cache_init}
+### lv_image_cache_init
+
+```c
+lv_result_t lv_image_cache_init(uint32_t size)
+```
+
+Initialize image cache.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `size` | `uint32_t` | size of the cache in bytes. |
+
+**Returns:** <ApiLink name="lv_result_t" /> — LV_RESULT_OK: initialization succeeded, LV_RESULT_INVALID: failed.
+
+---
+
+{#lv_image_cache_resize}
+### lv_image_cache_resize
+
+```c
+void lv_image_cache_resize(uint32_t new_size, bool evict_now)
+```
+
+Resize image cache. If set to 0, the cache will be disabled.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `new_size` | `uint32_t` | new size of the cache in bytes. |
+| `evict_now` | `bool` | true: evict the images should be removed by the eviction policy, false: wait for the next cache cleanup. |
+
+---
+
+{#lv_image_cache_drop}
+### lv_image_cache_drop
+
+```c
+void lv_image_cache_drop(const void *src)
+```
+
+Invalidate image cache. Use NULL to invalidate all images.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `src` | `const void *` | pointer to an image source. |
+
+---
+
+{#lv_image_cache_is_enabled}
+### lv_image_cache_is_enabled
+
+```c
+bool lv_image_cache_is_enabled(void)
+```
+
+Return true if the image cache is enabled.
+
+**Returns:** `bool` — true: enabled, false: disabled.
+
+---
+
+{#lv_image_cache_iter_create}
+### lv_image_cache_iter_create
+
+```c
+lv_iter_t * lv_image_cache_iter_create(void)
+```
+
+Create an iterator to iterate over the image cache.
+
+**Returns:** `lv_iter_t *` — an iterator to iterate over the image cache.
+
+---
+
+{#lv_image_cache_dump}
+### lv_image_cache_dump
+
+```c
+void lv_image_cache_dump(void)
+```
+
+Dump the content of the image cache in a human-readable format with cache order.
+
+---

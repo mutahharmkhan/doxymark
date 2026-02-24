@@ -1,0 +1,386 @@
+---
+title: lv_table.h
+description: API reference for lv_table.h
+---
+
+## Functions
+
+{#lv_table_create}
+### lv_table_create
+
+```c
+lv_obj_t * lv_table_create(lv_obj_t *parent)
+```
+
+Create a table object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new table |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created table
+
+---
+
+{#lv_table_set_cell_value}
+### lv_table_set_cell_value
+
+```c
+void lv_table_set_cell_value(lv_obj_t *obj, uint32_t row, uint32_t col, const char *txt)
+```
+
+Set the value of a cell.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint32_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint32_t` | id of the column [0 .. col_cnt -1] |
+| `txt` | `const char *` | text to display in the cell. It will be copied and saved so this variable is not required after this function call. |
+
+<Callout type="info">
+New roes/columns are added automatically if required
+</Callout>
+
+---
+
+{#lv_table_set_cell_value_fmt}
+### lv_table_set_cell_value_fmt
+
+```c
+void lv_table_set_cell_value_fmt(lv_obj_t *obj, uint32_t row, uint32_t col, const char *fmt,...)
+```
+
+Set the value of a cell. Memory will be allocated to store the text by the table.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint32_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint32_t` | id of the column [0 .. col_cnt -1] |
+| `fmt` | `const char *` | `printf`-like format |
+| `...` | |  |
+
+<Callout type="info">
+New roes/columns are added automatically if required
+</Callout>
+
+---
+
+{#lv_table_set_row_count}
+### lv_table_set_row_count
+
+```c
+void lv_table_set_row_count(lv_obj_t *obj, uint32_t row_cnt)
+```
+
+Set the number of rows
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | table pointer to a Table object |
+| `row_cnt` | `uint32_t` | number of rows |
+
+---
+
+{#lv_table_set_column_count}
+### lv_table_set_column_count
+
+```c
+void lv_table_set_column_count(lv_obj_t *obj, uint32_t col_cnt)
+```
+
+Set the number of columns
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | table pointer to a Table object |
+| `col_cnt` | `uint32_t` | number of columns. |
+
+---
+
+{#lv_table_set_column_width}
+### lv_table_set_column_width
+
+```c
+void lv_table_set_column_width(lv_obj_t *obj, uint32_t col_id, int32_t w)
+```
+
+Set the width of a column
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | table pointer to a Table object |
+| `col_id` | `uint32_t` | id of the column [0 .. LV_TABLE_COL_MAX -1] |
+| `w` | `int32_t` | width of the column |
+
+---
+
+{#lv_table_set_cell_ctrl}
+### lv_table_set_cell_ctrl
+
+```c
+void lv_table_set_cell_ctrl(lv_obj_t *obj, uint32_t row, uint32_t col, lv_table_cell_ctrl_t ctrl)
+```
+
+Add control bits to the cell.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint32_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint32_t` | id of the column [0 .. col_cnt -1] |
+| `ctrl` | `lv_table_cell_ctrl_t` | OR-ed values from lv_table_cell_ctrl_t |
+
+---
+
+{#lv_table_clear_cell_ctrl}
+### lv_table_clear_cell_ctrl
+
+```c
+void lv_table_clear_cell_ctrl(lv_obj_t *obj, uint32_t row, uint32_t col, lv_table_cell_ctrl_t ctrl)
+```
+
+Clear control bits of the cell.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint32_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint32_t` | id of the column [0 .. col_cnt -1] |
+| `ctrl` | `lv_table_cell_ctrl_t` | OR-ed values from lv_table_cell_ctrl_t |
+
+---
+
+{#lv_table_set_cell_user_data}
+### lv_table_set_cell_user_data
+
+```c
+void lv_table_set_cell_user_data(lv_obj_t *obj, uint16_t row, uint16_t col, void *user_data)
+```
+
+Add custom user data to the cell.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint16_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint16_t` | id of the column [0 .. col_cnt -1] |
+| `user_data` | `void *` | pointer to the new user_data. Should be allocated by [`lv_malloc`](stdlib/lv_mem_h#lv_malloc), and it will be freed automatically when the table is deleted or when the cell is dropped due to lower row or column count. |
+
+---
+
+{#lv_table_set_selected_cell}
+### lv_table_set_selected_cell
+
+```c
+void lv_table_set_selected_cell(lv_obj_t *obj, uint16_t row, uint16_t col)
+```
+
+Set the selected cell
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a table object |
+| `row` | `uint16_t` | id of the cell row to select |
+| `col` | `uint16_t` | id of the cell column to select |
+
+---
+
+{#lv_table_get_cell_value}
+### lv_table_get_cell_value
+
+```c
+const char * lv_table_get_cell_value(lv_obj_t *obj, uint32_t row, uint32_t col)
+```
+
+Get the value of a cell.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint32_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint32_t` | id of the column [0 .. col_cnt -1] |
+
+**Returns:** `const char *` — text in the cell
+
+---
+
+{#lv_table_get_row_count}
+### lv_table_get_row_count
+
+```c
+uint32_t lv_table_get_row_count(lv_obj_t *obj)
+```
+
+Get the number of rows.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | table pointer to a Table object |
+
+**Returns:** `uint32_t` — number of rows.
+
+---
+
+{#lv_table_get_column_count}
+### lv_table_get_column_count
+
+```c
+uint32_t lv_table_get_column_count(lv_obj_t *obj)
+```
+
+Get the number of columns.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | table pointer to a Table object |
+
+**Returns:** `uint32_t` — number of columns.
+
+---
+
+{#lv_table_get_column_width}
+### lv_table_get_column_width
+
+```c
+int32_t lv_table_get_column_width(lv_obj_t *obj, uint32_t col)
+```
+
+Get the width of a column
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | table pointer to a Table object |
+| `col` | `uint32_t` | id of the column [0 .. LV_TABLE_COL_MAX -1] |
+
+**Returns:** `int32_t` — width of the column
+
+---
+
+{#lv_table_has_cell_ctrl}
+### lv_table_has_cell_ctrl
+
+```c
+bool lv_table_has_cell_ctrl(lv_obj_t *obj, uint32_t row, uint32_t col, lv_table_cell_ctrl_t ctrl)
+```
+
+Get whether a cell has the control bits
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint32_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint32_t` | id of the column [0 .. col_cnt -1] |
+| `ctrl` | `lv_table_cell_ctrl_t` | OR-ed values from lv_table_cell_ctrl_t |
+
+**Returns:** `bool` — true: all control bits are set; false: not all control bits are set
+
+---
+
+{#lv_table_get_selected_cell}
+### lv_table_get_selected_cell
+
+```c
+void lv_table_get_selected_cell(lv_obj_t *obj, uint32_t *row, uint32_t *col)
+```
+
+Get the selected cell (pressed and or focused)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a table object |
+| `row` | `uint32_t *` | pointer to variable to store the selected row (LV_TABLE_CELL_NONE: if no cell selected) |
+| `col` | `uint32_t *` | pointer to variable to store the selected column (LV_TABLE_CELL_NONE: if no cell selected) |
+
+---
+
+{#lv_table_get_cell_user_data}
+### lv_table_get_cell_user_data
+
+```c
+void * lv_table_get_cell_user_data(lv_obj_t *obj, uint16_t row, uint16_t col)
+```
+
+Get custom user data to the cell.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a Table object |
+| `row` | `uint16_t` | id of the row [0 .. row_cnt -1] |
+| `col` | `uint16_t` | id of the column [0 .. col_cnt -1] |
+
+---
+
+## Enums
+
+{#lv_table_cell_ctrl_t}
+### lv_table_cell_ctrl_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_TABLE_CELL_CTRL_NONE` = 0 << 0 |  |
+| `LV_TABLE_CELL_CTRL_MERGE_RIGHT` = 1 << 0 |  |
+| `LV_TABLE_CELL_CTRL_TEXT_CROP` = 1 << 1 |  |
+| `LV_TABLE_CELL_CTRL_CUSTOM_1` = 1 << 4 |  |
+| `LV_TABLE_CELL_CTRL_CUSTOM_2` = 1 << 5 |  |
+| `LV_TABLE_CELL_CTRL_CUSTOM_3` = 1 << 6 |  |
+| `LV_TABLE_CELL_CTRL_CUSTOM_4` = 1 << 7 |  |
+
+---
+
+## Macros
+
+{#LV_TABLE_CELL_NONE}
+### LV_TABLE_CELL_NONE
+
+```c
+#define LV_TABLE_CELL_NONE 0XFFFF
+```
+
+---
+
+## Variables
+
+{#lv_table_class}
+### lv_table_class
+
+```c
+const lv_obj_class_t lv_table_class
+```
+
+---

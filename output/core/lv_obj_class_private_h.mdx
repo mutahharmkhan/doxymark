@@ -1,0 +1,45 @@
+---
+title: lv_obj_class_private.h
+description: API reference for lv_obj_class_private.h
+---
+
+## Functions
+
+{#lv_obj_destruct}
+### lv_obj_destruct
+
+```c
+void lv_obj_destruct(lv_obj_t *obj)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` |  |
+
+---
+
+## Structs
+
+{#_lv_obj_class_t}
+### _lv_obj_class_t
+
+Describe the common methods of every object. Similar to a C++ class.
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `base_class` | `const lv_obj_class_t *` |  |
+| `constructor_cb` | `void(*` | class_p is the final class while obj->class_p is the class currently being [de]constructed. |
+| `destructor_cb` | `void(*` |  |
+| `event_cb` | `void(*` | class_p is the class in which event is being processed. Widget type specific event function |
+| `user_data` | `void *` |  |
+| `name` | `const char *` |  |
+| `width_def` | `int32_t` |  |
+| `height_def` | `int32_t` |  |
+| `editable` | `uint32_t` | Value from [lv_obj_class_editable_t](core/lv_obj_class_h#lv_obj_class_editable_t) |
+| `group_def` | `uint32_t` | Value from [lv_obj_class_group_def_t](core/lv_obj_class_h#lv_obj_class_group_def_t) |
+| `instance_size` | `uint32_t` |  |
+| `theme_inheritable` | `uint32_t` | Value from [lv_obj_class_theme_inheritable_t](core/lv_obj_class_h#lv_obj_class_theme_inheritable_t) |
+
+---

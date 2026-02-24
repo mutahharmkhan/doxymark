@@ -1,0 +1,94 @@
+---
+title: lv_layout.h
+description: API reference for lv_layout.h
+---
+
+## Functions
+
+{#lv_layout_create}
+### lv_layout_create
+
+```c
+uint32_t lv_layout_create(lv_layout_callbacks_t callbacks, void *user_data)
+```
+
+Create a new layout
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `callbacks` | <ApiLink name="lv_layout_callbacks_t" /> | the layout callbacks |
+| `user_data` | `void *` | custom data that will be passed when a callback is invoked |
+
+**Returns:** `uint32_t` — the ID of the new layout
+
+---
+
+{#lv_layout_register}
+### lv_layout_register
+
+```c
+uint32_t lv_layout_register(lv_layout_update_cb_t cb, void *user_data)
+```
+
+DEPRECATED: [`lv_layout_register`](layouts/lv_layout_h#lv_layout_register) is deprecated. [`lv_layout_create`](layouts/lv_layout_h#lv_layout_create) should be used instead.
+
+Register a new layout
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `cb` | `lv_layout_update_cb_t` | the layout update callback |
+| `user_data` | `void *` | custom data that will be passed to `cb` |
+
+**Returns:** `uint32_t` — the ID of the new layout
+
+---
+
+## Enums
+
+{#lv_layout_t}
+### lv_layout_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_LAYOUT_NONE` = 0 |  |
+| `LV_LAYOUT_FLEX` |  |
+| `LV_LAYOUT_GRID` |  |
+| `LV_LAYOUT_LAST` |  |
+
+---
+
+## Structs
+
+{#lv_layout_callbacks_t}
+### lv_layout_callbacks_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `layout_update_cb` | `lv_layout_update_cb_t` |  |
+| `get_min_size_cb` | `lv_layout_get_min_size_cb_t` |  |
+
+---
+
+## Typedefs
+
+{#lv_layout_update_cb_t}
+### lv_layout_update_cb_t
+
+```c
+typedef void(* lv_layout_update_cb_t) (lv_obj_t *, void *user_data)
+```
+
+---
+
+{#lv_layout_get_min_size_cb_t}
+### lv_layout_get_min_size_cb_t
+
+```c
+typedef bool(* lv_layout_get_min_size_cb_t) (lv_obj_t *, int32_t *req_size, bool width, void *user_data)
+```
+
+---

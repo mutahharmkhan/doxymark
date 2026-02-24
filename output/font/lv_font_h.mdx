@@ -1,0 +1,349 @@
+---
+title: lv_font.h
+description: API reference for lv_font.h
+---
+
+## Functions
+
+{#lv_font_get_glyph_bitmap}
+### lv_font_get_glyph_bitmap
+
+```c
+const void * lv_font_get_glyph_bitmap(lv_font_glyph_dsc_t *g_dsc, lv_draw_buf_t *draw_buf)
+```
+
+Return with the bitmap of a font. It always converts the normal fonts to A8 format in a draw_buf with LV_DRAW_BUF_ALIGN and LV_DRAW_BUF_STRIDE_ALIGN
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `g_dsc` | <ApiLink name="lv_font_glyph_dsc_t" />` *` | the glyph descriptor including which font to use, which supply the glyph_index and the format. |
+| `draw_buf` | `lv_draw_buf_t *` | a draw buffer that can be used to store the bitmap of the glyph. |
+
+**Returns:** `const void *` — pointer to the glyph's data. It can be a draw buffer for bitmap fonts or an image source for imgfonts.
+
+<Callout type="info">
+You must call [lv_font_get_glyph_dsc()](font/lv_font_h#lv_font_get_glyph_dsc) to get `g_dsc` ([lv_font_glyph_dsc_t](font/lv_font_h#lv_font_glyph_dsc_t)) before you can call this function.
+</Callout>
+
+---
+
+{#lv_font_get_glyph_static_bitmap}
+### lv_font_get_glyph_static_bitmap
+
+```c
+const void * lv_font_get_glyph_static_bitmap(lv_font_glyph_dsc_t *g_dsc)
+```
+
+Return the bitmap as it is. It works only if the font stores the bitmap in a non-volitile memory.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `g_dsc` | <ApiLink name="lv_font_glyph_dsc_t" />` *` | the glyph descriptor including which font to use, which supply the glyph_index and the format. |
+
+**Returns:** `const void *` — the bitmap as it is
+
+---
+
+{#lv_font_get_glyph_dsc}
+### lv_font_get_glyph_dsc
+
+```c
+bool lv_font_get_glyph_dsc(const lv_font_t *font, lv_font_glyph_dsc_t *dsc_out, uint32_t letter, uint32_t letter_next)
+```
+
+Get the descriptor of a glyph
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `font` | `const lv_font_t *` | pointer to font |
+| `dsc_out` | <ApiLink name="lv_font_glyph_dsc_t" />` *` | store the result descriptor here |
+| `letter` | `uint32_t` | a UNICODE letter code |
+| `letter_next` | `uint32_t` | the next letter after `letter`. Used for kerning |
+
+**Returns:** `bool` — true: descriptor is successfully loaded into `dsc_out`. false: the letter was not found, no data is loaded to `dsc_out`
+
+---
+
+{#lv_font_glyph_release_draw_data}
+### lv_font_glyph_release_draw_data
+
+```c
+void lv_font_glyph_release_draw_data(lv_font_glyph_dsc_t *g_dsc)
+```
+
+Release the bitmap of a font.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `g_dsc` | <ApiLink name="lv_font_glyph_dsc_t" />` *` | the glyph descriptor including which font to use, which supply the glyph_index and the format. |
+
+<Callout type="info">
+You must call [lv_font_get_glyph_dsc()](font/lv_font_h#lv_font_get_glyph_dsc) to get `g_dsc` ([lv_font_glyph_dsc_t](font/lv_font_h#lv_font_glyph_dsc_t)) before you can call this function.
+</Callout>
+
+---
+
+{#lv_font_get_glyph_width}
+### lv_font_get_glyph_width
+
+```c
+uint16_t lv_font_get_glyph_width(const lv_font_t *font, uint32_t letter, uint32_t letter_next)
+```
+
+Get the width of a glyph with kerning
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `font` | `const lv_font_t *` | pointer to a font |
+| `letter` | `uint32_t` | a UNICODE letter |
+| `letter_next` | `uint32_t` | the next letter after `letter`. Used for kerning |
+
+**Returns:** `uint16_t` — the width of the glyph
+
+---
+
+{#lv_font_get_line_height}
+### lv_font_get_line_height
+
+```c
+int32_t lv_font_get_line_height(const lv_font_t *font)
+```
+
+Get the line height of a font. All characters fit into this height
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `font` | `const lv_font_t *` | pointer to a font |
+
+**Returns:** `int32_t` — the height of a font
+
+---
+
+{#lv_font_set_kerning}
+### lv_font_set_kerning
+
+```c
+void lv_font_set_kerning(lv_font_t *font, lv_font_kerning_t kerning)
+```
+
+Configure the use of kerning information stored in a font
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `font` | `lv_font_t *` | pointer to a font |
+| `kerning` | <ApiLink name="lv_font_kerning_t" /> | `LV_FONT_KERNING_NORMAL` (default) or `LV_FONT_KERNING_NONE` |
+
+---
+
+{#lv_font_get_default}
+### lv_font_get_default
+
+```c
+const lv_font_t * lv_font_get_default(void)
+```
+
+Get the default font, defined by LV_FONT_DEFAULT
+
+**Returns:** `const lv_font_t *` — return pointer to the default font
+
+---
+
+{#lv_font_info_is_equal}
+### lv_font_info_is_equal
+
+```c
+bool lv_font_info_is_equal(const lv_font_info_t *ft_info_1, const lv_font_info_t *ft_info_2)
+```
+
+Compare font information.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ft_info_1` | `const lv_font_info_t *` | font information 1. |
+| `ft_info_2` | `const lv_font_info_t *` | font information 2. |
+
+**Returns:** `bool` — return true if the fonts are equal.
+
+---
+
+{#lv_font_has_static_bitmap}
+### lv_font_has_static_bitmap
+
+```c
+bool lv_font_has_static_bitmap(const lv_font_t *font)
+```
+
+Checks if a font has a static rendering bitmap.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `font` | `const lv_font_t *` | pointer to a font |
+
+**Returns:** `bool` — return true if the font has a bitmap generated for static rendering.
+
+---
+
+## Enums
+
+{#lv_font_glyph_format_t}
+### lv_font_glyph_format_t
+
+The font format.
+
+| Value | Description |
+|-------|-------------|
+| `LV_FONT_GLYPH_FORMAT_NONE` = 0 | Maybe not visible Legacy simple formats |
+| `LV_FONT_GLYPH_FORMAT_A1` = 0x01 | 1 bit per pixel |
+| `LV_FONT_GLYPH_FORMAT_A2` = 0x02 | 2 bit per pixel |
+| `LV_FONT_GLYPH_FORMAT_A3` = 0x03 | 3 bit per pixel |
+| `LV_FONT_GLYPH_FORMAT_A4` = 0x04 | 4 bit per pixel |
+| `LV_FONT_GLYPH_FORMAT_A8` = 0x08 | 8 bit per pixel |
+| `LV_FONT_GLYPH_FORMAT_IMAGE` = 0x19 | Image format Advanced formats |
+| `LV_FONT_GLYPH_FORMAT_VECTOR` = 0x1A | Vectorial format |
+| `LV_FONT_GLYPH_FORMAT_SVG` = 0x1B | SVG format |
+| `LV_FONT_GLYPH_FORMAT_CUSTOM` = 0xFF | Custom format |
+
+---
+
+{#lv_font_subpx_t}
+### lv_font_subpx_t
+
+The bitmaps might be upscaled by 3 to achieve subpixel rendering.
+
+| Value | Description |
+|-------|-------------|
+| `LV_FONT_SUBPX_NONE` |  |
+| `LV_FONT_SUBPX_HOR` |  |
+| `LV_FONT_SUBPX_VER` |  |
+| `LV_FONT_SUBPX_BOTH` |  |
+
+---
+
+{#lv_font_kerning_t}
+### lv_font_kerning_t
+
+Adjust letter spacing for specific character pairs.
+
+| Value | Description |
+|-------|-------------|
+| `LV_FONT_KERNING_NORMAL` |  |
+| `LV_FONT_KERNING_NONE` |  |
+
+---
+
+## Structs
+
+{#lv_font_glyph_dsc_t}
+### lv_font_glyph_dsc_t
+
+Describes the properties of a glyph.
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `resolved_font` | `const lv_font_t *` | Pointer to a font where the glyph was actually found after handling fallbacks |
+| `adv_w` | `uint16_t` | The glyph needs this space. Draw the next glyph after this width. |
+| `box_w` | `uint16_t` | Width of the glyph's bounding box |
+| `box_h` | `uint16_t` | Height of the glyph's bounding box |
+| `ofs_x` | `int16_t` | x offset of the bounding box |
+| `ofs_y` | `int16_t` | y offset of the bounding box |
+| `stride` | `uint16_t` | Bytes in each line. If 0 than there is no padding at the end of the line. |
+| `format` | <ApiLink name="lv_font_glyph_format_t" /> | Font format of the glyph see [lv_font_glyph_format_t](font/lv_font_h#lv_font_glyph_format_t) |
+| `is_placeholder` | `uint8_t` | Glyph is missing. But placeholder will still be displayed |
+| `req_raw_bitmap` | `uint8_t` | 0: Get bitmap should return an A8 or ARGB8888 image. 1: return the bitmap as it is (Maybe A1/2/4 or any proprietary formats). |
+| `outline_stroke_width` | `int32_t` | used with freetype vector fonts - width of the letter border |
+| `index` | `uint32_t` | Glyph descriptor index |
+| `src` | `const void *` | Pointer to the source data used by image fonts |
+| `gid` | `union lv_font_glyph_dsc_t::@105265051173331017231323011164215166270127370324` | The index of the glyph in the font file. Used by the font cache |
+| `entry` | `lv_cache_entry_t *` | The cache entry of the glyph draw data. Used by the font cache |
+
+---
+
+{#_lv_font_t}
+### _lv_font_t
+
+Describe the properties of a font
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `get_glyph_dsc` | `bool(*` | Get a glyph's descriptor from a font |
+| `get_glyph_bitmap` | `const void *(*` | Get a glyph's bitmap from a font |
+| `release_glyph` | `void(*` | Release a glyph |
+| `line_height` | `int32_t` | The real line height where any text fits |
+| `base_line` | `int32_t` | Base line measured from the bottom of the line_height |
+| `subpx` | `uint8_t` | An element of [`lv_font_subpx_t`](font/lv_font_h#lv_font_subpx_t) |
+| `kerning` | `uint8_t` | An element of [`lv_font_kerning_t`](font/lv_font_h#lv_font_kerning_t) |
+| `static_bitmap` | `uint8_t` | The font will be used as static bitmap |
+| `underline_position` | `int8_t` | Distance between the top of the underline and base line (< 0 means below the base line) |
+| `underline_thickness` | `int8_t` | Thickness of the underline |
+| `dsc` | `const void *` | Store implementation specific or run_time data or caching here |
+| `fallback` | `const lv_font_t *` | Fallback font for missing glyph. Resolved recursively |
+| `user_data` | `void *` | Custom user data for font. |
+
+---
+
+{#_lv_font_class_t}
+### _lv_font_class_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `create_cb` | `lv_font_t *(*` | Font creation callback function |
+| `delete_cb` | `void(*` | Font deletion callback function |
+| `dup_src_cb` | `void *(*` | Font source duplication callback function |
+| `free_src_cb` | `void(*` | Font source free callback function |
+
+---
+
+{#_lv_font_info_t}
+### _lv_font_info_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `name` | `const char *` | Font name, used to distinguish different font resources |
+| `class_p` | `const lv_font_class_t *` | Font backend implementation |
+| `size` | `uint32_t` | Font size in pixel |
+| `render_mode` | `uint32_t` | Font rendering mode, see `lv_freetype_font_render_mode_t` |
+| `style` | `uint32_t` | Font style, see `lv_freetype_font_style_t` |
+| `kerning` | <ApiLink name="lv_font_kerning_t" /> | Font kerning, see [`lv_font_kerning_t`](font/lv_font_h#lv_font_kerning_t) |
+
+---
+
+## Macros
+
+{#LV_FONT_DECLARE}
+### LV_FONT_DECLARE
+
+```c
+#define LV_FONT_DECLARE(font_name) \
+    LV_ATTRIBUTE_EXTERN_DATA extern const lv_font_t font_name;
+```
+
+---
+
+## Variables
+
+{#lv_font_montserrat_14}
+### lv_font_montserrat_14
+
+```c
+const lv_font_t lv_font_montserrat_14
+```
+
+---

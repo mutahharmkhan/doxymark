@@ -1,0 +1,67 @@
+---
+title: lv_binfont_loader.h
+description: API reference for lv_binfont_loader.h
+---
+
+## Functions
+
+{#lv_binfont_create}
+### lv_binfont_create
+
+```c
+lv_font_t * lv_binfont_create(const char *path)
+```
+
+Loads a `lv_font_t` object from a binary font file
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `path` | `const char *` | path to font file |
+
+**Returns:** `lv_font_t *` — pointer to font where to load
+
+---
+
+{#lv_binfont_destroy}
+### lv_binfont_destroy
+
+```c
+void lv_binfont_destroy(lv_font_t *font)
+```
+
+Frees the memory allocated by the [`lv_binfont_create()`](font/binfont_loader/lv_binfont_loader_h#lv_binfont_create) function
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `font` | `lv_font_t *` | lv_font_t object created by the lv_binfont_create function |
+
+---
+
+## Structs
+
+{#lv_binfont_font_src_t}
+### lv_binfont_font_src_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `font_size` | `uint32_t` | Size of the font in pixels |
+| `path` | `const char *` | Path to font file |
+| `buffer` | `const void *` | Address of the font file in the memory |
+| `buffer_size` | `uint32_t` | Size of the font file buffer |
+
+---
+
+## Variables
+
+{#lv_binfont_font_class}
+### lv_binfont_font_class
+
+```c
+const lv_font_class_t lv_binfont_font_class
+```
+
+---

@@ -1,0 +1,1317 @@
+---
+title: lv_obj_pos.h
+description: API reference for lv_obj_pos.h
+---
+
+## Functions
+
+{#lv_obj_set_pos}
+### lv_obj_set_pos
+
+```c
+void lv_obj_set_pos(lv_obj_t *obj, int32_t x, int32_t y)
+```
+
+Set the position of an object relative to the set alignment.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `x` | `int32_t` | new x coordinate |
+| `y` | `int32_t` | new y coordinate |
+
+<Callout type="info">
+With default alignment it's the distance from the top left corner
+</Callout>
+
+<Callout type="info">
+E.g. LV_ALIGN_CENTER alignment it's the offset from the center of the parent
+</Callout>
+
+<Callout type="info">
+The position is interpreted on the content area of the parent
+</Callout>
+
+<Callout type="info">
+The values can be set in pixel or in percentage of parent size with `lv_pct(v)`
+</Callout>
+
+---
+
+{#lv_obj_set_x}
+### lv_obj_set_x
+
+```c
+void lv_obj_set_x(lv_obj_t *obj, int32_t x)
+```
+
+Set the x coordinate of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `x` | `int32_t` | new x coordinate |
+
+<Callout type="info">
+With default alignment it's the distance from the top left corner
+</Callout>
+
+<Callout type="info">
+E.g. LV_ALIGN_CENTER alignment it's the offset from the center of the parent
+</Callout>
+
+<Callout type="info">
+The position is interpreted on the content area of the parent
+</Callout>
+
+<Callout type="info">
+The values can be set in pixel or in percentage of parent size with `lv_pct(v)`
+</Callout>
+
+---
+
+{#lv_obj_set_y}
+### lv_obj_set_y
+
+```c
+void lv_obj_set_y(lv_obj_t *obj, int32_t y)
+```
+
+Set the y coordinate of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `y` | `int32_t` | new y coordinate |
+
+<Callout type="info">
+With default alignment it's the distance from the top left corner
+</Callout>
+
+<Callout type="info">
+E.g. LV_ALIGN_CENTER alignment it's the offset from the center of the parent
+</Callout>
+
+<Callout type="info">
+The position is interpreted on the content area of the parent
+</Callout>
+
+<Callout type="info">
+The values can be set in pixel or in percentage of parent size with `lv_pct(v)`
+</Callout>
+
+---
+
+{#lv_obj_set_size}
+### lv_obj_set_size
+
+```c
+void lv_obj_set_size(lv_obj_t *obj, int32_t w, int32_t h)
+```
+
+Set the size of an object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `w` | `int32_t` | the new width |
+| `h` | `int32_t` | the new height |
+
+<Callout type="info">
+possible values are: pixel simple set the size accordingly LV_SIZE_CONTENT set the size to involve all children in the given direction lv_pct(x) to set size in percentage of the parent's content area size (the size without paddings). x should be in [0..1000]% range
+</Callout>
+
+---
+
+{#lv_obj_refr_size}
+### lv_obj_refr_size
+
+```c
+bool lv_obj_refr_size(lv_obj_t *obj)
+```
+
+Recalculate the size of the object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `bool` — true: the size has been changed
+
+---
+
+{#lv_obj_set_width}
+### lv_obj_set_width
+
+```c
+void lv_obj_set_width(lv_obj_t *obj, int32_t w)
+```
+
+Set the width of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `w` | `int32_t` | the new width |
+
+<Callout type="info">
+possible values are: pixel simple set the size accordingly LV_SIZE_CONTENT set the size to involve all children in the given direction lv_pct(x) to set size in percentage of the parent's content area size (the size without paddings). x should be in [0..1000]% range
+</Callout>
+
+---
+
+{#lv_obj_set_height}
+### lv_obj_set_height
+
+```c
+void lv_obj_set_height(lv_obj_t *obj, int32_t h)
+```
+
+Set the height of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `h` | `int32_t` | the new height |
+
+<Callout type="info">
+possible values are: pixel simple set the size accordingly LV_SIZE_CONTENT set the size to involve all children in the given direction lv_pct(x) to set size in percentage of the parent's content area size (the size without paddings). x should be in [0..1000]% range
+</Callout>
+
+---
+
+{#lv_obj_set_content_width}
+### lv_obj_set_content_width
+
+```c
+void lv_obj_set_content_width(lv_obj_t *obj, int32_t w)
+```
+
+Set the width reduced by the left and right padding and the border width.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `w` | `int32_t` | the width without paddings in pixels |
+
+---
+
+{#lv_obj_set_content_height}
+### lv_obj_set_content_height
+
+```c
+void lv_obj_set_content_height(lv_obj_t *obj, int32_t h)
+```
+
+Set the height reduced by the top and bottom padding and the border width.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `h` | `int32_t` | the height without paddings in pixels |
+
+---
+
+{#lv_obj_set_layout}
+### lv_obj_set_layout
+
+```c
+void lv_obj_set_layout(lv_obj_t *obj, uint32_t layout)
+```
+
+Set a layout for an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `layout` | `uint32_t` | pointer to a layout descriptor to set |
+
+---
+
+{#lv_obj_is_layout_positioned}
+### lv_obj_is_layout_positioned
+
+```c
+bool lv_obj_is_layout_positioned(const lv_obj_t *obj)
+```
+
+Test whether the and object is positioned by a layout or not
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object to test |
+
+**Returns:** `bool` — true: positioned by a layout; false: not positioned by a layout
+
+---
+
+{#lv_obj_mark_layout_as_dirty}
+### lv_obj_mark_layout_as_dirty
+
+```c
+void lv_obj_mark_layout_as_dirty(lv_obj_t *obj)
+```
+
+Mark the object for layout update.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object whose children need to be updated |
+
+---
+
+{#lv_obj_update_layout}
+### lv_obj_update_layout
+
+```c
+void lv_obj_update_layout(const lv_obj_t *obj)
+```
+
+Update the layout of an object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object whose position and size needs to be updated |
+
+---
+
+{#lv_obj_set_align}
+### lv_obj_set_align
+
+```c
+void lv_obj_set_align(lv_obj_t *obj, lv_align_t align)
+```
+
+Change the alignment of an object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object to align |
+| `align` | <ApiLink name="lv_align_t" /> | type of alignment (see '[lv_align_t](misc/lv_area_h#lv_align_t)' enum) `LV_ALIGN_OUT_...` can't be used. |
+
+---
+
+{#lv_obj_align}
+### lv_obj_align
+
+```c
+void lv_obj_align(lv_obj_t *obj, lv_align_t align, int32_t x_ofs, int32_t y_ofs)
+```
+
+Change the alignment of an object and set new coordinates. Equivalent to: lv_obj_set_align(obj, align); lv_obj_set_pos(obj, x_ofs, y_ofs);
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object to align |
+| `align` | <ApiLink name="lv_align_t" /> | type of alignment (see '[lv_align_t](misc/lv_area_h#lv_align_t)' enum) `LV_ALIGN_OUT_...` can't be used. |
+| `x_ofs` | `int32_t` | x coordinate offset after alignment |
+| `y_ofs` | `int32_t` | y coordinate offset after alignment |
+
+---
+
+{#lv_obj_align_to}
+### lv_obj_align_to
+
+```c
+void lv_obj_align_to(lv_obj_t *obj, const lv_obj_t *base, lv_align_t align, int32_t x_ofs, int32_t y_ofs)
+```
+
+Align an object to another object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object to align |
+| `base` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to another object (if NULL `obj`s parent is used). 'obj' will be aligned to it. |
+| `align` | <ApiLink name="lv_align_t" /> | type of alignment (see '[lv_align_t](misc/lv_area_h#lv_align_t)' enum) |
+| `x_ofs` | `int32_t` | x coordinate offset after alignment |
+| `y_ofs` | `int32_t` | y coordinate offset after alignment |
+
+<Callout type="info">
+if the position or size of `base` changes `obj` needs to be aligned manually again
+</Callout>
+
+---
+
+{#lv_obj_center}
+### lv_obj_center
+
+```c
+void lv_obj_center(lv_obj_t *obj)
+```
+
+Align an object to the center on its parent.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object to align |
+
+<Callout type="info">
+if the parent size changes `obj` needs to be aligned manually again
+</Callout>
+
+---
+
+{#lv_obj_set_transform}
+### lv_obj_set_transform
+
+```c
+void lv_obj_set_transform(lv_obj_t *obj, const lv_matrix_t *matrix)
+```
+
+Set the transform matrix of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `matrix` | `const lv_matrix_t *` | pointer to a matrix to set |
+
+<Callout type="info">
+[`LV_DRAW_TRANSFORM_USE_MATRIX`](lv_conf_internal_h#LV_DRAW_TRANSFORM_USE_MATRIX) needs to be enabled.
+</Callout>
+
+---
+
+{#lv_obj_reset_transform}
+### lv_obj_reset_transform
+
+```c
+void lv_obj_reset_transform(lv_obj_t *obj)
+```
+
+Reset the transform matrix of an object to identity matrix
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+<Callout type="info">
+[`LV_DRAW_TRANSFORM_USE_MATRIX`](lv_conf_internal_h#LV_DRAW_TRANSFORM_USE_MATRIX) needs to be enabled.
+</Callout>
+
+---
+
+{#lv_obj_get_coords}
+### lv_obj_get_coords
+
+```c
+void lv_obj_get_coords(const lv_obj_t *obj, lv_area_t *coords)
+```
+
+Copy the coordinates of an object to an area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `coords` | <ApiLink name="lv_area_t" />` *` | pointer to an area to store the coordinates |
+
+---
+
+{#lv_obj_get_x}
+### lv_obj_get_x
+
+```c
+int32_t lv_obj_get_x(const lv_obj_t *obj)
+```
+
+Get the x coordinate of object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — distance of `obj` from the left side of its parent plus the parent's left padding
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+<Callout type="info">
+Zero return value means the object is on the left padding of the parent, and not on the left edge.
+</Callout>
+
+<Callout type="info">
+Scrolling of the parent doesn't change the returned value.
+</Callout>
+
+<Callout type="info">
+The returned value is always the distance from the parent even if `obj` is positioned by a layout.
+</Callout>
+
+---
+
+{#lv_obj_get_x2}
+### lv_obj_get_x2
+
+```c
+int32_t lv_obj_get_x2(const lv_obj_t *obj)
+```
+
+Get the x2 coordinate of object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — distance of `obj` from the right side of its parent plus the parent's right padding
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+<Callout type="info">
+Zero return value means the object is on the right padding of the parent, and not on the right edge.
+</Callout>
+
+<Callout type="info">
+Scrolling of the parent doesn't change the returned value.
+</Callout>
+
+<Callout type="info">
+The returned value is always the distance from the parent even if `obj` is positioned by a layout.
+</Callout>
+
+---
+
+{#lv_obj_get_y}
+### lv_obj_get_y
+
+```c
+int32_t lv_obj_get_y(const lv_obj_t *obj)
+```
+
+Get the y coordinate of object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — distance of `obj` from the top side of its parent plus the parent's top padding
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+<Callout type="info">
+Zero return value means the object is on the top padding of the parent, and not on the top edge.
+</Callout>
+
+<Callout type="info">
+Scrolling of the parent doesn't change the returned value.
+</Callout>
+
+<Callout type="info">
+The returned value is always the distance from the parent even if `obj` is positioned by a layout.
+</Callout>
+
+---
+
+{#lv_obj_get_y2}
+### lv_obj_get_y2
+
+```c
+int32_t lv_obj_get_y2(const lv_obj_t *obj)
+```
+
+Get the y2 coordinate of object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — distance of `obj` from the bottom side of its parent plus the parent's bottom padding
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+<Callout type="info">
+Zero return value means the object is on the bottom padding of the parent, and not on the bottom edge.
+</Callout>
+
+<Callout type="info">
+Scrolling of the parent doesn't change the returned value.
+</Callout>
+
+<Callout type="info">
+The returned value is always the distance from the parent even if `obj` is positioned by a layout.
+</Callout>
+
+---
+
+{#lv_obj_get_x_aligned}
+### lv_obj_get_x_aligned
+
+```c
+int32_t lv_obj_get_x_aligned(const lv_obj_t *obj)
+```
+
+Get the actually set x coordinate of object, i.e. the offset from the set alignment
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the set x coordinate
+
+---
+
+{#lv_obj_get_y_aligned}
+### lv_obj_get_y_aligned
+
+```c
+int32_t lv_obj_get_y_aligned(const lv_obj_t *obj)
+```
+
+Get the actually set y coordinate of object, i.e. the offset from the set alignment
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the set y coordinate
+
+---
+
+{#lv_obj_get_width}
+### lv_obj_get_width
+
+```c
+int32_t lv_obj_get_width(const lv_obj_t *obj)
+```
+
+Get the width of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the width in pixels
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+---
+
+{#lv_obj_get_height}
+### lv_obj_get_height
+
+```c
+int32_t lv_obj_get_height(const lv_obj_t *obj)
+```
+
+Get the height of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the height in pixels
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+---
+
+{#lv_obj_get_content_width}
+### lv_obj_get_content_width
+
+```c
+int32_t lv_obj_get_content_width(const lv_obj_t *obj)
+```
+
+Get the width reduced by the left and right padding and the border width.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the width which still fits into its parent without causing overflow (making the parent scrollable)
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+---
+
+{#lv_obj_get_content_height}
+### lv_obj_get_content_height
+
+```c
+int32_t lv_obj_get_content_height(const lv_obj_t *obj)
+```
+
+Get the height reduced by the top and bottom padding and the border width.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the height which still fits into the parent without causing overflow (making the parent scrollable)
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+---
+
+{#lv_obj_get_content_coords}
+### lv_obj_get_content_coords
+
+```c
+void lv_obj_get_content_coords(const lv_obj_t *obj, lv_area_t *area)
+```
+
+Get the area reduced by the paddings and the border width.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `area` | <ApiLink name="lv_area_t" />` *` | the area which still fits into the parent without causing overflow (making the parent scrollable) |
+
+<Callout type="info">
+The position of the object is recalculated only on the next redraw. To force coordinate recalculation call `lv_obj_update_layout(obj)`.
+</Callout>
+
+---
+
+{#lv_obj_get_self_width}
+### lv_obj_get_self_width
+
+```c
+int32_t lv_obj_get_self_width(const lv_obj_t *obj)
+```
+
+Get the width occupied by the "parts" of the widget. E.g. the width of all columns of a table.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the width of the virtually drawn content
+
+<Callout type="info">
+This size independent from the real size of the widget. It just tells how large the internal ("virtual") content is.
+</Callout>
+
+---
+
+{#lv_obj_get_self_height}
+### lv_obj_get_self_height
+
+```c
+int32_t lv_obj_get_self_height(const lv_obj_t *obj)
+```
+
+Get the height occupied by the "parts" of the widget. E.g. the height of all rows of a table.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the width of the virtually drawn content
+
+<Callout type="info">
+This size independent from the real size of the widget. It just tells how large the internal ("virtual") content is.
+</Callout>
+
+---
+
+{#lv_obj_get_style_clamped_width}
+### lv_obj_get_style_clamped_width
+
+```c
+int32_t lv_obj_get_style_clamped_width(lv_obj_t *obj)
+```
+
+Get the style width actually used by the object after clamping the width within the min max range.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the min/max/normal width set by `lv_obj_set_style_<min/max>_width()`
+
+<Callout type="info">
+This is not the calculated size, so if the size was set as `LV_SIZE_CONTENT` or `LV_PCT()` then that value will be returned.
+</Callout>
+
+---
+
+{#lv_obj_get_style_clamped_height}
+### lv_obj_get_style_clamped_height
+
+```c
+int32_t lv_obj_get_style_clamped_height(lv_obj_t *obj)
+```
+
+Get the style height actually used by the object after clamping the height within the min max range.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `int32_t` — the min/max/normal height set by `lv_obj_set_style_<min/max>_height()`
+
+<Callout type="info">
+This is not the calculated size, so if the size was set as `LV_SIZE_CONTENT` or `LV_PCT()` then that value will be returned.
+</Callout>
+
+---
+
+{#lv_obj_is_width_min}
+### lv_obj_is_width_min
+
+```c
+bool lv_obj_is_width_min(lv_obj_t *obj)
+```
+
+Determine if the object's resolved width was limited by its minimum width constraint.
+
+This function reports whether, in the most recent layout / size calculation, the object's final (used) width had to be raised to satisfy a minimum width requirement.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | Pointer to a valid object. |
+
+**Returns:** `bool` — false The width is larger than the minimum (not min‑clamped).
+
+---
+
+{#lv_obj_is_height_min}
+### lv_obj_is_height_min
+
+```c
+bool lv_obj_is_height_min(lv_obj_t *obj)
+```
+
+Determine if the object's resolved height was limited by its minimum height constraint.
+
+This function reports whether, in the most recent layout / size calculation, the object's final (used) height had to be raised to satisfy a minimum height requirement.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | Pointer to a valid object. |
+
+**Returns:** `bool` — false The height is larger than the minimum (not min‑clamped).
+
+---
+
+{#lv_obj_is_width_max}
+### lv_obj_is_width_max
+
+```c
+bool lv_obj_is_width_max(lv_obj_t *obj)
+```
+
+Determine if the object's resolved width was limited by its maximum width constraint.
+
+This function reports whether, in the most recent layout / size calculation, the object's final (used) width had to be raised to satisfy a maximum width requirement.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | Pointer to a valid object. |
+
+**Returns:** `bool` — false The width is smaller than the maximum (not min‑clamped).
+
+---
+
+{#lv_obj_is_height_max}
+### lv_obj_is_height_max
+
+```c
+bool lv_obj_is_height_max(lv_obj_t *obj)
+```
+
+Determine if the object's resolved height was limited by its maximum height constraint.
+
+This function reports whether, in the most recent layout / size calculation, the object's final (used) height had to be raised to satisfy a maximum height requirement.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | Pointer to a valid object. |
+
+**Returns:** `bool` — false The height is smaller than the maximum (not min‑clamped).
+
+---
+
+{#lv_obj_refresh_self_size}
+### lv_obj_refresh_self_size
+
+```c
+bool lv_obj_refresh_self_size(lv_obj_t *obj)
+```
+
+Handle if the size of the internal ("virtual") content of an object has changed.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `bool` — false: nothing happened; true: refresh happened
+
+---
+
+{#lv_obj_refr_pos}
+### lv_obj_refr_pos
+
+```c
+void lv_obj_refr_pos(lv_obj_t *obj)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` |  |
+
+---
+
+{#lv_obj_move_to}
+### lv_obj_move_to
+
+```c
+void lv_obj_move_to(lv_obj_t *obj, int32_t x, int32_t y)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` |  |
+| `x` | `int32_t` |  |
+| `y` | `int32_t` |  |
+
+---
+
+{#lv_obj_move_children_by}
+### lv_obj_move_children_by
+
+```c
+void lv_obj_move_children_by(lv_obj_t *obj, int32_t x_diff, int32_t y_diff, bool ignore_floating)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` |  |
+| `x_diff` | `int32_t` |  |
+| `y_diff` | `int32_t` |  |
+| `ignore_floating` | `bool` |  |
+
+---
+
+{#lv_obj_get_transform}
+### lv_obj_get_transform
+
+```c
+const lv_matrix_t * lv_obj_get_transform(const lv_obj_t *obj)
+```
+
+Get the transform matrix of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `const lv_matrix_t *` — pointer to the transform matrix or NULL if not set
+
+---
+
+{#lv_obj_transform_point}
+### lv_obj_transform_point
+
+```c
+void lv_obj_transform_point(const lv_obj_t *obj, lv_point_t *p, lv_obj_point_transform_flag_t flags)
+```
+
+Transform a point using the angle and zoom style properties of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object whose style properties should be used |
+| `p` | <ApiLink name="lv_point_t" />` *` | a point to transform, the result will be written back here too |
+| `flags` | <ApiLink name="lv_obj_point_transform_flag_t" /> | OR-ed valued of :cpp:enum:[`lv_obj_point_transform_flag_t`](core/lv_obj_pos_h#lv_obj_point_transform_flag_t) |
+
+---
+
+{#lv_obj_transform_point_array}
+### lv_obj_transform_point_array
+
+```c
+void lv_obj_transform_point_array(const lv_obj_t *obj, lv_point_t points[], size_t count, lv_obj_point_transform_flag_t flags)
+```
+
+Transform an array of points using the angle and zoom style properties of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object whose style properties should be used |
+| `points` | <ApiLink name="lv_point_t" /> | the array of points to transform, the result will be written back here too |
+| `count` | `size_t` | number of points in the array |
+| `flags` | <ApiLink name="lv_obj_point_transform_flag_t" /> | OR-ed valued of :cpp:enum:[`lv_obj_point_transform_flag_t`](core/lv_obj_pos_h#lv_obj_point_transform_flag_t) |
+
+---
+
+{#lv_obj_get_transformed_area}
+### lv_obj_get_transformed_area
+
+```c
+void lv_obj_get_transformed_area(const lv_obj_t *obj, lv_area_t *area, lv_obj_point_transform_flag_t flags)
+```
+
+Transform an area using the angle and zoom style properties of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object whose style properties should be used |
+| `area` | <ApiLink name="lv_area_t" />` *` | an area to transform, the result will be written back here too |
+| `flags` | <ApiLink name="lv_obj_point_transform_flag_t" /> | OR-ed valued of :cpp:enum:[`lv_obj_point_transform_flag_t`](core/lv_obj_pos_h#lv_obj_point_transform_flag_t) |
+
+---
+
+{#lv_obj_invalidate_area}
+### lv_obj_invalidate_area
+
+```c
+lv_result_t lv_obj_invalidate_area(const lv_obj_t *obj, const lv_area_t *area)
+```
+
+Mark an area of an object as invalid. The area will be truncated to the object's area and marked for redraw.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `area` | `const `<ApiLink name="lv_area_t" />` *` | the area to redraw |
+
+**Returns:** <ApiLink name="lv_result_t" /> — LV_RESULT_OK: the area is invalidated; LV_RESULT_INVALID: the area wasn't invalidated. (maybe it was off-screen or fully clipped)
+
+---
+
+{#lv_obj_invalidate}
+### lv_obj_invalidate
+
+```c
+lv_result_t lv_obj_invalidate(const lv_obj_t *obj)
+```
+
+Mark the object as invalid to redrawn its area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** <ApiLink name="lv_result_t" /> — LV_RESULT_OK: the area is invalidated; LV_RESULT_INVALID: the area wasn't invalidated. (maybe it was off-screen or fully clipped)
+
+---
+
+{#lv_obj_area_is_visible}
+### lv_obj_area_is_visible
+
+```c
+bool lv_obj_area_is_visible(const lv_obj_t *obj, lv_area_t *area)
+```
+
+Tell whether an area of an object is visible (even partially) now or not
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `area` | <ApiLink name="lv_area_t" />` *` | the are to check. The visible part of the area will be written back here. |
+
+**Returns:** `bool` — true visible; false not visible (hidden, out of parent, on other screen, etc)
+
+---
+
+{#lv_obj_is_visible}
+### lv_obj_is_visible
+
+```c
+bool lv_obj_is_visible(const lv_obj_t *obj)
+```
+
+Tell whether an object is visible (even partially) now or not
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `bool` — true: visible; false not visible (hidden, out of parent, on other screen, etc)
+
+---
+
+{#lv_obj_set_ext_click_area}
+### lv_obj_set_ext_click_area
+
+```c
+void lv_obj_set_ext_click_area(lv_obj_t *obj, int32_t size)
+```
+
+Set the size of an extended clickable area
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `size` | `int32_t` | extended clickable area in all 4 directions [px] |
+
+---
+
+{#lv_obj_get_click_area}
+### lv_obj_get_click_area
+
+```c
+void lv_obj_get_click_area(const lv_obj_t *obj, lv_area_t *area)
+```
+
+Get the an area where to object can be clicked. It's the object's normal area plus the extended click area.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `area` | <ApiLink name="lv_area_t" />` *` | store the result area here |
+
+---
+
+{#lv_obj_hit_test}
+### lv_obj_hit_test
+
+```c
+bool lv_obj_hit_test(lv_obj_t *obj, const lv_point_t *point)
+```
+
+Hit-test an object given a particular point in screen space.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | object to hit-test |
+| `point` | `const `<ApiLink name="lv_point_t" />` *` | screen-space point (absolute coordinate) |
+
+**Returns:** `bool` — true: if the object is considered under the point
+
+---
+
+{#lv_clamp_width}
+### lv_clamp_width
+
+```c
+int32_t lv_clamp_width(int32_t width, int32_t min_width, int32_t max_width, int32_t ref_width)
+```
+
+Clamp a width between min and max width. If the min/max width is in percentage value use the ref_width
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `width` | `int32_t` | width to clamp |
+| `min_width` | `int32_t` | the minimal width |
+| `max_width` | `int32_t` | the maximal width |
+| `ref_width` | `int32_t` | the reference width used when min/max width is in percentage |
+
+**Returns:** `int32_t` — the clamped width
+
+---
+
+{#lv_clamp_height}
+### lv_clamp_height
+
+```c
+int32_t lv_clamp_height(int32_t height, int32_t min_height, int32_t max_height, int32_t ref_height)
+```
+
+Clamp a height between min and max height. If the min/max height is in percentage value use the ref_height
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `height` | `int32_t` | height to clamp |
+| `min_height` | `int32_t` | the minimal height |
+| `max_height` | `int32_t` | the maximal height |
+| `ref_height` | `int32_t` | the reference height used when min/max height is in percentage |
+
+**Returns:** `int32_t` — the clamped height
+
+---
+
+{#lv_obj_calc_dynamic_width}
+### lv_obj_calc_dynamic_width
+
+```c
+int32_t lv_obj_calc_dynamic_width(lv_obj_t *obj, lv_style_prop_t prop)
+```
+
+Calculates the width in pixels of an LVGL object based on its style and parent for a given width `prop`.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | Pointer to the LVGL object whose width is being calculated. |
+| `prop` | `lv_style_prop_t` | Which style width to calculate for. Valid values are: LV_STYLE_WIDTH, LV_STYLE_MIN_WIDTH, or LV_STYLE_MAX_WIDTH. |
+
+**Returns:** `int32_t` — The computed width for the object:
+
+<Callout type="info">
+If the style width is a fixed value, that value is returned.
+</Callout>
+
+<Callout type="info">
+If the style width is `LV_SIZE_CONTENT`, the content width is calculated and returned.
+</Callout>
+
+<Callout type="info">
+If the style width is a `LV_PCT()`, the percentage is applied to the parent's width.
+</Callout>
+
+---
+
+{#lv_obj_calc_dynamic_height}
+### lv_obj_calc_dynamic_height
+
+```c
+int32_t lv_obj_calc_dynamic_height(lv_obj_t *obj, lv_style_prop_t prop)
+```
+
+Calculates the height in pixels of an LVGL object based on its style and parent for a given height `prop`.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | Pointer to the LVGL object whose height is being calculated. |
+| `prop` | `lv_style_prop_t` | Which style height to calculate for. Valid values are: LV_STYLE_HEIGHT, LV_STYLE_MIN_HEIGHT, or LV_STYLE_MAX_HEIGHT. |
+
+**Returns:** `int32_t` — The computed height for the object:
+
+<Callout type="info">
+If the style height is a fixed value, that value is returned.
+</Callout>
+
+<Callout type="info">
+If the style height is `LV_SIZE_CONTENT`, the content height is calculated and returned.
+</Callout>
+
+<Callout type="info">
+If the style height is a `LV_PCT()`, the percentage is applied to the parent's height.
+</Callout>
+
+---
+
+## Enums
+
+{#lv_obj_point_transform_flag_t}
+### lv_obj_point_transform_flag_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_OBJ_POINT_TRANSFORM_FLAG_NONE` = 0x00 | No flags |
+| `LV_OBJ_POINT_TRANSFORM_FLAG_RECURSIVE` = 0x01 | Consider the transformation properties of the parents too |
+| `LV_OBJ_POINT_TRANSFORM_FLAG_INVERSE` = 0x02 | Execute the inverse of the transformation (-angle and 1/zoom) |
+| `LV_OBJ_POINT_TRANSFORM_FLAG_INVERSE_RECURSIVE` = 0x03 | Both inverse and recursive |
+
+---

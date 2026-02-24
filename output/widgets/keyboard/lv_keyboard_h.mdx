@@ -1,0 +1,273 @@
+---
+title: lv_keyboard.h
+description: API reference for lv_keyboard.h
+---
+
+## Functions
+
+{#lv_keyboard_create}
+### lv_keyboard_create
+
+```c
+lv_obj_t * lv_keyboard_create(lv_obj_t *parent)
+```
+
+Create a Keyboard object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new keyboard |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created keyboard object
+
+---
+
+{#lv_keyboard_set_textarea}
+### lv_keyboard_set_textarea
+
+```c
+void lv_keyboard_set_textarea(lv_obj_t *kb, lv_obj_t *ta)
+```
+
+Assign a text area to the keyboard. Pressed characters will be inserted there.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `kb` | <ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+| `ta` | <ApiLink name="lv_obj_t" />` *` | pointer to a text area object to write into |
+
+---
+
+{#lv_keyboard_set_mode}
+### lv_keyboard_set_mode
+
+```c
+void lv_keyboard_set_mode(lv_obj_t *kb, lv_keyboard_mode_t mode)
+```
+
+Set a new mode (e.g., text, number, special characters).
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `kb` | <ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+| `mode` | <ApiLink name="lv_keyboard_mode_t" /> | the desired mode (see '[lv_keyboard_mode_t](widgets/keyboard/lv_keyboard_h#lv_keyboard_mode_t)') |
+
+---
+
+{#lv_keyboard_set_popovers}
+### lv_keyboard_set_popovers
+
+```c
+void lv_keyboard_set_popovers(lv_obj_t *kb, bool en)
+```
+
+Enable or disable popovers showing button titles on press.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `kb` | <ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+| `en` | `bool` | true to enable popovers; false to disable |
+
+---
+
+{#lv_keyboard_set_map}
+### lv_keyboard_set_map
+
+```c
+void lv_keyboard_set_map(lv_obj_t *kb, lv_keyboard_mode_t mode, const char *const map[], const lv_buttonmatrix_ctrl_t ctrl_map[])
+```
+
+Set a custom button map for the keyboard.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `kb` | <ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+| `mode` | <ApiLink name="lv_keyboard_mode_t" /> | the mode to assign the new map to (see '[lv_keyboard_mode_t](widgets/keyboard/lv_keyboard_h#lv_keyboard_mode_t)') |
+| `map` | `const char *const` | pointer to a string array describing the button map see '[lv_buttonmatrix_set_map()](widgets/buttonmatrix/lv_buttonmatrix_h#lv_buttonmatrix_set_map)' for more details |
+| `ctrl_map` | `const `<ApiLink name="lv_buttonmatrix_ctrl_t" /> | pointer to the control map. See '[lv_buttonmatrix_set_ctrl_map()](widgets/buttonmatrix/lv_buttonmatrix_h#lv_buttonmatrix_set_ctrl_map)' |
+
+---
+
+{#lv_keyboard_get_textarea}
+### lv_keyboard_get_textarea
+
+```c
+lv_obj_t * lv_keyboard_get_textarea(const lv_obj_t *kb)
+```
+
+Get the text area currently assigned to the keyboard.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `kb` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the assigned text area object
+
+---
+
+{#lv_keyboard_get_mode}
+### lv_keyboard_get_mode
+
+```c
+lv_keyboard_mode_t lv_keyboard_get_mode(const lv_obj_t *kb)
+```
+
+Get the current mode of the keyboard.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `kb` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+
+**Returns:** <ApiLink name="lv_keyboard_mode_t" /> — the current mode (see '[lv_keyboard_mode_t](widgets/keyboard/lv_keyboard_h#lv_keyboard_mode_t)')
+
+---
+
+{#lv_keyboard_get_popovers}
+### lv_keyboard_get_popovers
+
+```c
+bool lv_keyboard_get_popovers(const lv_obj_t *obj)
+```
+
+Check whether popovers are enabled on the keyboard.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+
+**Returns:** `bool` — true if popovers are enabled; false otherwise
+
+---
+
+{#lv_keyboard_get_map_array}
+### lv_keyboard_get_map_array
+
+```c
+const char *const  * lv_keyboard_get_map_array(const lv_obj_t *kb)
+```
+
+Get the current button map of the keyboard.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `kb` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+
+**Returns:** `const char *const *` — pointer to the map array
+
+---
+
+{#lv_keyboard_get_selected_button}
+### lv_keyboard_get_selected_button
+
+```c
+uint32_t lv_keyboard_get_selected_button(const lv_obj_t *obj)
+```
+
+Get the index of the last selected button (pressed, released, focused, etc.). Useful in the `event_cb` to retrieve button text or properties.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+
+**Returns:** `uint32_t` — index of the last interacted button returns LV_BUTTONMATRIX_BUTTON_NONE if not set
+
+---
+
+{#lv_keyboard_get_button_text}
+### lv_keyboard_get_button_text
+
+```c
+const char * lv_keyboard_get_button_text(const lv_obj_t *obj, uint32_t btn_id)
+```
+
+Get the text of a button by index.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a keyboard object |
+| `btn_id` | `uint32_t` | index of the button (excluding newline characters) |
+
+**Returns:** `const char *` — pointer to the text of the button
+
+---
+
+{#lv_keyboard_def_event_cb}
+### lv_keyboard_def_event_cb
+
+```c
+void lv_keyboard_def_event_cb(lv_event_t *e)
+```
+
+Default keyboard event callback to handle button presses. Adds characters to the text area and switches map if needed. If a custom `event_cb` is used, this function can be called within it.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `e` | `lv_event_t *` | the triggering event |
+
+---
+
+## Enums
+
+{#lv_keyboard_mode_t}
+### lv_keyboard_mode_t
+
+Current keyboard mode.
+
+| Value | Description |
+|-------|-------------|
+| `LV_KEYBOARD_MODE_TEXT_LOWER` |  |
+| `LV_KEYBOARD_MODE_TEXT_UPPER` |  |
+| `LV_KEYBOARD_MODE_SPECIAL` |  |
+| `LV_KEYBOARD_MODE_NUMBER` |  |
+| `LV_KEYBOARD_MODE_USER_1` |  |
+| `LV_KEYBOARD_MODE_USER_2` |  |
+| `LV_KEYBOARD_MODE_USER_3` |  |
+| `LV_KEYBOARD_MODE_USER_4` |  |
+
+---
+
+## Macros
+
+{#LV_KEYBOARD_CTRL_BUTTON_FLAGS}
+### LV_KEYBOARD_CTRL_BUTTON_FLAGS
+
+```c
+#define LV_KEYBOARD_CTRL_BUTTON_FLAGS (LV_BUTTONMATRIX_CTRL_NO_REPEAT | LV_BUTTONMATRIX_CTRL_CLICK_TRIG | LV_BUTTONMATRIX_CTRL_CHECKED)
+```
+
+---
+
+## Variables
+
+{#lv_keyboard_class}
+### lv_keyboard_class
+
+```c
+const lv_obj_class_t lv_keyboard_class
+```
+
+---

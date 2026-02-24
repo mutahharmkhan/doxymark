@@ -1,0 +1,115 @@
+---
+title: lv_win.h
+description: API reference for lv_win.h
+---
+
+## Functions
+
+{#lv_win_create}
+### lv_win_create
+
+```c
+lv_obj_t * lv_win_create(lv_obj_t *parent)
+```
+
+Create a window widget
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to a parent widget |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the created window
+
+---
+
+{#lv_win_add_title}
+### lv_win_add_title
+
+```c
+lv_obj_t * lv_win_add_title(lv_obj_t *win, const char *txt)
+```
+
+Add a title to the window
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `win` | <ApiLink name="lv_obj_t" />` *` |  |
+| `txt` | `const char *` | the text of the title |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the widget where the content of the title can be created
+
+---
+
+{#lv_win_add_button}
+### lv_win_add_button
+
+```c
+lv_obj_t * lv_win_add_button(lv_obj_t *win, const void *icon, int32_t btn_w)
+```
+
+Add a button to the window
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `win` | <ApiLink name="lv_obj_t" />` *` |  |
+| `icon` | `const void *` | an icon to be displayed on the button |
+| `btn_w` | `int32_t` | width of the button |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the widget where the content of the button can be created
+
+---
+
+{#lv_win_get_header}
+### lv_win_get_header
+
+```c
+lv_obj_t * lv_win_get_header(lv_obj_t *win)
+```
+
+Get the header of the window
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `win` | <ApiLink name="lv_obj_t" />` *` | pointer to a window widget |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the header of the window
+
+---
+
+{#lv_win_get_content}
+### lv_win_get_content
+
+```c
+lv_obj_t * lv_win_get_content(lv_obj_t *win)
+```
+
+Get the content of the window
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `win` | <ApiLink name="lv_obj_t" />` *` | pointer to a window widget |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — the content of the window
+
+---
+
+## Variables
+
+{#lv_win_class}
+### lv_win_class
+
+```c
+const lv_obj_class_t lv_win_class
+```
+
+---

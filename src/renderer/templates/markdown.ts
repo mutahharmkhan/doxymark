@@ -27,7 +27,7 @@ export function sanitizeForTableCell(text: string): string {
   return result.trim();
 }
 
-function formatTypeRef(
+export function formatTypeRef(
   typeRef: TypeRef,
   symbolRef: (ref: SymbolRef, displayText?: string) => string,
 ): string {
@@ -60,7 +60,7 @@ function formatTypeRef(
   return segments.join("");
 }
 
-function formatSignature(fn: DoxygenFunction): string {
+export function formatSignature(fn: DoxygenFunction): string {
   const parts: string[] = [];
   if (fn.templateParams && fn.templateParams.length > 0) {
     const tps = fn.templateParams
@@ -79,7 +79,7 @@ function formatSignature(fn: DoxygenFunction): string {
   return parts.join("\n");
 }
 
-function hasCppAttributes(fn: DoxygenFunction): boolean {
+export function hasCppAttributes(fn: DoxygenFunction): boolean {
   return !!(
     fn.isConst ||
     fn.isConstexpr ||
@@ -379,6 +379,63 @@ export const markdownTemplates: TemplateSet = {
     const desc = renderDescription(mac.brief, mac.description);
     if (desc) {
       parts.push(desc);
+      parts.push("");
+    }
+
+    if (mac.params && mac.params.length > 0 && mac.paramDescriptions && mac.paramDescriptions.size > 0) {
+      parts.push("**Parameters:**");
+      parts.push("");
+      parts.push("| Name | Description |");
+      parts.push("|------|-------------|");
+      for (const param of mac.params) {
+        const paramDesc = mac.paramDescriptions.get(param);
+        parts.push(`| \`${param}\` | ${paramDesc ? sanitizeForTableCell(paramDesc) : ""} |`);
+      }
+      parts.push("");
+    }
+
+    if (mac.returnDescription) {
+      parts.push(`**Returns:** ${mac.returnDescription}`);
+      parts.push("");
+    }
+
+    if (mac.retvalDescriptions && mac.retvalDescriptions.size > 0) {
+      parts.push("**Return values:**");
+      parts.push("");
+      parts.push("| Value | Description |");
+      parts.push("|-------|-------------|");
+      for (const [val, desc] of mac.retvalDescriptions) {
+        parts.push(`| \`${val}\` | ${sanitizeForTableCell(desc)} |`);
+      }
+      parts.push("");
+    }
+
+    if (mac.notes && mac.notes.length > 0) {
+      for (const note of mac.notes) {
+        parts.push(`> **Note:** ${note}`);
+        parts.push("");
+      }
+    }
+
+    if (mac.warnings && mac.warnings.length > 0) {
+      for (const warning of mac.warnings) {
+        parts.push(`> **Warning:** ${warning}`);
+        parts.push("");
+      }
+    }
+
+    if (mac.since) {
+      parts.push(`**Since:** ${mac.since}`);
+      parts.push("");
+    }
+
+    if (mac.deprecated) {
+      parts.push(`> **Deprecated:** ${mac.deprecated}`);
+      parts.push("");
+    }
+
+    if (mac.seeAlso && mac.seeAlso.length > 0) {
+      parts.push("**See also:** " + mac.seeAlso.join(", "));
       parts.push("");
     }
 

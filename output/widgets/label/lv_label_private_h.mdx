@@ -1,0 +1,30 @@
+---
+title: lv_label_private.h
+description: API reference for lv_label_private.h
+---
+
+## Structs
+
+{#_lv_label_t}
+### _lv_label_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" /> |  |
+| `text` | `char *` |  |
+| `dot` | `char` | Bytes that have been replaced with dots |
+| `dot_begin` | `uint32_t` | Offset where bytes have been replaced with dots |
+| `hint` | `lv_draw_label_hint_t` |  |
+| `sel_start` | `uint32_t` |  |
+| `sel_end` | `uint32_t` |  |
+| `size_cache` | <ApiLink name="lv_point_t" /> | Text size cache |
+| `offset` | <ApiLink name="lv_point_t" /> | Text draw position offset |
+| `long_mode` | <ApiLink name="lv_label_long_mode_t" /> | Determine what to do with the long texts |
+| `static_txt` | `uint8_t` | Flag to indicate the text is static |
+| `recolor` | `uint8_t` | Enable in-line letter re-coloring |
+| `expand` | `uint8_t` | Ignore real width (used by the library with LV_LABEL_LONG_MODE_SCROLL) |
+| `invalid_size_cache` | `uint8_t` | 1: Recalculate size and update cache |
+| `need_refr_text` | `uint8_t` | 1: Refresh text after layout update completion |
+| `text_size` | <ApiLink name="lv_point_t" /> |  |
+
+---

@@ -1,0 +1,209 @@
+---
+title: lv_tree.h
+description: API reference for lv_tree.h
+---
+
+Tree. The tree nodes are dynamically allocated by the 'lv_mem' module.
+
+## Functions
+
+{#lv_tree_node_create}
+### lv_tree_node_create
+
+```c
+lv_tree_node_t * lv_tree_node_create(const lv_tree_class_t *class_p, lv_tree_node_t *parent)
+```
+
+Create a tree node.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `class_p` | `const lv_tree_class_t *` | pointer to a class of the node |
+| `parent` | `lv_tree_node_t *` | pointer to the parent node (or NULL if it's the root node) |
+
+**Returns:** `lv_tree_node_t *` — pointer to the new node
+
+---
+
+{#lv_tree_node_delete}
+### lv_tree_node_delete
+
+```c
+void lv_tree_node_delete(lv_tree_node_t *node)
+```
+
+Delete a tree node and all its children recursively.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `node` | `lv_tree_node_t *` | pointer to the node to delete |
+
+---
+
+{#lv_tree_walk}
+### lv_tree_walk
+
+```c
+bool lv_tree_walk(const lv_tree_node_t *node, lv_tree_walk_mode_t mode, lv_tree_traverse_cb_t cb, lv_tree_before_cb_t bcb, lv_tree_after_cb_t acb, void *user_data)
+```
+
+Walk the tree recursively and call a callback function on each node.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `node` | `const lv_tree_node_t *` | pointer to the root node of the tree |
+| `mode` | `lv_tree_walk_mode_t` | LV_TREE_WALK_PRE_ORDER or LV_TREE_WALK_POST_ORDER |
+| `cb` | `lv_tree_traverse_cb_t` | callback function to call on each node |
+| `bcb` | `lv_tree_before_cb_t` | callback function to call before visiting a node |
+| `acb` | `lv_tree_after_cb_t` | callback function to call after visiting a node |
+| `user_data` | `void *` | user data to pass to the callback functions |
+
+**Returns:** `bool` — true: traversal is finished; false: traversal broken
+
+---
+
+## Enums
+
+{#_lv_tree_walk_mode_t}
+### _lv_tree_walk_mode_t
+
+| Value | Description |
+|-------|-------------|
+| `LV_TREE_WALK_PRE_ORDER` = 0 |  |
+| `LV_TREE_WALK_POST_ORDER` |  |
+
+---
+
+## Structs
+
+{#_lv_tree_class_t}
+### _lv_tree_class_t
+
+Describe the common methods of every object. Similar to a C++ class.
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `base_class` | `const lv_tree_class_t *` |  |
+| `instance_size` | `uint32_t` |  |
+| `constructor_cb` | `lv_tree_constructor_cb_t` |  |
+| `destructor_cb` | `lv_tree_destructor_cb_t` |  |
+
+---
+
+{#_lv_tree_node_t}
+### _lv_tree_node_t
+
+Description of a tree node
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `parent` | `lv_tree_node_t *` |  |
+| `children` | `lv_tree_node_t **` |  |
+| `child_cnt` | `uint32_t` |  |
+| `child_cap` | `uint32_t` |  |
+| `class_p` | `const lv_tree_class_t *` |  |
+
+---
+
+## Typedefs
+
+{#lv_tree_class_t}
+### lv_tree_class_t
+
+```c
+typedef struct _lv_tree_class_t lv_tree_class_t
+```
+
+---
+
+{#lv_tree_node_t}
+### lv_tree_node_t
+
+```c
+typedef struct _lv_tree_node_t lv_tree_node_t
+```
+
+---
+
+{#lv_tree_constructor_cb_t}
+### lv_tree_constructor_cb_t
+
+```c
+typedef void(* lv_tree_constructor_cb_t) (const lv_tree_class_t *class_p, lv_tree_node_t *node)
+```
+
+---
+
+{#lv_tree_destructor_cb_t}
+### lv_tree_destructor_cb_t
+
+```c
+typedef void(* lv_tree_destructor_cb_t) (const lv_tree_class_t *class_p, lv_tree_node_t *node)
+```
+
+---
+
+{#lv_tree_walk_mode_t}
+### lv_tree_walk_mode_t
+
+```c
+typedef uint8_t lv_tree_walk_mode_t
+```
+
+---
+
+{#lv_tree_traverse_cb_t}
+### lv_tree_traverse_cb_t
+
+```c
+typedef bool(* lv_tree_traverse_cb_t) (const lv_tree_node_t *node, void *user_data)
+```
+
+---
+
+{#lv_tree_before_cb_t}
+### lv_tree_before_cb_t
+
+```c
+typedef bool(* lv_tree_before_cb_t) (const lv_tree_node_t *node, void *user_data)
+```
+
+---
+
+{#lv_tree_after_cb_t}
+### lv_tree_after_cb_t
+
+```c
+typedef void(* lv_tree_after_cb_t) (const lv_tree_node_t *node, void *user_data)
+```
+
+---
+
+## Macros
+
+{#LV_TREE_NODE}
+### LV_TREE_NODE
+
+```c
+#define LV_TREE_NODE(n) \
+    ((lv_tree_node_t*)(n))
+```
+
+---
+
+## Variables
+
+{#lv_tree_node_class}
+### lv_tree_node_class
+
+```c
+const lv_tree_class_t lv_tree_node_class
+```
+
+---

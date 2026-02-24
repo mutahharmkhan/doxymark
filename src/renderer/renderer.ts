@@ -19,24 +19,71 @@ import type {
   RenderContext,
   RenderedOutput,
   RenderedFile,
+  DirectoryEntry,
 } from "./types.js";
+
+function resolveAnchors(content: string, templates: TemplateSet): string {
+  return content.replace(/\{\{dxanchor:([^}]+)\}\}/g, (_, id) => templates.anchor(id));
+}
 
 export function render(
   parseResult: ParseResult,
   templates: TemplateSet,
 ): RenderedOutput {
   const files: RenderedFile[] = [];
+  const compoundFiles: { compound: DoxygenCompound; path: string }[] = [];
 
   const compounds = parseResult.compounds ?? parseResult.files;
 
   for (const compound of compounds) {
     const rendered = renderCompound(compound, templates, parseResult);
     if (rendered) {
+      rendered.content = resolveAnchors(rendered.content, templates);
       files.push(rendered);
+      compoundFiles.push({ compound, path: rendered.path });
+    }
+  }
+
+  // Post-pass: generate directory metadata if the template supports it
+  if (templates.directoryMeta) {
+    const dirMap = new Map<string, DirectoryEntry[]>();
+
+    for (const { compound, path } of compoundFiles) {
+      const lastSlash = path.lastIndexOf("/");
+      const dirPath = lastSlash >= 0 ? path.substring(0, lastSlash) : ".";
+      const fileNameWithExt = lastSlash >= 0 ? path.substring(lastSlash + 1) : path;
+      const dotIdx = fileNameWithExt.lastIndexOf(".");
+      const fileName = dotIdx >= 0 ? fileNameWithExt.substring(0, dotIdx) : fileNameWithExt;
+
+      const title = getCompoundTitle(compound);
+
+      if (!dirMap.has(dirPath)) {
+        dirMap.set(dirPath, []);
+      }
+      dirMap.get(dirPath)!.push({ fileName, title, kind: compound.kind });
+    }
+
+    for (const [dirPath, entries] of dirMap) {
+      const metaFile = templates.directoryMeta(dirPath, entries);
+      if (metaFile) {
+        files.push(metaFile);
+      }
     }
   }
 
   return { files };
+}
+
+function getCompoundTitle(compound: DoxygenCompound): string {
+  switch (compound.kind) {
+    case "file":
+    case "class":
+    case "namespace":
+      return compound.name;
+    case "group":
+    case "page":
+      return compound.title;
+  }
 }
 
 function renderCompound(

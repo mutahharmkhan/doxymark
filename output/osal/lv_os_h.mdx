@@ -1,0 +1,58 @@
+---
+title: lv_os.h
+description: API reference for lv_os.h
+---
+
+## Functions
+
+{#lv_lock}
+### lv_lock
+
+```c
+void lv_lock(void)
+```
+
+Lock LVGL's general mutex. LVGL is not thread safe, so a mutex is used to avoid executing multiple LVGL functions at the same time from different threads. It shall be called when calling LVGL functions from threads different than lv_timer_handler's thread. It doesn't need to be called in LVGL events because they are called from [lv_timer_handler()](misc/lv_timer_h#lv_timer_handler). It is called internally in [lv_timer_handler()](misc/lv_timer_h#lv_timer_handler).
+
+---
+
+{#lv_lock_isr}
+### lv_lock_isr
+
+```c
+lv_result_t lv_lock_isr(void)
+```
+
+Same as [`lv_lock()`](osal/lv_os_h#lv_lock) but can be called from an interrupt.
+
+**Returns:** <ApiLink name="lv_result_t" /> — LV_RESULT_OK: success; LV_RESULT_INVALID: failure
+
+---
+
+{#lv_unlock}
+### lv_unlock
+
+```c
+void lv_unlock(void)
+```
+
+The pair of [`lv_lock()`](osal/lv_os_h#lv_lock) and [`lv_lock_isr()`](osal/lv_os_h#lv_lock_isr). It unlocks LVGL general mutex. It is called internally in [lv_timer_handler()](misc/lv_timer_h#lv_timer_handler).
+
+---
+
+{#lv_sleep_ms}
+### lv_sleep_ms
+
+```c
+void lv_sleep_ms(uint32_t ms)
+```
+
+Sleeps the current thread by an amount of milliseconds.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `ms` | `uint32_t` | amount of milliseconds to sleep the current thread. |
+
+---

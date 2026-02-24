@@ -1,0 +1,78 @@
+---
+title: lv_indev_scroll.h
+description: API reference for lv_indev_scroll.h
+---
+
+## Functions
+
+{#lv_indev_scroll_handler}
+### lv_indev_scroll_handler
+
+```c
+void lv_indev_scroll_handler(lv_indev_t *indev)
+```
+
+Handle scrolling. Called by LVGL during input device processing
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `indev` | `lv_indev_t *` | pointer to an input device |
+
+---
+
+{#lv_indev_scroll_throw_handler}
+### lv_indev_scroll_throw_handler
+
+```c
+void lv_indev_scroll_throw_handler(lv_indev_t *indev)
+```
+
+Handle throwing after scrolling. Called by LVGL during input device processing
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `indev` | `lv_indev_t *` | pointer to an input device |
+
+---
+
+{#lv_indev_scroll_throw_predict}
+### lv_indev_scroll_throw_predict
+
+```c
+int32_t lv_indev_scroll_throw_predict(lv_indev_t *indev, lv_dir_t dir)
+```
+
+Predict where would a scroll throw end
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `indev` | `lv_indev_t *` | pointer to an input device |
+| `dir` | `lv_dir_t` | ` LV_DIR_VER` or `LV_DIR_HOR` |
+
+**Returns:** `int32_t` — the difference compared to the current position when the throw would be finished
+
+---
+
+{#lv_indev_scroll_get_snap_dist}
+### lv_indev_scroll_get_snap_dist
+
+```c
+void lv_indev_scroll_get_snap_dist(lv_obj_t *obj, lv_point_t *p)
+```
+
+Get the distance of the nearest snap point
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | the object on which snap points should be found |
+| `p` | <ApiLink name="lv_point_t" />` *` | save the distance of the found snap point there |
+
+---

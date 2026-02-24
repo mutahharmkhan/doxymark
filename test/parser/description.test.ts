@@ -255,14 +255,14 @@ describe("parseDescription", () => {
       expect(result.markdown).toContain("![alt text](diagram.png)");
     });
 
-    it("should render anchor as HTML", () => {
+    it("should render anchor as placeholder token", () => {
       const node = [
         po("para", [
           po("anchor", [], { id: "my-anchor" }),
         ]),
       ];
       const result = parseDescription(node);
-      expect(result.markdown).toContain('<a id="my-anchor"></a>');
+      expect(result.markdown).toContain('{{dxanchor:my-anchor}}');
     });
 
     it("should render hruler as ---", () => {

@@ -1,0 +1,13 @@
+{
+  "title": "Slider",
+  "pages": [
+    {
+      "slug": "lv_slider_h",
+      "title": "lv_slider.h"
+    },
+    {
+      "slug": "lv_slider_private_h",
+      "title": "lv_slider_private.h"
+    }
+  ]
+}

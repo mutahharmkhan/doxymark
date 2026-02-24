@@ -1,0 +1,91 @@
+---
+title: lv_checkbox.h
+description: API reference for lv_checkbox.h
+---
+
+## Functions
+
+{#lv_checkbox_create}
+### lv_checkbox_create
+
+```c
+lv_obj_t * lv_checkbox_create(lv_obj_t *parent)
+```
+
+Create a check box object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new button |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created check box
+
+---
+
+{#lv_checkbox_set_text}
+### lv_checkbox_set_text
+
+```c
+void lv_checkbox_set_text(lv_obj_t *obj, const char *txt)
+```
+
+Set the text of a check box. `txt` will be copied and may be deallocated after this function returns.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a check box |
+| `txt` | `const char *` | the text of the check box. NULL to refresh with the current text. |
+
+---
+
+{#lv_checkbox_set_text_static}
+### lv_checkbox_set_text_static
+
+```c
+void lv_checkbox_set_text_static(lv_obj_t *obj, const char *txt)
+```
+
+Set the text of a check box. `txt` must not be deallocated during the life of this checkbox.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a check box |
+| `txt` | `const char *` | the text of the check box. |
+
+---
+
+{#lv_checkbox_get_text}
+### lv_checkbox_get_text
+
+```c
+const char * lv_checkbox_get_text(const lv_obj_t *obj)
+```
+
+Get the text of a check box
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to check box object |
+
+**Returns:** `const char *` — pointer to the text of the check box
+
+---
+
+## Variables
+
+{#lv_checkbox_class}
+### lv_checkbox_class
+
+```c
+const lv_obj_class_t lv_checkbox_class
+```
+
+---

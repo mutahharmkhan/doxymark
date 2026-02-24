@@ -1,0 +1,13 @@
+{
+  "title": "Tabview",
+  "pages": [
+    {
+      "slug": "lv_tabview_h",
+      "title": "lv_tabview.h"
+    },
+    {
+      "slug": "lv_tabview_private_h",
+      "title": "lv_tabview_private.h"
+    }
+  ]
+}

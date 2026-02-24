@@ -1,0 +1,326 @@
+---
+title: lv_animimage.h
+description: API reference for lv_animimage.h
+---
+
+## Functions
+
+{#lv_animimg_create}
+### lv_animimg_create
+
+```c
+lv_obj_t * lv_animimg_create(lv_obj_t *parent)
+```
+
+Create an animation image objects
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new button |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created animation image object
+
+---
+
+{#lv_animimg_set_src}
+### lv_animimg_set_src
+
+```c
+void lv_animimg_set_src(lv_obj_t *obj, const void *dsc[], size_t num)
+```
+
+Set the image animation images source.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `dsc` | `const void *` | pointer to a series images |
+| `num` | `size_t` | images' number |
+
+---
+
+{#lv_animimg_set_src_reverse}
+### lv_animimg_set_src_reverse
+
+```c
+void lv_animimg_set_src_reverse(lv_obj_t *obj, const void *dsc[], size_t num)
+```
+
+Set the images source for flip playback of animation image.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `dsc` | `const void *` | pointer to a series images |
+| `num` | `size_t` | images' number |
+
+---
+
+{#lv_animimg_start}
+### lv_animimg_start
+
+```c
+void lv_animimg_start(lv_obj_t *obj)
+```
+
+Startup the image animation.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+
+---
+
+{#lv_animimg_delete}
+### lv_animimg_delete
+
+```c
+bool lv_animimg_delete(lv_obj_t *obj)
+```
+
+Delete the image animation.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+
+---
+
+{#lv_animimg_set_duration}
+### lv_animimg_set_duration
+
+```c
+void lv_animimg_set_duration(lv_obj_t *obj, uint32_t duration)
+```
+
+Set the image animation duration time. unit:ms
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `duration` | `uint32_t` | the duration in milliseconds |
+
+---
+
+{#lv_animimg_set_repeat_count}
+### lv_animimg_set_repeat_count
+
+```c
+void lv_animimg_set_repeat_count(lv_obj_t *obj, uint32_t count)
+```
+
+Set the image animation repeatedly play times.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `count` | `uint32_t` | the number of times to repeat the animation |
+
+---
+
+{#lv_animimg_set_reverse_duration}
+### lv_animimg_set_reverse_duration
+
+```c
+void lv_animimg_set_reverse_duration(lv_obj_t *obj, uint32_t duration)
+```
+
+Make the image animation to play back to when the forward direction is ready.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `duration` | `uint32_t` | the duration of the playback image animation in milliseconds. 0: disable playback |
+
+---
+
+{#lv_animimg_set_reverse_delay}
+### lv_animimg_set_reverse_delay
+
+```c
+void lv_animimg_set_reverse_delay(lv_obj_t *obj, uint32_t duration)
+```
+
+Make the image animation to play back to when the forward direction is ready.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `duration` | `uint32_t` | delay in milliseconds before starting the playback image animation. |
+
+---
+
+{#lv_animimg_set_start_cb}
+### lv_animimg_set_start_cb
+
+```c
+void lv_animimg_set_start_cb(lv_obj_t *obj, lv_anim_start_cb_t start_cb)
+```
+
+Set a function call when the animation image really starts (considering `delay`)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `start_cb` | <ApiLink name="lv_anim_start_cb_t" /> | a function call when the animation is start |
+
+---
+
+{#lv_animimg_set_completed_cb}
+### lv_animimg_set_completed_cb
+
+```c
+void lv_animimg_set_completed_cb(lv_obj_t *obj, lv_anim_completed_cb_t completed_cb)
+```
+
+Set a function call when the animation is completed
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+| `completed_cb` | <ApiLink name="lv_anim_completed_cb_t" /> | a function call when the animation is completed |
+
+---
+
+{#lv_animimg_get_src}
+### lv_animimg_get_src
+
+```c
+const void ** lv_animimg_get_src(lv_obj_t *obj)
+```
+
+Get the image animation images source.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+
+**Returns:** `const void **` — a pointer that will point to a series images
+
+---
+
+{#lv_animimg_get_src_count}
+### lv_animimg_get_src_count
+
+```c
+uint8_t lv_animimg_get_src_count(lv_obj_t *obj)
+```
+
+Get the image animation images source.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+
+**Returns:** `uint8_t` — the number of source images
+
+---
+
+{#lv_animimg_get_duration}
+### lv_animimg_get_duration
+
+```c
+uint32_t lv_animimg_get_duration(lv_obj_t *obj)
+```
+
+Get the image animation duration time. unit:ms
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+
+**Returns:** `uint32_t` — the animation duration time
+
+---
+
+{#lv_animimg_get_repeat_count}
+### lv_animimg_get_repeat_count
+
+```c
+uint32_t lv_animimg_get_repeat_count(lv_obj_t *obj)
+```
+
+Get the image animation repeat play times.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+
+**Returns:** `uint32_t` — the repeat count
+
+---
+
+{#lv_animimg_get_anim}
+### lv_animimg_get_anim
+
+```c
+lv_anim_t * lv_animimg_get_anim(lv_obj_t *obj)
+```
+
+Get the image animation underlying animation.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an animation image object |
+
+**Returns:** `lv_anim_t *` — the animation reference
+
+---
+
+## Enums
+
+{#lv_animimg_part_t}
+### lv_animimg_part_t
+
+Image parts
+
+| Value | Description |
+|-------|-------------|
+| `LV_ANIM_IMAGE_PART_MAIN` |  |
+
+---
+
+## Variables
+
+{#lv_animimg_class}
+### lv_animimg_class
+
+```c
+const lv_obj_class_t lv_animimg_class
+```
+
+Modified by NXP in 2025
+
+---

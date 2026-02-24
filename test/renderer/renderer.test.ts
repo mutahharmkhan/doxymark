@@ -4,7 +4,7 @@ import { parseIndex, parse } from "../../src/parser/index.js";
 import { render } from "../../src/renderer/renderer.js";
 import { markdownTemplates, sanitizeForTableCell } from "../../src/renderer/templates/markdown.js";
 import { fumadocsPreset } from "../../src/renderer/presets/fumadocs.js";
-import type { DoxygenTypedef, DoxygenMacro, DoxygenFunction } from "../../src/parser/types.js";
+import type { DoxygenTypedef, DoxygenMacro, DoxygenFunction, DoxygenEnum, DoxygenStruct, DoxygenVariable } from "../../src/parser/types.js";
 import { resolveDescriptionRefs } from "../../src/parser/symbol-index.js";
 
 const FIXTURES_DIR = join(import.meta.dirname, "../fixtures");
@@ -40,7 +40,10 @@ describe("renderer", () => {
 
     expect(output.files.length).toBeGreaterThan(0);
 
-    for (const file of output.files) {
+    const mdxFiles = output.files.filter((f) => !f.path.endsWith("meta.json"));
+    expect(mdxFiles.length).toBeGreaterThan(0);
+
+    for (const file of mdxFiles) {
       expect(file.path).toMatch(/\.mdx$/);
       expect(file.content).toContain("---");
       expect(file.content).toContain("title:");
@@ -404,5 +407,399 @@ describe("multi-line macro initializer", () => {
     const result = markdownTemplates.macro(mac, dummyCtx);
     expect(result).toContain("#define VALUE 42");
     expect(result).not.toContain("\\");
+  });
+});
+
+describe("fumadocs Callout rendering", () => {
+  const dummyCtx = { index: {} } as any;
+
+  function makeFn(overrides: Partial<DoxygenFunction> = {}): DoxygenFunction {
+    return {
+      name: "test_func",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [],
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: "void test_func()",
+      argsstring: "()",
+      ...overrides,
+    };
+  }
+
+  it("should render notes as Callout type info", () => {
+    const fn = makeFn({ notes: ["This is a note."] });
+    const result = fumadocsPreset.function(fn, dummyCtx);
+    expect(result).toContain('<Callout type="info">');
+    expect(result).toContain("This is a note.");
+    expect(result).toContain("</Callout>");
+    expect(result).not.toContain("> **Note:**");
+  });
+
+  it("should render warnings as Callout type warn", () => {
+    const fn = makeFn({ warnings: ["Be careful!"] });
+    const result = fumadocsPreset.function(fn, dummyCtx);
+    expect(result).toContain('<Callout type="warn">');
+    expect(result).toContain("Be careful!");
+    expect(result).toContain("</Callout>");
+    expect(result).not.toContain("> **Warning:**");
+  });
+
+  it("should render deprecated as Callout type error", () => {
+    const fn = makeFn({ deprecated: "Use new_func instead." });
+    const result = fumadocsPreset.function(fn, dummyCtx);
+    expect(result).toContain('<Callout type="error">');
+    expect(result).toContain("**Deprecated:** Use new_func instead.");
+    expect(result).toContain("</Callout>");
+    expect(result).not.toContain("> **Deprecated:**");
+  });
+
+  it("should render multiple notes as separate Callouts", () => {
+    const fn = makeFn({ notes: ["First note.", "Second note."] });
+    const result = fumadocsPreset.function(fn, dummyCtx);
+    const matches = result.match(/<Callout type="info">/g);
+    expect(matches).toHaveLength(2);
+  });
+});
+
+describe("fumadocs additional sections as Callouts", () => {
+  const dummyCtx = { index: {} } as any;
+
+  it("should render attention sections as Callout type warn", () => {
+    const en: DoxygenEnum = {
+      name: "test_enum",
+      id: "test",
+      brief: "",
+      description: "",
+      values: [],
+      additionalSections: { attention: ["Must init first."] },
+    };
+    const result = fumadocsPreset.enum(en, dummyCtx);
+    expect(result).toContain('<Callout type="warn">');
+    expect(result).toContain("**Attention:** Must init first.");
+    expect(result).toContain("</Callout>");
+    expect(result).not.toContain("> **Attention:**");
+  });
+
+  it("should render important sections as Callout type warn", () => {
+    const st: DoxygenStruct = {
+      name: "test_struct",
+      id: "test",
+      brief: "",
+      description: "",
+      members: [],
+      additionalSections: { important: ["Do not skip this."] },
+    };
+    const result = fumadocsPreset.struct(st, dummyCtx);
+    expect(result).toContain('<Callout type="warn">');
+    expect(result).toContain("**Important:** Do not skip this.");
+  });
+
+  it("should render remark sections as Callout type info", () => {
+    const v: DoxygenVariable = {
+      name: "test_var",
+      id: "test",
+      type: { text: "int", refs: [] },
+      brief: "",
+      description: "",
+      additionalSections: { remark: ["This is a remark."] },
+    };
+    const result = fumadocsPreset.variable(v, dummyCtx);
+    expect(result).toContain('<Callout type="info">');
+    expect(result).toContain("**Remark:** This is a remark.");
+  });
+
+  it("should render pre/post/invariant sections as Callout type info", () => {
+    const fn: DoxygenFunction = {
+      name: "test_func",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [],
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {
+        pre: ["Object must be initialized."],
+        post: ["Object is in ready state."],
+        invariant: ["Size is always positive."],
+      },
+      definition: "void test_func()",
+      argsstring: "()",
+    };
+    const result = fumadocsPreset.function(fn, dummyCtx);
+    expect(result).toContain("**Pre:** Object must be initialized.");
+    expect(result).toContain("**Post:** Object is in ready state.");
+    expect(result).toContain("**Invariant:** Size is always positive.");
+    const infoMatches = result.match(/<Callout type="info">/g);
+    expect(infoMatches).toHaveLength(3);
+  });
+
+  it("should still render additional sections as blockquotes in markdown preset", () => {
+    const en: DoxygenEnum = {
+      name: "test_enum",
+      id: "test",
+      brief: "",
+      description: "",
+      values: [],
+      additionalSections: { attention: ["Must init first."] },
+    };
+    const result = markdownTemplates.enum(en, dummyCtx);
+    expect(result).toContain("> **Attention:** Must init first.");
+    expect(result).not.toContain("<Callout");
+  });
+});
+
+describe("fumadocs no-sanitize table cells", () => {
+  const dummyCtx = { index: {} } as any;
+
+  it("should not replace newlines with <br/> in function param descriptions", () => {
+    const fn: DoxygenFunction = {
+      name: "test_func",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [
+        { name: "arg", type: { text: "int", refs: [] }, description: "line one\nline two" },
+      ],
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: "void test_func(int arg)",
+      argsstring: "(int arg)",
+    };
+    const result = fumadocsPreset.function(fn, dummyCtx);
+    expect(result).toContain("line one\nline two");
+    expect(result).not.toContain("<br/>");
+  });
+
+  it("should not replace newlines with <br/> in enum value descriptions", () => {
+    const en: DoxygenEnum = {
+      name: "test_enum",
+      id: "test",
+      brief: "",
+      description: "",
+      values: [
+        { name: "VAL_A", brief: "first\nsecond", description: "", additionalSections: {} },
+      ],
+      additionalSections: {},
+    };
+    const result = fumadocsPreset.enum(en, dummyCtx);
+    expect(result).not.toContain("<br/>");
+  });
+
+  it("should not replace newlines with <br/> in struct member descriptions", () => {
+    const st: DoxygenStruct = {
+      name: "test_struct",
+      id: "test",
+      brief: "",
+      description: "",
+      members: [
+        { name: "field", type: { text: "int", refs: [] }, brief: "line one\nline two", description: "" },
+      ],
+      additionalSections: {},
+    };
+    const result = fumadocsPreset.struct(st, dummyCtx);
+    expect(result).not.toContain("<br/>");
+  });
+
+  it("should still sanitize table cells in markdown preset", () => {
+    const fn: DoxygenFunction = {
+      name: "test_func",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [
+        { name: "arg", type: { text: "int", refs: [] }, description: "line one\nline two" },
+      ],
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: "void test_func(int arg)",
+      argsstring: "(int arg)",
+    };
+    const result = markdownTemplates.function(fn, dummyCtx);
+    expect(result).toContain("<br/>");
+  });
+});
+
+describe("fumadocs meta.json generation", () => {
+  it("should produce meta.json files for fumadocs output", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, fumadocsPreset);
+
+    const metaFiles = output.files.filter((f) => f.path.endsWith("meta.json"));
+    expect(metaFiles.length).toBeGreaterThan(0);
+
+    for (const metaFile of metaFiles) {
+      const parsed = JSON.parse(metaFile.content);
+      expect(parsed.pages).toBeDefined();
+      expect(Array.isArray(parsed.pages)).toBe(true);
+      for (const entry of parsed.pages) {
+        expect(entry).toHaveProperty("slug");
+        expect(entry).toHaveProperty("title");
+      }
+    }
+  });
+
+  it("should include title for non-root directories", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, fumadocsPreset);
+
+    const subDirMeta = output.files.find(
+      (f) => f.path.endsWith("meta.json") && f.path.includes("/"),
+    );
+    if (subDirMeta) {
+      const parsed = JSON.parse(subDirMeta.content);
+      expect(parsed.title).toBeDefined();
+      expect(typeof parsed.title).toBe("string");
+    }
+  });
+
+  it("should sort pages alphabetically", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, fumadocsPreset);
+
+    const metaFiles = output.files.filter((f) => f.path.endsWith("meta.json"));
+    for (const metaFile of metaFiles) {
+      const parsed = JSON.parse(metaFile.content);
+      const slugs = parsed.pages.map((p: { slug: string }) => p.slug);
+      const sorted = [...slugs].sort();
+      expect(slugs).toEqual(sorted);
+    }
+  });
+
+  it("should NOT produce meta.json for markdown preset", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, markdownTemplates);
+
+    const metaFiles = output.files.filter((f) => f.path.endsWith("meta.json"));
+    expect(metaFiles.length).toBe(0);
+  });
+});
+
+describe("macro documentation fields", () => {
+  const dummyCtx = { index: {} } as any;
+
+  function makeMacro(overrides: Partial<DoxygenMacro> = {}): DoxygenMacro {
+    return {
+      name: "TEST_MACRO",
+      id: "test",
+      params: ["x"],
+      brief: "",
+      description: "",
+      additionalSections: {},
+      ...overrides,
+    };
+  }
+
+  it("should render param descriptions as table in markdown", () => {
+    const mac = makeMacro({
+      paramDescriptions: new Map([["x", "The input value"]]),
+    });
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("**Parameters:**");
+    expect(result).toContain("| Name | Description |");
+    expect(result).toContain("| `x` | The input value |");
+  });
+
+  it("should render returnDescription in markdown", () => {
+    const mac = makeMacro({ returnDescription: "The computed result" });
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("**Returns:** The computed result");
+  });
+
+  it("should render seeAlso in markdown", () => {
+    const mac = makeMacro({ seeAlso: ["other_macro", "another_func"] });
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("**See also:** other_macro, another_func");
+  });
+
+  it("should render notes as blockquotes in markdown", () => {
+    const mac = makeMacro({ notes: ["Important note here."] });
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("> **Note:** Important note here.");
+  });
+
+  it("should render warnings as blockquotes in markdown", () => {
+    const mac = makeMacro({ warnings: ["Be careful!"] });
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("> **Warning:** Be careful!");
+  });
+
+  it("should render deprecated as blockquote in markdown", () => {
+    const mac = makeMacro({ deprecated: "Use NEW_MACRO instead." });
+    const result = markdownTemplates.macro(mac, dummyCtx);
+    expect(result).toContain("> **Deprecated:** Use NEW_MACRO instead.");
+  });
+
+  it("should render notes as Callout info in fumadocs", () => {
+    const mac = makeMacro({ notes: ["Important note here."] });
+    const result = fumadocsPreset.macro(mac, dummyCtx);
+    expect(result).toContain('<Callout type="info">');
+    expect(result).toContain("Important note here.");
+    expect(result).not.toContain("> **Note:**");
+  });
+
+  it("should render warnings as Callout warn in fumadocs", () => {
+    const mac = makeMacro({ warnings: ["Be careful!"] });
+    const result = fumadocsPreset.macro(mac, dummyCtx);
+    expect(result).toContain('<Callout type="warn">');
+    expect(result).toContain("Be careful!");
+    expect(result).not.toContain("> **Warning:**");
+  });
+
+  it("should render deprecated as Callout error in fumadocs", () => {
+    const mac = makeMacro({ deprecated: "Use NEW_MACRO instead." });
+    const result = fumadocsPreset.macro(mac, dummyCtx);
+    expect(result).toContain('<Callout type="error">');
+    expect(result).toContain("**Deprecated:** Use NEW_MACRO instead.");
+    expect(result).not.toContain("> **Deprecated:**");
+  });
+});
+
+describe("inline anchor resolution", () => {
+  it("should resolve {{dxanchor:id}} to <a> tags in markdown preset", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, markdownTemplates);
+
+    for (const file of output.files) {
+      expect(file.content).not.toContain("{{dxanchor:");
+    }
+  });
+
+  it("should resolve {{dxanchor:id}} to {#id} in fumadocs preset", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, fumadocsPreset);
+
+    const mdxFiles = output.files.filter((f) => f.path.endsWith(".mdx"));
+    for (const file of mdxFiles) {
+      expect(file.content).not.toContain("{{dxanchor:");
+    }
   });
 });

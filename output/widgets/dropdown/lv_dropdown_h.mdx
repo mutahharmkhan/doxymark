@@ -1,0 +1,508 @@
+---
+title: lv_dropdown.h
+description: API reference for lv_dropdown.h
+---
+
+## Functions
+
+{#lv_dropdown_create}
+### lv_dropdown_create
+
+```c
+lv_obj_t * lv_dropdown_create(lv_obj_t *parent)
+```
+
+Create a drop-down list object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to an object, it will be the parent of the new drop-down list |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the created drop-down list
+
+---
+
+{#lv_dropdown_set_text}
+### lv_dropdown_set_text
+
+```c
+void lv_dropdown_set_text(lv_obj_t *obj, const char *text)
+```
+
+Set text of the drop-down list's button. If set to `NULL` the selected option's text will be displayed on the button. If set to a specific text then that text will be shown regardless of the selected option.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a drop-down list object |
+| `text` | `const char *` | the text as a string (Copy is saved) |
+
+---
+
+{#lv_dropdown_set_text_static}
+### lv_dropdown_set_text_static
+
+```c
+void lv_dropdown_set_text_static(lv_obj_t *obj, const char *text)
+```
+
+Set text of the drop-down list's button. If set to `NULL` the selected option's text will be displayed on the button. If set to a specific text then that text will be shown regardless of the selected option.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a drop-down list object |
+| `text` | `const char *` | the text as a string (Only its pointer is saved) |
+
+---
+
+{#lv_dropdown_set_options}
+### lv_dropdown_set_options
+
+```c
+void lv_dropdown_set_options(lv_obj_t *obj, const char *options)
+```
+
+Set the options in a drop-down list from a string. The options will be copied and saved in the object so the `options` can be destroyed after calling this function
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+| `options` | `const char *` | a string with '<br/>
+' separated options. E.g. "One\nTwo\nThree" |
+
+---
+
+{#lv_dropdown_set_options_static}
+### lv_dropdown_set_options_static
+
+```c
+void lv_dropdown_set_options_static(lv_obj_t *obj, const char *options)
+```
+
+Set the options in a drop-down list from a static string (global, static or dynamically allocated). Only the pointer of the option string will be saved.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+| `options` | `const char *` | a static string with '<br/>
+' separated options. E.g. "One\nTwo\nThree" |
+
+---
+
+{#lv_dropdown_add_option}
+### lv_dropdown_add_option
+
+```c
+void lv_dropdown_add_option(lv_obj_t *obj, const char *option, uint32_t pos)
+```
+
+Add an options to a drop-down list from a string. Only works for non-static options.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+| `option` | `const char *` | a string without '<br/>
+'. E.g. "Four" |
+| `pos` | `uint32_t` | the insert position, indexed from 0, LV_DROPDOWN_POS_LAST = end of string |
+
+---
+
+{#lv_dropdown_clear_options}
+### lv_dropdown_clear_options
+
+```c
+void lv_dropdown_clear_options(lv_obj_t *obj)
+```
+
+Clear all options in a drop-down list. Works with both static and dynamic options.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+---
+
+{#lv_dropdown_set_selected}
+### lv_dropdown_set_selected
+
+```c
+void lv_dropdown_set_selected(lv_obj_t *obj, uint32_t sel_opt)
+```
+
+Set the selected option
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+| `sel_opt` | `uint32_t` | id of the selected option (0 ... number of option - 1); |
+
+---
+
+{#lv_dropdown_set_dir}
+### lv_dropdown_set_dir
+
+```c
+void lv_dropdown_set_dir(lv_obj_t *obj, lv_dir_t dir)
+```
+
+Set the direction of the a drop-down list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a drop-down list object |
+| `dir` | `lv_dir_t` | LV_DIR_LEFT/RIGHT/TOP/BOTTOM |
+
+---
+
+{#lv_dropdown_set_symbol}
+### lv_dropdown_set_symbol
+
+```c
+void lv_dropdown_set_symbol(lv_obj_t *obj, const void *symbol)
+```
+
+Set an arrow or other symbol to display when on drop-down list's button. Typically a down caret or arrow.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+| `symbol` | `const void *` | a text like `LV_SYMBOL_DOWN`, an image (pointer or path) or NULL to not draw symbol icon |
+
+<Callout type="info">
+angle and zoom transformation can be applied if the symbol is an image. E.g. when drop down is checked (opened) rotate the symbol by 180 degree
+</Callout>
+
+---
+
+{#lv_dropdown_set_selected_highlight}
+### lv_dropdown_set_selected_highlight
+
+```c
+void lv_dropdown_set_selected_highlight(lv_obj_t *obj, bool en)
+```
+
+Set whether the selected option in the list should be highlighted or not
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+| `en` | `bool` | true: highlight enabled; false: disabled |
+
+---
+
+{#lv_dropdown_get_list}
+### lv_dropdown_get_list
+
+```c
+lv_obj_t * lv_dropdown_get_list(lv_obj_t *obj)
+```
+
+Get the list of a drop-down to allow styling or other modifications
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a drop-down list object |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the list of the drop-down
+
+---
+
+{#lv_dropdown_get_text}
+### lv_dropdown_get_text
+
+```c
+const char * lv_dropdown_get_text(lv_obj_t *obj)
+```
+
+Get text of the drop-down list's button.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a drop-down list object |
+
+**Returns:** `const char *` — the text as string, `NULL` if no text
+
+---
+
+{#lv_dropdown_get_options}
+### lv_dropdown_get_options
+
+```c
+const char * lv_dropdown_get_options(const lv_obj_t *obj)
+```
+
+Get the options of a drop-down list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+**Returns:** `const char *` — the options separated by '<br/>
+'-s (E.g. "Option1\nOption2\nOption3")
+
+---
+
+{#lv_dropdown_get_selected}
+### lv_dropdown_get_selected
+
+```c
+uint32_t lv_dropdown_get_selected(const lv_obj_t *obj)
+```
+
+Get the index of the selected option
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+**Returns:** `uint32_t` — index of the selected option (0 ... number of option - 1);
+
+---
+
+{#lv_dropdown_get_option_count}
+### lv_dropdown_get_option_count
+
+```c
+uint32_t lv_dropdown_get_option_count(const lv_obj_t *obj)
+```
+
+Get the total number of options
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+**Returns:** `uint32_t` — the total number of options in the list
+
+---
+
+{#lv_dropdown_get_selected_str}
+### lv_dropdown_get_selected_str
+
+```c
+void lv_dropdown_get_selected_str(const lv_obj_t *obj, char *buf, uint32_t buf_size)
+```
+
+Get the current selected option as a string
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to drop-down object |
+| `buf` | `char *` | pointer to an array to store the string |
+| `buf_size` | `uint32_t` | size of `buf` in bytes. 0: to ignore it. |
+
+---
+
+{#lv_dropdown_get_option_index}
+### lv_dropdown_get_option_index
+
+```c
+int32_t lv_dropdown_get_option_index(lv_obj_t *obj, const char *option)
+```
+
+Get the index of an option.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down object |
+| `option` | `const char *` | an option as string |
+
+**Returns:** `int32_t` — index of `option` in the list of all options. -1 if not found.
+
+---
+
+{#lv_dropdown_get_symbol}
+### lv_dropdown_get_symbol
+
+```c
+const char * lv_dropdown_get_symbol(lv_obj_t *obj)
+```
+
+Get the symbol on the drop-down list. Typically a down caret or arrow.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+**Returns:** `const char *` — the symbol or NULL if not enabled
+
+---
+
+{#lv_dropdown_get_selected_highlight}
+### lv_dropdown_get_selected_highlight
+
+```c
+bool lv_dropdown_get_selected_highlight(lv_obj_t *obj)
+```
+
+Get whether the selected option in the list should be highlighted or not
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+**Returns:** `bool` — true: highlight enabled; false: disabled
+
+---
+
+{#lv_dropdown_get_dir}
+### lv_dropdown_get_dir
+
+```c
+lv_dir_t lv_dropdown_get_dir(const lv_obj_t *obj)
+```
+
+Get the direction of the drop-down list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a drop-down list object |
+
+**Returns:** `lv_dir_t` — LV_DIR_LEF/RIGHT/TOP/BOTTOM
+
+---
+
+{#lv_dropdown_open}
+### lv_dropdown_open
+
+```c
+void lv_dropdown_open(lv_obj_t *dropdown_obj)
+```
+
+Open the drop.down list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `dropdown_obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+---
+
+{#lv_dropdown_close}
+### lv_dropdown_close
+
+```c
+void lv_dropdown_close(lv_obj_t *obj)
+```
+
+Close (Collapse) the drop-down list
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to drop-down list object |
+
+---
+
+{#lv_dropdown_is_open}
+### lv_dropdown_is_open
+
+```c
+bool lv_dropdown_is_open(lv_obj_t *obj)
+```
+
+Tells whether the list is opened or not
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a drop-down list object |
+
+**Returns:** `bool` — true if the list os opened
+
+---
+
+{#lv_dropdown_bind_value}
+### lv_dropdown_bind_value
+
+```c
+lv_observer_t * lv_dropdown_bind_value(lv_obj_t *obj, lv_subject_t *subject)
+```
+
+Bind an integer Subject to a Dropdown's value.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to Dropdown |
+| `subject` | `lv_subject_t *` | pointer to Subject |
+
+**Returns:** `lv_observer_t *` — pointer to newly-created Observer
+
+---
+
+## Macros
+
+{#LV_DROPDOWN_POS_LAST}
+### LV_DROPDOWN_POS_LAST
+
+```c
+#define LV_DROPDOWN_POS_LAST 65535
+```
+
+---
+
+## Variables
+
+{#lv_dropdown_class}
+### lv_dropdown_class
+
+```c
+const lv_obj_class_t lv_dropdown_class
+```
+
+---
+
+{#lv_dropdownlist_class}
+### lv_dropdownlist_class
+
+```c
+const lv_obj_class_t lv_dropdownlist_class
+```
+
+---

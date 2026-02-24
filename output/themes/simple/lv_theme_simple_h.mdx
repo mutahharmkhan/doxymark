@@ -1,0 +1,62 @@
+---
+title: lv_theme_simple.h
+description: API reference for lv_theme_simple.h
+---
+
+## Functions
+
+{#lv_theme_simple_init}
+### lv_theme_simple_init
+
+```c
+lv_theme_t * lv_theme_simple_init(lv_display_t *disp)
+```
+
+Initialize the theme
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `disp` | `lv_display_t *` | pointer to display |
+
+**Returns:** `lv_theme_t *` — a pointer to reference this theme later
+
+---
+
+{#lv_theme_simple_is_inited}
+### lv_theme_simple_is_inited
+
+```c
+bool lv_theme_simple_is_inited(void)
+```
+
+Check if the theme is initialized
+
+**Returns:** `bool` — true if default theme is initialized, false otherwise
+
+---
+
+{#lv_theme_simple_get}
+### lv_theme_simple_get
+
+```c
+lv_theme_t * lv_theme_simple_get(void)
+```
+
+Get simple theme
+
+**Returns:** `lv_theme_t *` — a pointer to simple theme, or NULL if this is not initialized
+
+---
+
+{#lv_theme_simple_deinit}
+### lv_theme_simple_deinit
+
+```c
+void lv_theme_simple_deinit(void)
+```
+
+Deinitialize the simple theme
+
+---

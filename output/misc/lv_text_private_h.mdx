@@ -1,0 +1,391 @@
+---
+title: lv_text_private.h
+description: API reference for lv_text_private.h
+---
+
+## Functions
+
+{#lv_text_attributes_init}
+### lv_text_attributes_init
+
+```c
+void lv_text_attributes_init(lv_text_attributes_t *attributes)
+```
+
+Initialize the text attributes descriptor
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `attributes` | <ApiLink name="lv_text_attributes_t" />` *` | the text attributes descriptor to initialize |
+
+---
+
+{#lv_text_get_size_attributes}
+### lv_text_get_size_attributes
+
+```c
+void lv_text_get_size_attributes(lv_point_t *size_res, const char *text, const lv_font_t *font, lv_text_attributes_t *attributes)
+```
+
+Get size of a text
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `size_res` | <ApiLink name="lv_point_t" />` *` | pointer to a 'point_t' variable to store the result |
+| `text` | `const char *` | pointer to a text |
+| `font` | `const lv_font_t *` | pointer to font of the text |
+| `attributes` | <ApiLink name="lv_text_attributes_t" />` *` | the text attributes, flags for line break behaviour, spacing etc |
+
+---
+
+{#lv_text_get_width}
+### lv_text_get_width
+
+```c
+int32_t lv_text_get_width(const char *txt, uint32_t length, const lv_font_t *font, const lv_text_attributes_t *attributes)
+```
+
+Give the length of a text with a given font with text flags
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `txt` | `const char *` | a '\0' terminate string |
+| `length` | `uint32_t` | length of 'txt' in byte count and not characters (Á is 1 character but 2 bytes in UTF-8) |
+| `font` | `const lv_font_t *` | pointer to font of the text |
+| `attributes` | `const `<ApiLink name="lv_text_attributes_t" />` *` | the text attributes, flags for line break behaviour, spacing etc |
+
+**Returns:** `int32_t` — length of a char_num long text
+
+---
+
+{#lv_text_is_cmd}
+### lv_text_is_cmd
+
+```c
+bool lv_text_is_cmd(lv_text_cmd_state_t *state, uint32_t c)
+```
+
+Check if c is command state
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `state` | <ApiLink name="lv_text_cmd_state_t" />` *` |  |
+| `c` | `uint32_t` |  |
+
+**Returns:** `bool` — True if c is state
+
+---
+
+{#lv_text_get_next_line}
+### lv_text_get_next_line
+
+```c
+uint32_t lv_text_get_next_line(const char *txt, uint32_t len, const lv_font_t *font, int32_t *used_width, lv_text_attributes_t *attributes)
+```
+
+Get the next line of text. Check line length and break chars too.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `txt` | `const char *` | a '\0' terminated string |
+| `len` | `uint32_t` | length of 'txt' in bytes |
+| `font` | `const lv_font_t *` | pointer to a font |
+| `used_width` | `int32_t *` | When used_width != NULL, save the width of this line if flag == LV_TEXT_FLAG_NONE, otherwise save -1. |
+| `attributes` | <ApiLink name="lv_text_attributes_t" />` *` | text attributes, flags to control line break behaviour, spacing etc |
+
+**Returns:** `uint32_t` — the index of the first char of the new line (in byte index not letter index. With UTF-8 they are different)
+
+---
+
+{#lv_text_ins}
+### lv_text_ins
+
+```c
+void lv_text_ins(char *txt_buf, uint32_t pos, const char *ins_txt)
+```
+
+Insert a string into another
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `txt_buf` | `char *` | the original text (must be big enough for the result text and NULL terminated) |
+| `pos` | `uint32_t` | position to insert (0: before the original text, 1: after the first char etc.) |
+| `ins_txt` | `const char *` | text to insert, must be '\0' terminated |
+
+---
+
+{#lv_text_cut}
+### lv_text_cut
+
+```c
+void lv_text_cut(char *txt, uint32_t pos, uint32_t len)
+```
+
+Delete a part of a string
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `txt` | `char *` | string to modify, must be '\0' terminated and should point to a heap or stack frame, not read-only memory. |
+| `pos` | `uint32_t` | position where to start the deleting (0: before the first char, 1: after the first char etc.) |
+| `len` | `uint32_t` | number of characters to delete |
+
+---
+
+{#lv_text_set_text_vfmt}
+### lv_text_set_text_vfmt
+
+```c
+char * lv_text_set_text_vfmt(const char *fmt, va_list ap)
+```
+
+Return a new formatted text. Memory will be allocated to store the text.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `fmt` | `const char *` | `printf`-like format |
+| `ap` | `va_list` | items to print |
+
+**Returns:** `char *` — pointer to the allocated text string.
+
+---
+
+{#lv_text_encoded_letter_next_2}
+### lv_text_encoded_letter_next_2
+
+```c
+void lv_text_encoded_letter_next_2(const char *txt, uint32_t *letter, uint32_t *letter_next, uint32_t *ofs)
+```
+
+Decode two encoded character from a string.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `txt` | `const char *` | pointer to '\0' terminated string |
+| `letter` | `uint32_t *` | the first decoded Unicode character or 0 on invalid data code |
+| `letter_next` | `uint32_t *` | the second decoded Unicode character or 0 on invalid data code |
+| `ofs` | `uint32_t *` | start index in 'txt' where to start. After the call it will point to the next encoded char in 'txt'. NULL to use txt[0] as index |
+
+---
+
+{#lv_text_is_break_char}
+### lv_text_is_break_char
+
+```c
+static bool lv_text_is_break_char(uint32_t letter)
+```
+
+Test if char is break char or not (a text can broken here or not)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `letter` | `uint32_t` | a letter |
+
+**Returns:** `bool` — false: 'letter' is not break char
+
+---
+
+{#lv_text_is_a_word}
+### lv_text_is_a_word
+
+```c
+static bool lv_text_is_a_word(uint32_t letter)
+```
+
+Test if char is break char or not (a text can broken here or not)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `letter` | `uint32_t` | a letter |
+
+**Returns:** `bool` — false: 'letter' is not break char
+
+---
+
+{#lv_text_is_marker}
+### lv_text_is_marker
+
+```c
+static bool lv_text_is_marker(uint32_t letter)
+```
+
+Test if character can be treated as marker, and don't need to be rendered. Note, this is not a full list. Add your findings to the list.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `letter` | `uint32_t` | a letter |
+
+**Returns:** `bool` — true if so
+
+---
+
+## Enums
+
+{#lv_text_cmd_state_t}
+### lv_text_cmd_state_t
+
+State machine for text renderer.
+
+| Value | Description |
+|-------|-------------|
+| `LV_TEXT_CMD_STATE_WAIT` | Waiting for command |
+| `LV_TEXT_CMD_STATE_PAR` | Processing the parameter |
+| `LV_TEXT_CMD_STATE_IN` | Processing the command |
+
+---
+
+## Structs
+
+{#lv_text_attributes_t}
+### lv_text_attributes_t
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `letter_space` | `int32_t` | Letter space between letters |
+| `line_space` | `int32_t` | Space between lines of text |
+| `max_width` | `int32_t` | Max width of the text (break the lines to fit this size). Set COORD_MAX to avoid |
+| `text_flags` | <ApiLink name="lv_text_flag_t" /> |  |
+
+---
+
+## Macros
+
+{#LV_TXT_ENC_UTF8}
+### LV_TXT_ENC_UTF8
+
+```c
+#define LV_TXT_ENC_UTF8 1
+```
+
+---
+
+{#LV_TXT_ENC_ASCII}
+### LV_TXT_ENC_ASCII
+
+```c
+#define LV_TXT_ENC_ASCII 2
+```
+
+---
+
+{#LV_TEXT_LEN_MAX}
+### LV_TEXT_LEN_MAX
+
+```c
+#define LV_TEXT_LEN_MAX UINT32_MAX
+```
+
+---
+
+## Variables
+
+{#lv_text_encoded_size}
+### lv_text_encoded_size
+
+```c
+uint8_t(*const lv_text_encoded_size
+```
+
+Give the size of an encoded character
+
+---
+
+{#lv_text_unicode_to_encoded}
+### lv_text_unicode_to_encoded
+
+```c
+uint32_t(*const lv_text_unicode_to_encoded
+```
+
+Convert a Unicode letter to encoded
+
+---
+
+{#lv_text_encoded_conv_wc}
+### lv_text_encoded_conv_wc
+
+```c
+uint32_t(*const lv_text_encoded_conv_wc
+```
+
+Convert a wide character, e.g. 'Á' little endian to be compatible with the encoded format.
+
+---
+
+{#lv_text_encoded_next}
+### lv_text_encoded_next
+
+```c
+uint32_t(*const lv_text_encoded_next
+```
+
+Decode the next encoded character from a string.
+
+---
+
+{#lv_text_encoded_prev}
+### lv_text_encoded_prev
+
+```c
+uint32_t(*const lv_text_encoded_prev
+```
+
+Get the previous encoded character form a string.
+
+---
+
+{#lv_text_encoded_get_byte_id}
+### lv_text_encoded_get_byte_id
+
+```c
+uint32_t(*const lv_text_encoded_get_byte_id
+```
+
+Convert a letter index (in the encoded text) to byte index. E.g. in UTF-8 "AÁRT" index of 'R' is 2 but start at byte 3 because 'Á' is 2 bytes long
+
+---
+
+{#lv_text_encoded_get_char_id}
+### lv_text_encoded_get_char_id
+
+```c
+uint32_t(*const lv_text_encoded_get_char_id
+```
+
+Convert a byte index (in an encoded text) to character index. E.g. in UTF-8 "AÁRT" index of 'R' is 2 but start at byte 3 because 'Á' is 2 bytes long
+
+---
+
+{#lv_text_get_encoded_length}
+### lv_text_get_encoded_length
+
+```c
+uint32_t(*const lv_text_get_encoded_length
+```
+
+Get the number of characters (and NOT bytes) in a string. E.g. in UTF-8 "ÁBC" is 3 characters (but 4 bytes)
+
+---

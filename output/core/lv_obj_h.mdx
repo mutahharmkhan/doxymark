@@ -1,0 +1,565 @@
+---
+title: lv_obj.h
+description: API reference for lv_obj.h
+---
+
+## Functions
+
+{#lv_obj_create}
+### lv_obj_create
+
+```c
+lv_obj_t * lv_obj_create(lv_obj_t *parent)
+```
+
+Create a base object (a rectangle)
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `parent` | <ApiLink name="lv_obj_t" />` *` | pointer to a parent object. If NULL then a screen will be created. |
+
+**Returns:** <ApiLink name="lv_obj_t" />` *` — pointer to the new object
+
+---
+
+{#lv_obj_add_flag}
+### lv_obj_add_flag
+
+```c
+void lv_obj_add_flag(lv_obj_t *obj, lv_obj_flag_t f)
+```
+
+Set one or more flags
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `f` | <ApiLink name="lv_obj_flag_t" /> | OR-ed values from [`lv_obj_flag_t`](core/lv_obj_h#lv_obj_flag_t) to set. |
+
+---
+
+{#lv_obj_remove_flag}
+### lv_obj_remove_flag
+
+```c
+void lv_obj_remove_flag(lv_obj_t *obj, lv_obj_flag_t f)
+```
+
+Remove one or more flags
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `f` | <ApiLink name="lv_obj_flag_t" /> | OR-ed values from [`lv_obj_flag_t`](core/lv_obj_h#lv_obj_flag_t) to clear. |
+
+---
+
+{#lv_obj_set_flag}
+### lv_obj_set_flag
+
+```c
+void lv_obj_set_flag(lv_obj_t *obj, lv_obj_flag_t f, bool v)
+```
+
+Set add or remove one or more flags.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `f` | <ApiLink name="lv_obj_flag_t" /> | OR-ed values from [`lv_obj_flag_t`](core/lv_obj_h#lv_obj_flag_t) to update. |
+| `v` | `bool` | true: add the flags; false: remove the flags |
+
+---
+
+{#lv_obj_add_state}
+### lv_obj_add_state
+
+```c
+void lv_obj_add_state(lv_obj_t *obj, lv_state_t state)
+```
+
+Add one or more states to the object. The other state bits will remain unchanged. If specified in the styles, transition animation will be started from the previous state to the current.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `state` | <ApiLink name="lv_state_t" /> | the states to add. E.g `LV_STATE_PRESSED | LV_STATE_FOCUSED` |
+
+---
+
+{#lv_obj_remove_state}
+### lv_obj_remove_state
+
+```c
+void lv_obj_remove_state(lv_obj_t *obj, lv_state_t state)
+```
+
+Remove one or more states to the object. The other state bits will remain unchanged. If specified in the styles, transition animation will be started from the previous state to the current.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `state` | <ApiLink name="lv_state_t" /> | the states to add. E.g `LV_STATE_PRESSED | LV_STATE_FOCUSED` |
+
+---
+
+{#lv_obj_set_state}
+### lv_obj_set_state
+
+```c
+void lv_obj_set_state(lv_obj_t *obj, lv_state_t state, bool v)
+```
+
+Add or remove one or more states to the object. The other state bits will remain unchanged.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `state` | <ApiLink name="lv_state_t" /> | the states to add. E.g `LV_STATE_PRESSED | LV_STATE_FOCUSED` |
+| `v` | `bool` | true: add the states; false: remove the states |
+
+---
+
+{#lv_obj_set_user_data}
+### lv_obj_set_user_data
+
+```c
+void lv_obj_set_user_data(lv_obj_t *obj, void *user_data)
+```
+
+Set the user_data field of the object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `user_data` | `void *` | pointer to the new user_data. |
+
+---
+
+{#lv_obj_set_radio_button}
+### lv_obj_set_radio_button
+
+```c
+void lv_obj_set_radio_button(lv_obj_t *obj, bool en)
+```
+
+Allow only one RADIO_BUTTON sibling to be checked
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to a widget |
+| `en` | `bool` | enable or disable radio button behavior |
+
+---
+
+{#lv_obj_has_flag}
+### lv_obj_has_flag
+
+```c
+bool lv_obj_has_flag(const lv_obj_t *obj, lv_obj_flag_t f)
+```
+
+Check if a given flag or all the given flags are set on an object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `f` | <ApiLink name="lv_obj_flag_t" /> | the flag(s) to check (OR-ed values can be used) |
+
+**Returns:** `bool` — true: all flags are set; false: not all flags are set
+
+---
+
+{#lv_obj_has_flag_any}
+### lv_obj_has_flag_any
+
+```c
+bool lv_obj_has_flag_any(const lv_obj_t *obj, lv_obj_flag_t f)
+```
+
+Check if a given flag or any of the flags are set on an object.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `f` | <ApiLink name="lv_obj_flag_t" /> | the flag(s) to check (OR-ed values can be used) |
+
+**Returns:** `bool` — true: at least one flag is set; false: none of the flags are set
+
+---
+
+{#lv_obj_get_state}
+### lv_obj_get_state
+
+```c
+lv_state_t lv_obj_get_state(const lv_obj_t *obj)
+```
+
+Get the state of an object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** <ApiLink name="lv_state_t" /> — the state (OR-ed values from [`lv_state_t`](core/lv_obj_style_h#lv_state_t))
+
+---
+
+{#lv_obj_has_state}
+### lv_obj_has_state
+
+```c
+bool lv_obj_has_state(const lv_obj_t *obj, lv_state_t state)
+```
+
+Check if the object is in a given state or not.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `state` | <ApiLink name="lv_state_t" /> | a state or combination of states to check |
+
+**Returns:** `bool` — true: `obj` is in `state`; false: `obj` is not in `state`
+
+---
+
+{#lv_obj_is_radio_button}
+### lv_obj_is_radio_button
+
+```c
+bool lv_obj_is_radio_button(const lv_obj_t *obj)
+```
+
+Get whether the object is a radio button
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to a widget |
+
+**Returns:** `bool` — true if radio button behavior is enabled
+
+---
+
+{#lv_obj_get_group}
+### lv_obj_get_group
+
+```c
+lv_group_t * lv_obj_get_group(const lv_obj_t *obj)
+```
+
+Get the group of the object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `lv_group_t *` — the pointer to group of the object
+
+---
+
+{#lv_obj_get_user_data}
+### lv_obj_get_user_data
+
+```c
+void * lv_obj_get_user_data(lv_obj_t *obj)
+```
+
+Get the user_data field of the object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `void *` — the pointer to the user_data of the object
+
+---
+
+{#lv_obj_allocate_spec_attr}
+### lv_obj_allocate_spec_attr
+
+```c
+void lv_obj_allocate_spec_attr(lv_obj_t *obj)
+```
+
+Allocate special data for an object if not allocated yet.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+---
+
+{#lv_obj_check_type}
+### lv_obj_check_type
+
+```c
+bool lv_obj_check_type(const lv_obj_t *obj, const lv_obj_class_t *class_p)
+```
+
+Check the type of obj.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `class_p` | `const lv_obj_class_t *` | a class to check (e.g. `lv_slider_class`) |
+
+**Returns:** `bool` — true: `class_p` is the `obj` class.
+
+---
+
+{#lv_obj_has_class}
+### lv_obj_has_class
+
+```c
+bool lv_obj_has_class(const lv_obj_t *obj, const lv_obj_class_t *class_p)
+```
+
+Check if any object has a given class (type). It checks the ancestor classes too.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+| `class_p` | `const lv_obj_class_t *` | a class to check (e.g. `lv_slider_class`) |
+
+**Returns:** `bool` — true: `obj` has the given class
+
+---
+
+{#lv_obj_get_class}
+### lv_obj_get_class
+
+```c
+const lv_obj_class_t * lv_obj_get_class(const lv_obj_t *obj)
+```
+
+Get the class (type) of the object
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `const lv_obj_class_t *` — the class (type) of the object
+
+---
+
+{#lv_obj_is_valid}
+### lv_obj_is_valid
+
+```c
+bool lv_obj_is_valid(const lv_obj_t *obj)
+```
+
+Check if any object is still "alive".
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | `const `<ApiLink name="lv_obj_t" />` *` | pointer to an object |
+
+**Returns:** `bool` — true: valid
+
+---
+
+{#lv_obj_null_on_delete}
+### lv_obj_null_on_delete
+
+```c
+void lv_obj_null_on_delete(lv_obj_t **obj_ptr)
+```
+
+Utility to set an object reference to NULL when it gets deleted. The reference should be in a location that will not become invalid during the object's lifetime, i.e. static or allocated.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj_ptr` | <ApiLink name="lv_obj_t" />` **` | a pointer to a pointer to an object |
+
+---
+
+{#lv_obj_add_screen_load_event}
+### lv_obj_add_screen_load_event
+
+```c
+void lv_obj_add_screen_load_event(lv_obj_t *obj, lv_event_code_t trigger, lv_obj_t *screen, lv_screen_load_anim_t anim_type, uint32_t duration, uint32_t delay)
+```
+
+Add an event handler to a widget that will load a screen on a trigger.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to widget which should load the screen |
+| `trigger` | <ApiLink name="lv_event_code_t" /> | an event code, e.g. [`LV_EVENT_CLICKED`](misc/lv_event_h#lv_event_code_t) |
+| `screen` | <ApiLink name="lv_obj_t" />` *` | the screen to load (must be a valid widget) |
+| `anim_type` | `lv_screen_load_anim_t` | element of `lv_screen_load_anim_t` the screen load animation |
+| `duration` | `uint32_t` | duration of the animation in milliseconds |
+| `delay` | `uint32_t` | delay before the screen load in milliseconds |
+
+---
+
+{#lv_obj_add_screen_create_event}
+### lv_obj_add_screen_create_event
+
+```c
+void lv_obj_add_screen_create_event(lv_obj_t *obj, lv_event_code_t trigger, lv_screen_create_cb_t screen_create_cb, lv_screen_load_anim_t anim_type, uint32_t duration, uint32_t delay)
+```
+
+Add an event handler to a widget that will create a screen on a trigger. The created screen will be deleted when it's unloaded
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to widget which should load the screen |
+| `trigger` | <ApiLink name="lv_event_code_t" /> | an event code, e.g. [`LV_EVENT_CLICKED`](misc/lv_event_h#lv_event_code_t) |
+| `screen_create_cb` | `lv_screen_create_cb_t` | a callback to create the screen, e.g. `[lv_obj_t](misc/lv_types_h#lv_obj_t) * myscreen_create(void)` |
+| `anim_type` | `lv_screen_load_anim_t` | element of `lv_screen_load_anim_t` the screen load animation |
+| `duration` | `uint32_t` | duration of the animation in milliseconds |
+| `delay` | `uint32_t` | delay before the screen load in milliseconds |
+
+---
+
+{#lv_obj_add_play_timeline_event}
+### lv_obj_add_play_timeline_event
+
+```c
+void lv_obj_add_play_timeline_event(lv_obj_t *obj, lv_event_code_t trigger, lv_anim_timeline_t *at, uint32_t delay, bool reverse)
+```
+
+Play a timeline animation on a trigger
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" />` *` | pointer to widget which should trigger playing the animation |
+| `trigger` | <ApiLink name="lv_event_code_t" /> | an event code, e.g. [`LV_EVENT_CLICKED`](misc/lv_event_h#lv_event_code_t) |
+| `at` | `lv_anim_timeline_t *` | pointer to an animation timeline |
+| `delay` | `uint32_t` | wait time before starting the animation |
+| `reverse` | `bool` | true: play in reverse |
+
+---
+
+## Enums
+
+{#lv_obj_flag_t}
+### lv_obj_flag_t
+
+On/Off features controlling the object's behavior. OR-ed values are possible
+
+Note: update obj flags corresponding properties below whenever add/remove flags or change bit definition of flags.
+
+| Value | Description |
+|-------|-------------|
+| `LV_OBJ_FLAG_HIDDEN` = (1u << 0) | Make the object hidden. (Like it wasn't there at all) |
+| `LV_OBJ_FLAG_CLICKABLE` = (1u << 1) | Make the object clickable by the input devices |
+| `LV_OBJ_FLAG_CLICK_FOCUSABLE` = (1u << 2) | Add focused state to the object when clicked |
+| `LV_OBJ_FLAG_CHECKABLE` = (1u << 3) | Toggle checked state when the object is clicked |
+| `LV_OBJ_FLAG_SCROLLABLE` = (1u << 4) | Make the object scrollable |
+| `LV_OBJ_FLAG_SCROLL_ELASTIC` = (1u << 5) | Allow scrolling inside but with slower speed |
+| `LV_OBJ_FLAG_SCROLL_MOMENTUM` = (1u << 6) | Make the object scroll further when "thrown" |
+| `LV_OBJ_FLAG_SCROLL_ONE` = (1u << 7) | Allow scrolling only one snappable children |
+| `LV_OBJ_FLAG_SCROLL_CHAIN_HOR` = (1u << 8) | Allow propagating the horizontal scroll to a parent |
+| `LV_OBJ_FLAG_SCROLL_CHAIN_VER` = (1u << 9) | Allow propagating the vertical scroll to a parent |
+| `LV_OBJ_FLAG_SCROLL_CHAIN` = (LV_OBJ_FLAG_SCROLL_CHAIN_HOR | LV_OBJ_FLAG_SCROLL_CHAIN_VER) |  |
+| `LV_OBJ_FLAG_SCROLL_ON_FOCUS` = (1u << 10) | Automatically scroll object to make it visible when focused |
+| `LV_OBJ_FLAG_SCROLL_WITH_ARROW` = (1u << 11) | Allow scrolling the focused object with arrow keys |
+| `LV_OBJ_FLAG_SNAPPABLE` = (1u << 12) | If scroll snap is enabled on the parent it can snap to this object |
+| `LV_OBJ_FLAG_PRESS_LOCK` = (1u << 13) | Keep the object pressed even if the press slid from the object |
+| `LV_OBJ_FLAG_EVENT_BUBBLE` = (1u << 14) | Propagate the events to the parent too |
+| `LV_OBJ_FLAG_GESTURE_BUBBLE` = (1u << 15) | Propagate the gestures to the parent |
+| `LV_OBJ_FLAG_ADV_HITTEST` = (1u << 16) | Allow performing more accurate hit (click) test. E.g. consider rounded corners. |
+| `LV_OBJ_FLAG_IGNORE_LAYOUT` = (1u << 17) | Make the object not positioned by the layouts |
+| `LV_OBJ_FLAG_FLOATING` = (1u << 18) | Do not scroll the object when the parent scrolls and ignore layout |
+| `LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS` = (1u << 19) | Send [`LV_EVENT_DRAW_TASK_ADDED`](misc/lv_event_h#lv_event_code_t) events |
+| `LV_OBJ_FLAG_OVERFLOW_VISIBLE` = (1u << 20) | Do not clip the children to the parent's ext draw size |
+| `LV_OBJ_FLAG_EVENT_TRICKLE` = (1u << 21) | Propagate the events to the children too |
+| `LV_OBJ_FLAG_STATE_TRICKLE` = (1u << 22) | Propagate the states to the children too |
+| `LV_OBJ_FLAG_LAYOUT_1` = (1u << 23) | Custom flag, free to use by layouts |
+| `LV_OBJ_FLAG_LAYOUT_2` = (1u << 24) | Custom flag, free to use by layouts |
+| `LV_OBJ_FLAG_FLEX_IN_NEW_TRACK` = LV_OBJ_FLAG_LAYOUT_1 | Start a new flex track on this item |
+| `LV_OBJ_FLAG_WIDGET_1` = (1u << 25) | Custom flag, free to use by widget |
+| `LV_OBJ_FLAG_WIDGET_2` = (1u << 26) | Custom flag, free to use by widget |
+| `LV_OBJ_FLAG_USER_1` = (1u << 27) | Custom flag, free to use by user |
+| `LV_OBJ_FLAG_USER_2` = (1u << 28) | Custom flag, free to use by user |
+| `LV_OBJ_FLAG_USER_3` = (1u << 29) | Custom flag, free to use by user |
+| `LV_OBJ_FLAG_USER_4` = (1u << 30) | Custom flag, free to use by user |
+
+---
+
+## Macros
+
+{#LV_ASSERT_OBJ}
+### LV_ASSERT_OBJ
+
+```c
+#define LV_ASSERT_OBJ(obj_p, obj_class) \
+    LV_ASSERT_NULL(obj_p)
+```
+
+---
+
+{#LV_TRACE_OBJ_CREATE}
+### LV_TRACE_OBJ_CREATE
+
+```c
+#define LV_TRACE_OBJ_CREATE(...)
+```
+
+---
+
+## Variables
+
+{#lv_obj_class}
+### lv_obj_class
+
+```c
+const lv_obj_class_t lv_obj_class
+```
+
+Make the base object's class publicly available.
+
+---

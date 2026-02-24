@@ -1,0 +1,13 @@
+{
+  "title": "Span",
+  "pages": [
+    {
+      "slug": "lv_span_h",
+      "title": "lv_span.h"
+    },
+    {
+      "slug": "lv_span_private_h",
+      "title": "lv_span_private.h"
+    }
+  ]
+}

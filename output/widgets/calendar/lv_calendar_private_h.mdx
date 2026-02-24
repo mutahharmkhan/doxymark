@@ -1,0 +1,25 @@
+---
+title: lv_calendar_private.h
+description: API reference for lv_calendar_private.h
+---
+
+## Structs
+
+{#_lv_calendar_t}
+### _lv_calendar_t
+
+Data of calendar
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `obj` | <ApiLink name="lv_obj_t" /> |  |
+| `btnm` | <ApiLink name="lv_obj_t" />` *` |  |
+| `today` | <ApiLink name="lv_calendar_date_t" /> | Date of today |
+| `showed_date` | <ApiLink name="lv_calendar_date_t" /> | Currently visible month (day is ignored) |
+| `highlighted_dates` | <ApiLink name="lv_calendar_date_t" />` *` | Apply different style on these days (pointer to user-defined array) |
+| `highlighted_dates_num` | `size_t` | Number of elements in `highlighted_days` |
+| `map` | `const char *` |  |
+| `use_chinese_calendar` | `bool` |  |
+| `nums` | `char` | 7 * 6: A week has 7 days, and the calendar displays 6 weeks in total. 20: Including the number of dates, line breaks, names for each day, and reserving several spaces for addresses. |
+
+---
