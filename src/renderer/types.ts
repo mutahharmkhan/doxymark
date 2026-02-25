@@ -23,6 +23,8 @@ export interface DirectoryEntry {
   fileName: string;
   title: string;
   kind: string;
+  /** True if this entry represents a subdirectory rather than a leaf file */
+  isDirectory?: boolean;
 }
 
 export interface ApiCounts {
@@ -40,6 +42,8 @@ export interface DirectoryIndexEntry {
   kind: string;
   brief: string;
   counts: ApiCounts;
+  /** True if this entry represents a subdirectory rather than a leaf file */
+  isDirectory?: boolean;
 }
 
 export interface TemplateSet {

@@ -131,14 +131,6 @@ export const fumadocsPreset: TemplateSet = {
   function(fn: DoxygenFunction, ctx: RenderContext): string {
     const parts: string[] = [];
 
-    parts.push(this.anchor(fn.name));
-    parts.push(`### ${fn.name}`);
-    parts.push("");
-    parts.push(hasCppAttributes(fn) ? "```cpp" : "```c");
-    parts.push(formatSignature(fn));
-    parts.push("```");
-    parts.push("");
-
     const desc = renderDescription(fn.brief, fn.description);
     if (desc) {
       parts.push(desc);
@@ -150,23 +142,36 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("");
     }
 
+    parts.push(hasCppAttributes(fn) ? "```cpp" : "```c");
+    parts.push(formatSignature(fn));
+    parts.push("```");
+    parts.push("");
+
     if (fn.params.length > 0) {
+      const hasAnyParamDesc = fn.params.some((p) => !!p.description);
       parts.push("**Parameters:**");
       parts.push("");
-      parts.push("| Name | Type | Description |");
-      parts.push("|------|------|-------------|");
+      if (hasAnyParamDesc) {
+        parts.push("| Name | Type | Description |");
+        parts.push("|------|------|-------------|");
+      } else {
+        parts.push("| Name | Type |");
+        parts.push("|------|------|");
+      }
       for (const param of fn.params) {
         const isVariadic = param.name === "..." || (param.type.text === "..." && !param.name);
         if (isVariadic) {
           const desc = param.description || "";
-          parts.push(`| \`...\` | | ${desc} |`);
+          parts.push(hasAnyParamDesc ? `| \`...\` | | ${desc} |` : `| \`...\` | |`);
           continue;
         }
         const dirPrefix = param.direction ? `**[${param.direction}]** ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
         const desc = param.description || "";
         parts.push(
-          `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`,
+          hasAnyParamDesc
+            ? `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`
+            : `| ${dirPrefix}\`${param.name}\` | ${typeText} |`,
         );
       }
       parts.push("");
@@ -252,9 +257,6 @@ export const fumadocsPreset: TemplateSet = {
   enum(en: DoxygenEnum, ctx: RenderContext): string {
     const parts: string[] = [];
 
-    parts.push(this.anchor(en.name));
-    parts.push(`### ${en.name}`);
-    parts.push("");
 
     const desc = renderDescription(en.brief, en.description);
     if (desc) {
@@ -263,12 +265,20 @@ export const fumadocsPreset: TemplateSet = {
     }
 
     if (en.values.length > 0) {
-      parts.push("| Name | Value | Description |");
-      parts.push("|------|-------|-------------|");
+      const hasAnyValue = en.values.some((v) => !!v.initializer);
+      const hasAnyDesc = en.values.some((v) => !!(v.brief || v.description));
+
+      const cols = ["Name"];
+      if (hasAnyValue) cols.push("Value");
+      if (hasAnyDesc) cols.push("Description");
+
+      parts.push("| " + cols.join(" | ") + " |");
+      parts.push("|" + cols.map(() => "------").join("|") + "|");
       for (const val of en.values) {
-        const valDesc = val.brief || val.description || "";
-        const value = val.initializer ? `\`${val.initializer.replace(/^=\s*/, "")}\`` : "";
-        parts.push(`| \`${val.name}\` | ${value} | ${valDesc} |`);
+        const cells = [`\`${val.name}\``];
+        if (hasAnyValue) cells.push(val.initializer ? `\`${val.initializer.replace(/^=\s*/, "").replace(/\|/g, "\\|")}\`` : "");
+        if (hasAnyDesc) cells.push(val.brief || val.description || "");
+        parts.push("| " + cells.join(" | ") + " |");
       }
       parts.push("");
     }
@@ -284,9 +294,6 @@ export const fumadocsPreset: TemplateSet = {
   struct(st: DoxygenStruct, ctx: RenderContext): string {
     const parts: string[] = [];
 
-    parts.push(this.anchor(st.name));
-    parts.push(`### ${st.name}`);
-    parts.push("");
 
     const desc = renderDescription(st.brief, st.description);
     if (desc) {
@@ -328,9 +335,6 @@ export const fumadocsPreset: TemplateSet = {
   macro(mac: DoxygenMacro, ctx: RenderContext): string {
     const parts: string[] = [];
 
-    parts.push(this.anchor(mac.name));
-    parts.push(`### ${mac.name}`);
-    parts.push("");
 
     renderMacroDefinition(mac, parts);
     parts.push("");
@@ -409,9 +413,6 @@ export const fumadocsPreset: TemplateSet = {
   typedef(td: DoxygenTypedef, ctx: RenderContext): string {
     const parts: string[] = [];
 
-    parts.push(this.anchor(td.name));
-    parts.push(`### ${td.name}`);
-    parts.push("");
     parts.push("```c");
     if (td.definition) {
       parts.push(td.definition);
@@ -438,9 +439,6 @@ export const fumadocsPreset: TemplateSet = {
   variable(v: DoxygenVariable, ctx: RenderContext): string {
     const parts: string[] = [];
 
-    parts.push(this.anchor(v.name));
-    parts.push(`### ${v.name}`);
-    parts.push("");
     parts.push("```c");
     parts.push(`${v.type.text} ${v.name}`);
     parts.push("```");
@@ -642,57 +640,34 @@ export const fumadocsPreset: TemplateSet = {
   },
 
   anchor(id: string): string {
-    return `{#${id}}`;
+    return `<span id="${id}" />`;
   },
 
   includesList(includes: IncludeRef[], includedby: IncludeRef[], transitiveIncludes?: Set<string>): string {
     if (includes.length === 0 && includedby.length === 0) return "";
-    const parts: string[] = [];
+
+    const props: string[] = [];
 
     if (includes.length > 0) {
-      parts.push("## Includes");
-      parts.push("");
-      for (const inc of includes) {
-        const bracket = inc.local ? `"${inc.name}"` : `<${inc.name}>`;
-        if (inc.path) {
-          parts.push(`- <ApiLink name="${inc.name}">${bracket}</ApiLink>`);
-        } else {
-          parts.push(`- ${bracket}`);
-        }
-      }
-      parts.push("");
-
-      // Transitive includes in a collapsible section
-      if (transitiveIncludes && transitiveIncludes.size > 0) {
-        const directNames = new Set(includes.map((i) => i.name));
-        const transitive = [...transitiveIncludes].filter((n) => !directNames.has(n)).sort();
-        if (transitive.length > 0) {
-          parts.push(`<Collapsible title="Transitive Includes (${transitive.length})">`);
-          parts.push("");
-          for (const name of transitive) {
-            parts.push(`- ${name}`);
-          }
-          parts.push("");
-          parts.push("</Collapsible>");
-          parts.push("");
-        }
-      }
+      const names = includes.map((inc) => `"${inc.name}"`);
+      props.push(`  includes={[${names.join(", ")}]}`);
     }
 
     if (includedby.length > 0) {
-      parts.push("## Included by");
-      parts.push("");
-      for (const inc of includedby) {
-        if (inc.path) {
-          parts.push(`- <ApiLink name="${inc.name}" />`);
-        } else {
-          parts.push(`- ${inc.name}`);
-        }
-      }
-      parts.push("");
+      const names = includedby.map((inc) => `"${inc.name}"`);
+      props.push(`  includedBy={[${names.join(", ")}]}`);
     }
 
-    return parts.join("\n");
+    if (transitiveIncludes && transitiveIncludes.size > 0) {
+      const directNames = new Set(includes.map((i) => i.name));
+      const transitive = [...transitiveIncludes].filter((n) => !directNames.has(n)).sort();
+      if (transitive.length > 0) {
+        const names = transitive.map((n) => `"${n}"`);
+        props.push(`  transitiveIncludes={[${names.join(", ")}]}`);
+      }
+    }
+
+    return `## Dependencies\n\n<FileIncludes\n${props.join("\n")}\n/>`;
   },
 
   memberWrapper(kind: string, name: string, content: string): string {
@@ -703,14 +678,14 @@ export const fumadocsPreset: TemplateSet = {
   functionGroupTabs(groups: FunctionGroup[], ctx: RenderContext): string {
     const items = groups.map(g => g.label);
     const parts: string[] = [];
-    parts.push(`<Tabs items={${JSON.stringify(items)}}>`);
+    parts.push(`<ApiTabs items={${JSON.stringify(items)}}>`);
     for (const group of groups) {
-      parts.push(`<Tab value="${group.label}">`);
+      parts.push(`<ApiTab value="${group.label}">`);
       parts.push("");
       parts.push(group.rendered.join("\n"));
-      parts.push("</Tab>");
+      parts.push("</ApiTab>");
     }
-    parts.push("</Tabs>");
+    parts.push("</ApiTabs>");
     return parts.join("\n");
   },
 
@@ -733,8 +708,12 @@ export const fumadocsPreset: TemplateSet = {
   },
 
   directoryMeta(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null {
-    const sorted = [...entries].sort((a, b) => a.fileName.localeCompare(b.fileName));
-    const pages = sorted.map((e) => ({ slug: e.fileName, title: e.title }));
+    const dirs = entries.filter((e) => e.isDirectory).sort((a, b) => a.fileName.localeCompare(b.fileName));
+    const leafFiles = entries.filter((e) => !e.isDirectory).sort((a, b) => a.fileName.localeCompare(b.fileName));
+    const pages: (string | { slug: string; title: string })[] = [
+      ...dirs.map((e) => e.fileName),
+      ...leafFiles.map((e) => ({ slug: e.fileName, title: e.title })),
+    ];
 
     const meta: Record<string, unknown> = {};
     if (dirPath !== ".") {
@@ -775,13 +754,13 @@ export const fumadocsPreset: TemplateSet = {
     return ` <CallbackSignature name="${name}" signature="${signature.replace(/"/g, "&quot;")}" />`;
   },
 
-  relatedHeaders(currentName: string, pairedPath: string, currentIsPrivate: boolean): string {
+  relatedHeaders(currentName: string, _pairedPath: string, currentIsPrivate: boolean): string {
     if (currentIsPrivate) {
       const publicName = currentName.replace("_private.h", ".h");
-      return `<RelatedHeaders name="${publicName}" path="${pairedPath}" isPrivate={true} />`;
+      return `<RelatedHeaders name="${publicName}" isPrivate={true} />`;
     }
     const privateName = currentName.replace(".h", "_private.h");
-    return `<RelatedHeaders name="${privateName}" path="${pairedPath}" isPrivate={false} />`;
+    return `<RelatedHeaders name="${privateName}" isPrivate={false} />`;
   },
 
   sourceLink(location: SourceLocation, baseUrl: string): string {
@@ -794,37 +773,59 @@ export const fumadocsPreset: TemplateSet = {
     const sorted = [...entries].sort((a, b) => a.fileName.localeCompare(b.fileName));
     const dirName = dirPath === "." ? "API Reference" : capitalize(dirPath.split("/").pop() || dirPath);
 
+    const subdirs = sorted.filter((e) => e.isDirectory);
+    const leafFiles = sorted.filter((e) => !e.isDirectory);
+
     const parts: string[] = [];
     parts.push("---");
     parts.push(`title: ${dirName}`);
     parts.push(`description: API reference for the ${dirName.toLowerCase()} module`);
     parts.push("---");
     parts.push("");
-    parts.push("<ModuleOverview>");
-    parts.push("");
-    const hasAnyDescription = sorted.some((e) => !!e.brief);
-    if (hasAnyDescription) {
-      parts.push("| Header | Description | Functions | Types |");
-      parts.push("|--------|-------------|-----------|-------|");
-      for (const entry of sorted) {
-        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
-        parts.push(
-          `| <ApiLink name="${entry.title}" /> | ${entry.brief || ""} | ${entry.counts.functions} | ${types} |`,
-        );
+
+    // List subdirectories
+    if (subdirs.length > 0) {
+      parts.push("## Modules");
+      parts.push("");
+      const currentDir = dirPath.split("/").pop() || dirPath;
+      for (const sub of subdirs) {
+        parts.push(`- [${sub.title}](./${currentDir}/${sub.fileName})`);
       }
-    } else {
-      parts.push("| Header | Functions | Types |");
-      parts.push("|--------|-----------|-------|");
-      for (const entry of sorted) {
-        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
-        parts.push(
-          `| <ApiLink name="${entry.title}" /> | ${entry.counts.functions} | ${types} |`,
-        );
-      }
+      parts.push("");
     }
-    parts.push("");
-    parts.push("</ModuleOverview>");
-    parts.push("");
+
+    // List leaf header files
+    if (leafFiles.length > 0) {
+      if (subdirs.length > 0) {
+        parts.push("## Headers");
+        parts.push("");
+      }
+      parts.push("<ModuleOverview>");
+      parts.push("");
+      const hasAnyDescription = leafFiles.some((e) => !!e.brief);
+      if (hasAnyDescription) {
+        parts.push("| Header | Description | Functions | Types |");
+        parts.push("|--------|-------------|-----------|-------|");
+        for (const entry of leafFiles) {
+          const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+          parts.push(
+            `| <ApiLink name="${entry.title}" /> | ${entry.brief || ""} | ${entry.counts.functions} | ${types} |`,
+          );
+        }
+      } else {
+        parts.push("| Header | Functions | Types |");
+        parts.push("|--------|-----------|-------|");
+        for (const entry of leafFiles) {
+          const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+          parts.push(
+            `| <ApiLink name="${entry.title}" /> | ${entry.counts.functions} | ${types} |`,
+          );
+        }
+      }
+      parts.push("");
+      parts.push("</ModuleOverview>");
+      parts.push("");
+    }
 
     const indexPath = dirPath === "." ? "index.mdx" : `${dirPath}/index.mdx`;
     return { path: indexPath, content: parts.join("\n") };

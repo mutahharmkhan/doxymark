@@ -289,6 +289,7 @@ export function buildSymbolIndex(compounds: DoxygenCompound[], collector: Warnin
 
 function indexFileCompound(file: DoxygenFile, refidMap: Record<string, string>, setIndex: SetIndex): void {
   const pagePath = filePathToPagePath(file.path);
+  setIndex(file.name, { path: pagePath, anchor: "", kind: "header" });
   refidMap[file.compoundId] = pagePath;
   indexMembersList(file, pagePath, setIndex, refidMap);
 }

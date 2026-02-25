@@ -32,6 +32,11 @@ import type {
 /** Threshold: skip TypeUsedBy for types referenced from more than this many files */
 const TYPE_USED_BY_FILE_THRESHOLD = 30;
 
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+
 function resolveAnchors(content: string, templates: TemplateSet): string {
   return content.replace(/\{\{dxanchor:([^}]+)\}\}/g, (_, id) => templates.anchor(id));
 }
@@ -102,11 +107,76 @@ export function render(
     }
   }
 
+  // Ensure every ancestor directory also has entries in dirMap/dirIndexMap.
+  // e.g. if we have "widgets/arc" and "widgets/bar", ensure "widgets" and "." exist
+  // with subdirectory entries pointing to "arc" and "bar".
+  const allDirs = new Set(dirMap.keys());
+  for (const dirPath of [...allDirs]) {
+    let current = dirPath;
+    while (current.includes("/")) {
+      const parentSlash = current.lastIndexOf("/");
+      const parentPath = parentSlash >= 0 ? current.substring(0, parentSlash) : ".";
+      const childName = parentSlash >= 0 ? current.substring(parentSlash + 1) : current;
+
+      if (!dirMap.has(parentPath)) {
+        dirMap.set(parentPath, []);
+      }
+      const parentEntries = dirMap.get(parentPath)!;
+      if (!parentEntries.some((e) => e.fileName === childName && e.isDirectory)) {
+        const childTitle = capitalize(childName);
+        parentEntries.push({ fileName: childName, title: childTitle, kind: "directory", isDirectory: true });
+      }
+
+      if (!dirIndexMap.has(parentPath)) {
+        dirIndexMap.set(parentPath, []);
+      }
+      const parentIndexEntries = dirIndexMap.get(parentPath)!;
+      if (!parentIndexEntries.some((e) => e.fileName === childName && e.isDirectory)) {
+        const childTitle = capitalize(childName);
+        parentIndexEntries.push({
+          fileName: childName,
+          title: childTitle,
+          kind: "directory",
+          brief: "",
+          counts: { functions: 0, enums: 0, structs: 0, typedefs: 0, macros: 0, variables: 0 },
+          isDirectory: true,
+        });
+      }
+
+      current = parentPath;
+    }
+    // Also ensure the root "." knows about top-level directories
+    if (dirPath !== "." && !dirPath.includes("/")) {
+      if (!dirMap.has(".")) {
+        dirMap.set(".", []);
+      }
+      const rootEntries = dirMap.get(".")!;
+      if (!rootEntries.some((e) => e.fileName === dirPath && e.isDirectory)) {
+        rootEntries.push({ fileName: dirPath, title: capitalize(dirPath), kind: "directory", isDirectory: true });
+      }
+
+      if (!dirIndexMap.has(".")) {
+        dirIndexMap.set(".", []);
+      }
+      const rootIndexEntries = dirIndexMap.get(".")!;
+      if (!rootIndexEntries.some((e) => e.fileName === dirPath && e.isDirectory)) {
+        rootIndexEntries.push({
+          fileName: dirPath,
+          title: capitalize(dirPath),
+          kind: "directory",
+          brief: "",
+          counts: { functions: 0, enums: 0, structs: 0, typedefs: 0, macros: 0, variables: 0 },
+          isDirectory: true,
+        });
+      }
+    }
+  }
+
   if (templates.directoryMeta) {
     for (const [dirPath, entries] of dirMap) {
       const metaFile = templates.directoryMeta(dirPath, entries);
       if (metaFile) {
-        // If we're generating directory index pages, prepend "index" to the pages array in meta.json
+        // If we're generating directory index pages, prepend "index" to the pages array
         if (templates.directoryIndex && dirIndexMap.has(dirPath)) {
           try {
             const meta = JSON.parse(metaFile.content);
@@ -263,7 +333,7 @@ function renderMemberSections(
         sections.push(templates.sectionHeading(spec.title, 2));
         sections.push("");
         const groups: FunctionGroup[] = nonEmpty.map((label) => ({
-          label,
+          label: `${label} (${grouped[label].length})`,
           rendered: grouped[label],
         }));
         sections.push(templates.functionGroupTabs(groups, ctx));
@@ -441,7 +511,11 @@ function renderFile(
     }
   }
 
-  // Include dependency lists (with transitive includes)
+  // Member group headings + grouped members, then ungrouped
+  const memberSections = renderMemberSectionsWithGroups(templates, ctx, file, options);
+  sections.push(...memberSections);
+
+  // Include dependency lists at the end of the page
   if (templates.includesList) {
     const transitiveIncludes = analysis.transitiveIncludes.get(file.name);
     const includesSection = templates.includesList(file.includes, file.includedby, transitiveIncludes);
@@ -449,10 +523,6 @@ function renderFile(
       sections.push(includesSection);
     }
   }
-
-  // Member group headings + grouped members, then ungrouped
-  const memberSections = renderMemberSectionsWithGroups(templates, ctx, file, options);
-  sections.push(...memberSections);
 
   if (sections.length === 0) return null;
 

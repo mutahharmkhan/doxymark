@@ -59,13 +59,13 @@ describe("renderer", () => {
     expect(objFile!.content).toContain('<a id="lv_obj_create"></a>');
   });
 
-  it("should produce {#id} anchors in Fumadocs preset", async () => {
+  it("should produce ApiMember wrappers with name in Fumadocs preset", async () => {
     const parseResult = await parse(FIXTURES_DIR);
     const output = render(parseResult, fumadocsPreset);
 
     const objFile = output.files.find((f) => f.path.includes("lv_obj"));
     expect(objFile).toBeDefined();
-    expect(objFile!.content).toContain("{#lv_obj_create}");
+    expect(objFile!.content).toContain('<ApiMember kind="function" name="lv_obj_create">');
   });
 });
 
@@ -95,8 +95,8 @@ describe("fumadocsPreset", () => {
     expect(result).toBe('<ApiLink name="lv_obj_t" />');
   });
 
-  it("should format anchors as {#id}", () => {
-    expect(fumadocsPreset.anchor("test-id")).toBe("{#test-id}");
+  it("should format anchors as span id", () => {
+    expect(fumadocsPreset.anchor("test-id")).toBe('<span id="test-id" />');
   });
 });
 
@@ -661,13 +661,15 @@ describe("fumadocs meta.json generation", () => {
       expect(parsed.pages).toBeDefined();
       expect(Array.isArray(parsed.pages)).toBe(true);
       for (const entry of parsed.pages) {
-        // "index" string entry is valid for directory index pages
+        // Directories are plain strings, leaf files are { slug, title } objects
         if (typeof entry === "string") {
-          expect(entry).toBe("index");
-          continue;
+          expect(entry.length).toBeGreaterThan(0);
+        } else {
+          expect(entry).toHaveProperty("slug");
+          expect(entry).toHaveProperty("title");
+          expect(entry.slug.length).toBeGreaterThan(0);
+          expect(entry.title.length).toBeGreaterThan(0);
         }
-        expect(entry).toHaveProperty("slug");
-        expect(entry).toHaveProperty("title");
       }
     }
   });
@@ -1260,10 +1262,10 @@ describe("auto-group functions", () => {
     const result = render(makeParseResult(functions), fumadocsPreset, { autoGroupFunctions: true });
     const file = result.files.find(f => f.path.includes("test"));
     expect(file).toBeDefined();
-    expect(file!.content).toContain('<Tabs items=');
-    expect(file!.content).toContain('<Tab value="Setters">');
-    expect(file!.content).toContain('<Tab value="Getters">');
-    expect(file!.content).toContain('<Tab value="Other">');
+    expect(file!.content).toContain('<ApiTabs items=');
+    expect(file!.content).toContain('<ApiTab value="Setters (1)">');
+    expect(file!.content).toContain('<ApiTab value="Getters (1)">');
+    expect(file!.content).toContain('<ApiTab value="Other (1)">');
     expect(file!.content).toContain("lv_arc_set_start_angle");
     expect(file!.content).toContain("lv_arc_get_angle_start");
     expect(file!.content).toContain("lv_arc_create");
@@ -1278,9 +1280,9 @@ describe("auto-group functions", () => {
     const result = render(makeParseResult(functions), markdownTemplates, { autoGroupFunctions: true });
     const file = result.files.find(f => f.path.includes("test"));
     expect(file).toBeDefined();
-    expect(file!.content).toContain("### Setters");
-    expect(file!.content).toContain("### Getters");
-    expect(file!.content).toContain("### Other");
+    expect(file!.content).toContain("### Setters (1)");
+    expect(file!.content).toContain("### Getters (1)");
+    expect(file!.content).toContain("### Other (1)");
   });
 
   it("should skip grouping when only one category exists", () => {
@@ -1291,8 +1293,8 @@ describe("auto-group functions", () => {
     const result = render(makeParseResult(functions), fumadocsPreset, { autoGroupFunctions: true });
     const file = result.files.find(f => f.path.includes("test"));
     expect(file).toBeDefined();
-    expect(file!.content).not.toContain("<Tabs");
-    expect(file!.content).not.toContain("<Tab");
+    expect(file!.content).not.toContain("<ApiTabs");
+    expect(file!.content).not.toContain("<ApiTab");
     expect(file!.content).toContain("lv_arc_get_angle");
     expect(file!.content).toContain("lv_arc_get_value");
   });
@@ -1306,8 +1308,8 @@ describe("auto-group functions", () => {
     const result = render(makeParseResult(functions), fumadocsPreset);
     const file = result.files.find(f => f.path.includes("test"));
     expect(file).toBeDefined();
-    expect(file!.content).not.toContain("<Tabs");
-    expect(file!.content).not.toContain("<Tab");
+    expect(file!.content).not.toContain("<ApiTabs");
+    expect(file!.content).not.toContain("<ApiTab");
   });
 
   it("should omit empty groups from tabs", () => {
@@ -1318,9 +1320,9 @@ describe("auto-group functions", () => {
     const result = render(makeParseResult(functions), fumadocsPreset, { autoGroupFunctions: true });
     const file = result.files.find(f => f.path.includes("test"));
     expect(file).toBeDefined();
-    expect(file!.content).toContain('<Tab value="Setters">');
-    expect(file!.content).toContain('<Tab value="Other">');
-    expect(file!.content).not.toContain('<Tab value="Getters">');
+    expect(file!.content).toContain('<ApiTab value="Setters (1)">');
+    expect(file!.content).toContain('<ApiTab value="Other (1)">');
+    expect(file!.content).not.toContain('<ApiTab value="Getters');
   });
 });
 
@@ -1803,7 +1805,7 @@ describe("cross-file intelligence features", () => {
 
       const fileA = result.files.find(f => f.path === "a_h.mdx");
       expect(fileA).toBeDefined();
-      expect(fileA!.content).toContain("Transitive Includes");
+      expect(fileA!.content).toContain("transitiveIncludes=");
       expect(fileA!.content).toContain("c.h");
     });
   });

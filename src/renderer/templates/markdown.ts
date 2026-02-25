@@ -63,7 +63,13 @@ export function formatTypeRef(
     if (part !== "" && !isNaN(idx) && idx >= 0 && idx < rendered.length && String(idx) === part) {
       segments.push(rendered[idx]);
     } else if (part) {
-      segments.push(`\`${part}\``);
+      // Use <code> tags for segments with asterisks to prevent MDX parsers
+      // from interpreting * / ** as emphasis/bold syntax
+      if (part.includes("*")) {
+        segments.push(`<code>${part}</code>`);
+      } else {
+        segments.push(`\`${part}\``);
+      }
     }
   }
   return segments.join("");
@@ -187,10 +193,6 @@ export const markdownTemplates: TemplateSet = {
     parts.push(this.anchor(fn.name));
     parts.push(`### ${fn.name}`);
     parts.push("");
-    parts.push(hasCppAttributes(fn) ? "```cpp" : "```c");
-    parts.push(formatSignature(fn));
-    parts.push("```");
-    parts.push("");
 
     const desc = renderDescription(fn.brief, fn.description);
     if (desc) {
@@ -203,24 +205,37 @@ export const markdownTemplates: TemplateSet = {
       parts.push("");
     }
 
+    parts.push(hasCppAttributes(fn) ? "```cpp" : "```c");
+    parts.push(formatSignature(fn));
+    parts.push("```");
+    parts.push("");
+
     if (fn.params.length > 0) {
+      const hasAnyParamDesc = fn.params.some((p) => !!p.description);
       parts.push("**Parameters:**");
       parts.push("");
-      parts.push("| Name | Type | Description |");
-      parts.push("|------|------|-------------|");
+      if (hasAnyParamDesc) {
+        parts.push("| Name | Type | Description |");
+        parts.push("|------|------|-------------|");
+      } else {
+        parts.push("| Name | Type |");
+        parts.push("|------|------|");
+      }
       for (const param of fn.params) {
         // Detect variadic params: name is "..." or type is "..." with empty name
         const isVariadic = param.name === "..." || (param.type.text === "..." && !param.name);
         if (isVariadic) {
           const desc = param.description ? sanitizeForTableCell(param.description) : "";
-          parts.push(`| \`...\` | | ${desc} |`);
+          parts.push(hasAnyParamDesc ? `| \`...\` | | ${desc} |` : `| \`...\` | |`);
           continue;
         }
         const dirPrefix = param.direction ? `**[${param.direction}]** ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
         const desc = param.description ? sanitizeForTableCell(param.description) : "";
         parts.push(
-          `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`,
+          hasAnyParamDesc
+            ? `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`
+            : `| ${dirPrefix}\`${param.name}\` | ${typeText} |`,
         );
       }
       parts.push("");
@@ -319,13 +334,22 @@ export const markdownTemplates: TemplateSet = {
     }
 
     if (en.values.length > 0) {
-      parts.push("| Name | Value | Description |");
-      parts.push("|------|-------|-------------|");
+      const hasAnyValue = en.values.some((v) => !!v.initializer);
+      const hasAnyDesc = en.values.some((v) => !!(v.brief || v.description));
+
+      const cols = ["Name"];
+      if (hasAnyValue) cols.push("Value");
+      if (hasAnyDesc) cols.push("Description");
+
+      parts.push("| " + cols.join(" | ") + " |");
+      parts.push("|" + cols.map(() => "------").join("|") + "|");
       for (const val of en.values) {
         const rawValDesc = val.brief || val.description || "";
         const valDesc = rawValDesc ? sanitizeForTableCell(rawValDesc) : "";
-        const value = val.initializer ? `\`${val.initializer.replace(/^=\s*/, "")}\`` : "";
-        parts.push(`| \`${val.name}\` | ${value} | ${valDesc} |`);
+        const cells = [`\`${val.name}\``];
+        if (hasAnyValue) cells.push(val.initializer ? `\`${val.initializer.replace(/^=\s*/, "").replace(/\|/g, "\\|")}\`` : "");
+        if (hasAnyDesc) cells.push(valDesc);
+        parts.push("| " + cells.join(" | ") + " |");
       }
       parts.push("");
     }
@@ -679,7 +703,7 @@ export const markdownTemplates: TemplateSet = {
       parts.push("## Includes");
       parts.push("");
       for (const inc of includes) {
-        const bracket = inc.local ? `"${inc.name}"` : `<${inc.name}>`;
+        const bracket = inc.local ? `"${inc.name}"` : `\`<${inc.name}>\``;
         if (inc.path) {
           parts.push(`- [${bracket}](${inc.path})`);
         } else {
@@ -785,27 +809,49 @@ export const markdownTemplates: TemplateSet = {
     const sorted = [...entries].sort((a, b) => a.fileName.localeCompare(b.fileName));
     const dirName = dirPath === "." ? "API Reference" : capitalize(dirPath.split("/").pop() || dirPath);
 
+    const subdirs = sorted.filter((e) => e.isDirectory);
+    const leafFiles = sorted.filter((e) => !e.isDirectory);
+
     const parts: string[] = [];
     parts.push(`# ${dirName}`);
     parts.push("");
-    const hasAnyDescription = sorted.some((e) => !!e.brief);
-    if (hasAnyDescription) {
-      parts.push("| Header | Description | Functions | Types |");
-      parts.push("|--------|-------------|-----------|-------|");
-      for (const entry of sorted) {
-        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
-        parts.push(
-          `| [${entry.title}](./${entry.fileName}) | ${entry.brief || ""} | ${entry.counts.functions} | ${types} |`,
-        );
+
+    // List subdirectories
+    if (subdirs.length > 0) {
+      parts.push("## Modules");
+      parts.push("");
+      const currentDir = dirPath.split("/").pop() || dirPath;
+      for (const sub of subdirs) {
+        parts.push(`- [${sub.title}](./${currentDir}/${sub.fileName})`);
       }
-    } else {
-      parts.push("| Header | Functions | Types |");
-      parts.push("|--------|-----------|-------|");
-      for (const entry of sorted) {
-        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
-        parts.push(
-          `| [${entry.title}](./${entry.fileName}) | ${entry.counts.functions} | ${types} |`,
-        );
+      parts.push("");
+    }
+
+    // List leaf header files
+    if (leafFiles.length > 0) {
+      if (subdirs.length > 0) {
+        parts.push("## Headers");
+        parts.push("");
+      }
+      const hasAnyDescription = leafFiles.some((e) => !!e.brief);
+      if (hasAnyDescription) {
+        parts.push("| Header | Description | Functions | Types |");
+        parts.push("|--------|-------------|-----------|-------|");
+        for (const entry of leafFiles) {
+          const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+          parts.push(
+            `| [${entry.title}](./${entry.fileName}) | ${entry.brief || ""} | ${entry.counts.functions} | ${types} |`,
+          );
+        }
+      } else {
+        parts.push("| Header | Functions | Types |");
+        parts.push("|--------|-----------|-------|");
+        for (const entry of leafFiles) {
+          const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+          parts.push(
+            `| [${entry.title}](./${entry.fileName}) | ${entry.counts.functions} | ${types} |`,
+          );
+        }
       }
     }
     parts.push("");
