@@ -14,13 +14,32 @@ import type {
   SymbolIndex,
   SymbolRef,
   IncludeRef,
+  SourceLocation,
   MemberGroup,
 } from "../parser/types.js";
+import type { AnalysisResult, TypeUsageEntry } from "../analyzer/types.js";
 
 export interface DirectoryEntry {
   fileName: string;
   title: string;
   kind: string;
+}
+
+export interface ApiCounts {
+  functions: number;
+  enums: number;
+  structs: number;
+  typedefs: number;
+  macros: number;
+  variables: number;
+}
+
+export interface DirectoryIndexEntry {
+  fileName: string;
+  title: string;
+  kind: string;
+  brief: string;
+  counts: ApiCounts;
 }
 
 export interface TemplateSet {
@@ -40,14 +59,35 @@ export interface TemplateSet {
   symbolRef(ref: SymbolRef, displayText?: string): string;
   sectionHeading(title: string, level: number): string;
   anchor(id: string): string;
-  includesList?(includes: IncludeRef[], includedby: IncludeRef[]): string;
+  includesList?(includes: IncludeRef[], includedby: IncludeRef[], transitiveIncludes?: Set<string>): string;
   memberGroupHeading?(group: MemberGroup): string;
+  memberGroupStart?(group: MemberGroup): string;
+  memberGroupEnd?(): string;
+  memberWrapper?(kind: string, name: string, content: string): string;
+  functionGroupTabs?(groups: FunctionGroup[], ctx: RenderContext): string;
   directoryMeta?(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null;
+  apiSummary?(counts: ApiCounts): string;
+  typeUsedBy?(typeName: string, entries: TypeUsageEntry[]): string;
+  callbackSignature?(name: string, signature: string): string;
+  relatedHeaders?(currentName: string, pairedPath: string, currentIsPrivate: boolean): string;
+  sourceLink?(location: SourceLocation, baseUrl: string): string;
+  directoryIndex?(dirPath: string, entries: DirectoryIndexEntry[]): RenderedFile | null;
 }
 
 export interface RenderContext {
   file: DoxygenFile;
   index: SymbolIndex;
+  analysis?: AnalysisResult;
+}
+
+export interface RenderOptions {
+  autoGroupFunctions?: boolean;
+  sourceUrlBase?: string;
+}
+
+export interface FunctionGroup {
+  label: string;
+  rendered: string[];
 }
 
 export interface RenderedFile {

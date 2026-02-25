@@ -12,9 +12,11 @@ import type {
   DoxygenPageCompound,
   SymbolRef,
   IncludeRef,
+  SourceLocation,
   MemberGroup,
 } from "../../parser/types.js";
-import type { TemplateSet, RenderContext, DirectoryEntry, RenderedFile } from "../types.js";
+import type { TypeUsageEntry } from "../../analyzer/types.js";
+import type { TemplateSet, RenderContext, FunctionGroup, DirectoryEntry, DirectoryIndexEntry, ApiCounts, RenderedFile } from "../types.js";
 import {
   markdownTemplates,
   renderDescription,
@@ -88,7 +90,27 @@ export const fumadocsPreset: TemplateSet = {
 
   page(file: DoxygenFile, renderedSections: string): string {
     const parts: string[] = [];
-    writeFrontmatter(parts, file.name, `API reference for ${file.name}`);
+    parts.push("---");
+    parts.push(`title: ${yamlQuote(file.name)}`);
+    parts.push(`description: ${yamlQuote(`API reference for ${file.name}`)}`);
+
+    const api: Record<string, string[]> = {};
+    if (file.functions.length > 0) api.functions = file.functions.map(f => f.name);
+    if (file.enums.length > 0) api.enums = file.enums.map(e => e.name);
+    if (file.structs.length > 0) api.structs = file.structs.map(s => s.name);
+    if (file.typedefs.length > 0) api.typedefs = file.typedefs.map(t => t.name);
+    if (file.macros.length > 0) api.macros = file.macros.map(m => m.name);
+    if (file.variables.length > 0) api.variables = file.variables.map(v => v.name);
+
+    if (Object.keys(api).length > 0) {
+      parts.push("api:");
+      for (const [key, names] of Object.entries(api)) {
+        parts.push(`  ${key}: [${names.map(n => yamlQuote(n)).join(", ")}]`);
+      }
+    }
+
+    parts.push("---");
+    parts.push("");
 
     const brief = file.brief;
     const description = file.description;
@@ -140,11 +162,11 @@ export const fumadocsPreset: TemplateSet = {
           parts.push(`| \`...\` | | ${desc} |`);
           continue;
         }
-        const dirPrefix = param.direction ? `[${param.direction}] ` : "";
+        const dirPrefix = param.direction ? `**[${param.direction}]** ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
         const desc = param.description || "";
         parts.push(
-          `| \`${dirPrefix}${param.name}\` | ${typeText} | ${desc} |`,
+          `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`,
         );
       }
       parts.push("");
@@ -241,12 +263,12 @@ export const fumadocsPreset: TemplateSet = {
     }
 
     if (en.values.length > 0) {
-      parts.push("| Value | Description |");
-      parts.push("|-------|-------------|");
+      parts.push("| Name | Value | Description |");
+      parts.push("|------|-------|-------------|");
       for (const val of en.values) {
         const valDesc = val.brief || val.description || "";
-        const initializer = val.initializer ? ` ${val.initializer}` : "";
-        parts.push(`| \`${val.name}\`${initializer} | ${valDesc} |`);
+        const value = val.initializer ? `\`${val.initializer.replace(/^=\s*/, "")}\`` : "";
+        parts.push(`| \`${val.name}\` | ${value} | ${valDesc} |`);
       }
       parts.push("");
     }
@@ -440,7 +462,36 @@ export const fumadocsPreset: TemplateSet = {
 
   classPage(cls: DoxygenClassCompound, renderedSections: string, ctx: RenderContext): string {
     const parts: string[] = [];
-    writeFrontmatter(parts, cls.name, `API reference for class ${cls.name}`);
+    parts.push("---");
+    parts.push(`title: ${yamlQuote(cls.name)}`);
+    parts.push(`description: ${yamlQuote(`API reference for class ${cls.name}`)}`);
+
+    const api: Record<string, string[]> = {};
+    for (const section of cls.accessSections) {
+      if (section.functions.length > 0) {
+        api.functions = (api.functions || []).concat(section.functions.map(f => f.name));
+      }
+      if (section.enums.length > 0) {
+        api.enums = (api.enums || []).concat(section.enums.map(e => e.name));
+      }
+      if (section.typedefs.length > 0) {
+        api.typedefs = (api.typedefs || []).concat(section.typedefs.map(t => t.name));
+      }
+      if (section.variables.length > 0) {
+        api.variables = (api.variables || []).concat(section.variables.map(v => v.name));
+      }
+    }
+    if (cls.friends.length > 0) api.friends = cls.friends.map(f => f.name);
+
+    if (Object.keys(api).length > 0) {
+      parts.push("api:");
+      for (const [key, names] of Object.entries(api)) {
+        parts.push(`  ${key}: [${names.map(n => yamlQuote(n)).join(", ")}]`);
+      }
+    }
+
+    parts.push("---");
+    parts.push("");
 
     if (cls.templateParams && cls.templateParams.length > 0) {
       const tpStr = cls.templateParams
@@ -492,7 +543,26 @@ export const fumadocsPreset: TemplateSet = {
 
   namespacePage(ns: DoxygenNamespaceCompound, renderedSections: string, ctx: RenderContext): string {
     const parts: string[] = [];
-    writeFrontmatter(parts, ns.name, `API reference for namespace ${ns.name}`);
+    parts.push("---");
+    parts.push(`title: ${yamlQuote(ns.name)}`);
+    parts.push(`description: ${yamlQuote(`API reference for namespace ${ns.name}`)}`);
+
+    const api: Record<string, string[]> = {};
+    if (ns.functions.length > 0) api.functions = ns.functions.map(f => f.name);
+    if (ns.enums.length > 0) api.enums = ns.enums.map(e => e.name);
+    if (ns.structs.length > 0) api.structs = ns.structs.map(s => s.name);
+    if (ns.typedefs.length > 0) api.typedefs = ns.typedefs.map(t => t.name);
+    if (ns.variables.length > 0) api.variables = ns.variables.map(v => v.name);
+
+    if (Object.keys(api).length > 0) {
+      parts.push("api:");
+      for (const [key, names] of Object.entries(api)) {
+        parts.push(`  ${key}: [${names.map(n => yamlQuote(n)).join(", ")}]`);
+      }
+    }
+
+    parts.push("---");
+    parts.push("");
 
     const desc = renderDescription(ns.brief, ns.description);
     if (desc) {
@@ -514,7 +584,27 @@ export const fumadocsPreset: TemplateSet = {
 
   groupPage(group: DoxygenGroupCompound, renderedSections: string, ctx: RenderContext): string {
     const parts: string[] = [];
-    writeFrontmatter(parts, group.title, `API reference for group ${group.title}`);
+    parts.push("---");
+    parts.push(`title: ${yamlQuote(group.title)}`);
+    parts.push(`description: ${yamlQuote(`API reference for group ${group.title}`)}`);
+
+    const api: Record<string, string[]> = {};
+    if (group.functions.length > 0) api.functions = group.functions.map(f => f.name);
+    if (group.enums.length > 0) api.enums = group.enums.map(e => e.name);
+    if (group.structs.length > 0) api.structs = group.structs.map(s => s.name);
+    if (group.typedefs.length > 0) api.typedefs = group.typedefs.map(t => t.name);
+    if (group.macros.length > 0) api.macros = group.macros.map(m => m.name);
+    if (group.variables.length > 0) api.variables = group.variables.map(v => v.name);
+
+    if (Object.keys(api).length > 0) {
+      parts.push("api:");
+      for (const [key, names] of Object.entries(api)) {
+        parts.push(`  ${key}: [${names.map(n => yamlQuote(n)).join(", ")}]`);
+      }
+    }
+
+    parts.push("---");
+    parts.push("");
 
     const desc = renderDescription(group.brief, group.description);
     if (desc) {
@@ -555,7 +645,7 @@ export const fumadocsPreset: TemplateSet = {
     return `{#${id}}`;
   },
 
-  includesList(includes: IncludeRef[], includedby: IncludeRef[]): string {
+  includesList(includes: IncludeRef[], includedby: IncludeRef[], transitiveIncludes?: Set<string>): string {
     if (includes.length === 0 && includedby.length === 0) return "";
     const parts: string[] = [];
 
@@ -571,6 +661,22 @@ export const fumadocsPreset: TemplateSet = {
         }
       }
       parts.push("");
+
+      // Transitive includes in a collapsible section
+      if (transitiveIncludes && transitiveIncludes.size > 0) {
+        const directNames = new Set(includes.map((i) => i.name));
+        const transitive = [...transitiveIncludes].filter((n) => !directNames.has(n)).sort();
+        if (transitive.length > 0) {
+          parts.push(`<Collapsible title="Transitive Includes (${transitive.length})">`);
+          parts.push("");
+          for (const name of transitive) {
+            parts.push(`- ${name}`);
+          }
+          parts.push("");
+          parts.push("</Collapsible>");
+          parts.push("");
+        }
+      }
     }
 
     if (includedby.length > 0) {
@@ -587,6 +693,34 @@ export const fumadocsPreset: TemplateSet = {
     }
 
     return parts.join("\n");
+  },
+
+  memberWrapper(kind: string, name: string, content: string): string {
+    const trimmed = content.replace(/---\n\n?$/, "");
+    return `<ApiMember kind="${kind}" name="${name}">\n\n${trimmed}\n</ApiMember>\n`;
+  },
+
+  functionGroupTabs(groups: FunctionGroup[], ctx: RenderContext): string {
+    const items = groups.map(g => g.label);
+    const parts: string[] = [];
+    parts.push(`<Tabs items={${JSON.stringify(items)}}>`);
+    for (const group of groups) {
+      parts.push(`<Tab value="${group.label}">`);
+      parts.push("");
+      parts.push(group.rendered.join("\n"));
+      parts.push("</Tab>");
+    }
+    parts.push("</Tabs>");
+    return parts.join("\n");
+  },
+
+  memberGroupStart(group: MemberGroup): string {
+    const title = group.header.replace(/"/g, '\\"');
+    return `<Collapsible title="${title}" defaultOpen>`;
+  },
+
+  memberGroupEnd(): string {
+    return `</Collapsible>`;
   },
 
   memberGroupHeading(group: MemberGroup): string {
@@ -611,5 +745,88 @@ export const fumadocsPreset: TemplateSet = {
 
     const metaPath = dirPath === "." ? "meta.json" : `${dirPath}/meta.json`;
     return { path: metaPath, content: JSON.stringify(meta, null, 2) };
+  },
+
+  apiSummary(counts: ApiCounts): string {
+    const props: string[] = [];
+    if (counts.functions > 0) props.push(`functions={${counts.functions}}`);
+    if (counts.enums > 0) props.push(`enums={${counts.enums}}`);
+    if (counts.structs > 0) props.push(`structs={${counts.structs}}`);
+    if (counts.typedefs > 0) props.push(`typedefs={${counts.typedefs}}`);
+    if (counts.macros > 0) props.push(`macros={${counts.macros}}`);
+    if (counts.variables > 0) props.push(`variables={${counts.variables}}`);
+    if (props.length === 0) return "";
+    return `<ApiSummary ${props.join(" ")} />`;
+  },
+
+  typeUsedBy(typeName: string, entries: TypeUsageEntry[]): string {
+    const parts: string[] = [];
+    parts.push(`<TypeUsedBy name="${typeName}" count={${entries.length}}>`);
+    parts.push("");
+    for (const entry of entries) {
+      parts.push(`- \`${entry.functionName}\` — param \`${entry.paramName}\``);
+    }
+    parts.push("");
+    parts.push("</TypeUsedBy>");
+    return parts.join("\n");
+  },
+
+  callbackSignature(name: string, signature: string): string {
+    return ` <CallbackSignature name="${name}" signature="${signature.replace(/"/g, "&quot;")}" />`;
+  },
+
+  relatedHeaders(currentName: string, pairedPath: string, currentIsPrivate: boolean): string {
+    if (currentIsPrivate) {
+      const publicName = currentName.replace("_private.h", ".h");
+      return `<RelatedHeaders name="${publicName}" path="${pairedPath}" isPrivate={true} />`;
+    }
+    const privateName = currentName.replace(".h", "_private.h");
+    return `<RelatedHeaders name="${privateName}" path="${pairedPath}" isPrivate={false} />`;
+  },
+
+  sourceLink(location: SourceLocation, baseUrl: string): string {
+    const url = `${baseUrl}/${location.file}#L${location.line}`;
+    return `<SourceLink file="${location.file}" line={${location.line}} url="${url}" />`;
+  },
+
+  directoryIndex(dirPath: string, entries: DirectoryIndexEntry[]): RenderedFile | null {
+    if (entries.length === 0) return null;
+    const sorted = [...entries].sort((a, b) => a.fileName.localeCompare(b.fileName));
+    const dirName = dirPath === "." ? "API Reference" : capitalize(dirPath.split("/").pop() || dirPath);
+
+    const parts: string[] = [];
+    parts.push("---");
+    parts.push(`title: ${dirName}`);
+    parts.push(`description: API reference for the ${dirName.toLowerCase()} module`);
+    parts.push("---");
+    parts.push("");
+    parts.push("<ModuleOverview>");
+    parts.push("");
+    const hasAnyDescription = sorted.some((e) => !!e.brief);
+    if (hasAnyDescription) {
+      parts.push("| Header | Description | Functions | Types |");
+      parts.push("|--------|-------------|-----------|-------|");
+      for (const entry of sorted) {
+        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+        parts.push(
+          `| <ApiLink name="${entry.title}" /> | ${entry.brief || ""} | ${entry.counts.functions} | ${types} |`,
+        );
+      }
+    } else {
+      parts.push("| Header | Functions | Types |");
+      parts.push("|--------|-----------|-------|");
+      for (const entry of sorted) {
+        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+        parts.push(
+          `| <ApiLink name="${entry.title}" /> | ${entry.counts.functions} | ${types} |`,
+        );
+      }
+    }
+    parts.push("");
+    parts.push("</ModuleOverview>");
+    parts.push("");
+
+    const indexPath = dirPath === "." ? "index.mdx" : `${dirPath}/index.mdx`;
+    return { path: indexPath, content: parts.join("\n") };
   },
 };

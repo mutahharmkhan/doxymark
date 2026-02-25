@@ -19,6 +19,8 @@ interface CliOptions {
   validate: boolean;
   verbose: boolean;
   dryRun: boolean;
+  autoGroup: boolean;
+  sourceUrl?: string;
   generateTemplates?: string;
 }
 
@@ -29,6 +31,7 @@ function parseArgs(args: string[]): CliOptions {
     validate: false,
     verbose: false,
     dryRun: false,
+    autoGroup: false,
   };
 
   function nextArg(flag: string): string {
@@ -71,6 +74,12 @@ function parseArgs(args: string[]): CliOptions {
       case "--dry-run":
         options.dryRun = true;
         break;
+      case "--auto-group":
+        options.autoGroup = true;
+        break;
+      case "--source-url":
+        options.sourceUrl = nextArg(arg);
+        break;
       case "--generate-templates":
         options.generateTemplates = nextArg(arg);
         break;
@@ -106,6 +115,8 @@ Options:
   --dump-ir <file>            Dump parsed IR to JSON file
   --validate                  Check for unresolved cross-references
   --verbose, -v               Detailed logging
+  --auto-group                Group getter/setter functions in tabs
+  --source-url <base>         Base URL for source code links (e.g., https://github.com/lvgl/lvgl/blob/master/src)
   --dry-run                   Preview without writing files
   --generate-templates <dir>  Dump default templates for customization
   --help, -h                  Show this help
@@ -205,7 +216,10 @@ async function main(): Promise<void> {
     const templates = getTemplateSet(options.preset);
     log(options.verbose, `Using preset: ${options.preset}`);
 
-    const output = render(parseResult, templates);
+    const output = render(parseResult, templates, {
+      autoGroupFunctions: options.autoGroup,
+      sourceUrlBase: options.sourceUrl,
+    });
 
     log(options.verbose, `Rendering ${output.files.length} files`);
 

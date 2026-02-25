@@ -578,9 +578,12 @@ function extractIncludeRefs(children: PONode[], tagName: "includes" | "includedb
 
 function extractSourceLocation(locationNode: PONode | undefined): SourceLocation | undefined {
   if (!locationNode) return undefined;
-  const file = getAttr(locationNode, "file") ?? "";
+  const rawFile = getAttr(locationNode, "file") ?? "";
   const line = parseInt(getAttr(locationNode, "line") ?? "0", 10);
-  if (!file) return undefined;
+  if (!rawFile) return undefined;
+  // Normalize absolute paths — extract relative path from /src/ onward
+  const srcMatch = rawFile.match(/\/src\/(.+)$/);
+  const file = srcMatch ? srcMatch[1] : rawFile;
   const bodyStart = getAttr(locationNode, "bodystart")
     ? parseInt(getAttr(locationNode, "bodystart")!, 10)
     : undefined;

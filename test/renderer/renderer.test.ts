@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { join } from "node:path";
 import { parseIndex, parse } from "../../src/parser/index.js";
-import { render } from "../../src/renderer/renderer.js";
+import { render, classifyFunction } from "../../src/renderer/renderer.js";
 import { markdownTemplates, sanitizeForTableCell, formatTypeRef, cleanAnonymousTypes, renderMacroDefinition } from "../../src/renderer/templates/markdown.js";
 import { fumadocsPreset } from "../../src/renderer/presets/fumadocs.js";
 import type { DoxygenTypedef, DoxygenMacro, DoxygenFunction, DoxygenEnum, DoxygenStruct, DoxygenVariable } from "../../src/parser/types.js";
@@ -661,6 +661,11 @@ describe("fumadocs meta.json generation", () => {
       expect(parsed.pages).toBeDefined();
       expect(Array.isArray(parsed.pages)).toBe(true);
       for (const entry of parsed.pages) {
+        // "index" string entry is valid for directory index pages
+        if (typeof entry === "string") {
+          expect(entry).toBe("index");
+          continue;
+        }
         expect(entry).toHaveProperty("slug");
         expect(entry).toHaveProperty("title");
       }
@@ -688,7 +693,9 @@ describe("fumadocs meta.json generation", () => {
     const metaFiles = output.files.filter((f) => f.path.endsWith("meta.json"));
     for (const metaFile of metaFiles) {
       const parsed = JSON.parse(metaFile.content);
-      const slugs = parsed.pages.map((p: { slug: string }) => p.slug);
+      // Filter out string entries like "index" — only check object slug ordering
+      const objectEntries = parsed.pages.filter((p: unknown) => typeof p === "object" && p !== null);
+      const slugs = objectEntries.map((p: { slug: string }) => p.slug);
       const sorted = [...slugs].sort();
       expect(slugs).toEqual(sorted);
     }
@@ -878,6 +885,240 @@ describe("includes list rendering", () => {
   });
 });
 
+describe("ApiMember wrapper in fumadocs", () => {
+  const dummyCtx = { index: {} } as any;
+
+  it("should wrap functions in <ApiMember> tags", () => {
+    const fn: DoxygenFunction = {
+      name: "my_func",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [],
+      brief: "A test function.",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: "void my_func()",
+      argsstring: "()",
+    };
+    const rawContent = fumadocsPreset.function(fn, dummyCtx);
+    const wrapped = fumadocsPreset.memberWrapper!("function", "my_func", rawContent);
+    expect(wrapped).toContain('<ApiMember kind="function" name="my_func">');
+    expect(wrapped).toContain("</ApiMember>");
+    expect(wrapped).not.toContain("\n---\n");
+  });
+
+  it("should wrap enums in <ApiMember> tags", () => {
+    const en: DoxygenEnum = {
+      name: "my_enum",
+      id: "test",
+      brief: "",
+      description: "",
+      values: [{ name: "VAL_A", brief: "first", description: "", additionalSections: {} }],
+      additionalSections: {},
+    };
+    const rawContent = fumadocsPreset.enum(en, dummyCtx);
+    const wrapped = fumadocsPreset.memberWrapper!("enum", "my_enum", rawContent);
+    expect(wrapped).toContain('<ApiMember kind="enum" name="my_enum">');
+    expect(wrapped).toContain("</ApiMember>");
+  });
+
+  it("should strip trailing --- from wrapped content", () => {
+    const content = "### test\n\nSome content.\n\n---\n";
+    const wrapped = fumadocsPreset.memberWrapper!("function", "test", content);
+    expect(wrapped).not.toMatch(/---/);
+    expect(wrapped).toContain("Some content.");
+  });
+});
+
+describe("no memberWrapper in markdown preset", () => {
+  it("should not have memberWrapper defined", () => {
+    expect(markdownTemplates.memberWrapper).toBeUndefined();
+  });
+
+  it("should not have memberGroupStart defined", () => {
+    expect(markdownTemplates.memberGroupStart).toBeUndefined();
+  });
+
+  it("should not have memberGroupEnd defined", () => {
+    expect(markdownTemplates.memberGroupEnd).toBeUndefined();
+  });
+});
+
+describe("frontmatter symbol index", () => {
+  it("should include api: block in fumadocs file output", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, fumadocsPreset);
+
+    const mdxFiles = output.files.filter((f) => f.path.endsWith(".mdx"));
+    // Find a file with functions
+    const fileWithFns = mdxFiles.find((f) => f.content.includes("## Functions"));
+    expect(fileWithFns).toBeDefined();
+    expect(fileWithFns!.content).toContain("api:");
+    expect(fileWithFns!.content).toContain("functions:");
+  });
+
+  it("should not include api: block in markdown file output", async () => {
+    const parseResult = await parse(FIXTURES_DIR);
+    const output = render(parseResult, markdownTemplates);
+
+    for (const file of output.files) {
+      expect(file.content).not.toContain("api:");
+    }
+  });
+});
+
+describe("enum 3-column table", () => {
+  const dummyCtx = { index: {} } as any;
+
+  it("should render Name, Value, Description columns in markdown", () => {
+    const en: DoxygenEnum = {
+      name: "test_enum",
+      id: "test",
+      brief: "",
+      description: "",
+      values: [
+        { name: "VAL_A", initializer: "= 0x01", brief: "First value", description: "", additionalSections: {} },
+        { name: "VAL_B", brief: "Second value", description: "", additionalSections: {} },
+      ],
+      additionalSections: {},
+    };
+    const result = markdownTemplates.enum(en, dummyCtx);
+    expect(result).toContain("| Name | Value | Description |");
+    expect(result).toContain("| `VAL_A` | `0x01` | First value |");
+    expect(result).toContain("| `VAL_B` |  | Second value |");
+  });
+
+  it("should strip = prefix from initializer", () => {
+    const en: DoxygenEnum = {
+      name: "test_enum",
+      id: "test",
+      brief: "",
+      description: "",
+      values: [
+        { name: "VAL", initializer: "= 42", brief: "", description: "", additionalSections: {} },
+      ],
+      additionalSections: {},
+    };
+    const result = fumadocsPreset.enum(en, dummyCtx);
+    expect(result).toContain("| `VAL` | `42` |");
+    expect(result).not.toContain("= 42");
+  });
+
+  it("should render 3 columns in fumadocs", () => {
+    const en: DoxygenEnum = {
+      name: "test_enum",
+      id: "test",
+      brief: "",
+      description: "",
+      values: [
+        { name: "X", initializer: "= 0", brief: "desc", description: "", additionalSections: {} },
+      ],
+      additionalSections: {},
+    };
+    const result = fumadocsPreset.enum(en, dummyCtx);
+    expect(result).toContain("| Name | Value | Description |");
+  });
+});
+
+describe("bold direction prefix", () => {
+  const dummyCtx = { index: {} } as any;
+
+  function makeFnWithDir(direction: string): DoxygenFunction {
+    return {
+      name: "test_func",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [
+        { name: "arg", type: { text: "int", refs: [] }, direction, description: "some arg" },
+      ],
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: "void test_func(int arg)",
+      argsstring: "(int arg)",
+    };
+  }
+
+  it("should bold [in] prefix in markdown", () => {
+    const fn = makeFnWithDir("in");
+    const result = markdownTemplates.function(fn, dummyCtx);
+    expect(result).toContain("**[in]** `arg`");
+  });
+
+  it("should bold [out] prefix in fumadocs", () => {
+    const fn = makeFnWithDir("out");
+    const result = fumadocsPreset.function(fn, dummyCtx);
+    expect(result).toContain("**[out]** `arg`");
+  });
+
+  it("should bold [in,out] prefix in markdown", () => {
+    const fn = makeFnWithDir("in,out");
+    const result = markdownTemplates.function(fn, dummyCtx);
+    expect(result).toContain("**[in,out]** `arg`");
+  });
+
+  it("should not add prefix when direction is absent", () => {
+    const fn: DoxygenFunction = {
+      name: "test_func",
+      id: "test",
+      returnType: { text: "void", refs: [] },
+      params: [
+        { name: "arg", type: { text: "int", refs: [] }, description: "some arg" },
+      ],
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: "void test_func(int arg)",
+      argsstring: "(int arg)",
+    };
+    const result = markdownTemplates.function(fn, dummyCtx);
+    expect(result).toContain("| `arg` |");
+    expect(result).not.toContain("**[");
+  });
+});
+
+describe("collapsible member groups", () => {
+  it("should have memberGroupStart and memberGroupEnd in fumadocs", () => {
+    expect(fumadocsPreset.memberGroupStart).toBeDefined();
+    expect(fumadocsPreset.memberGroupEnd).toBeDefined();
+  });
+
+  it("should render <Collapsible> tags from memberGroupStart/End", () => {
+    const group = { header: "Widget functions", description: "" };
+    const start = fumadocsPreset.memberGroupStart!(group);
+    const end = fumadocsPreset.memberGroupEnd!();
+    expect(start).toContain('<Collapsible title="Widget functions" defaultOpen>');
+    expect(end).toBe("</Collapsible>");
+  });
+
+  it("should escape quotes in group header", () => {
+    const group = { header: 'Functions for "special" cases', description: "" };
+    const start = fumadocsPreset.memberGroupStart!(group);
+    expect(start).toContain('title="Functions for \\"special\\" cases"');
+  });
+});
+
 describe("void return suppression", () => {
   it("should not render Returns section for void functions with return doc", () => {
     const fn: DoxygenFunction = {
@@ -918,5 +1159,652 @@ describe("void return suppression", () => {
     };
     const output = markdownTemplates.function.call(markdownTemplates, fn, ctx);
     expect(output).not.toContain("**Returns:**");
+  });
+});
+
+describe("classifyFunction", () => {
+  it("should classify _set_ functions as Setters", () => {
+    expect(classifyFunction("lv_arc_set_start_angle")).toBe("Setters");
+    expect(classifyFunction("lv_obj_set_style_width")).toBe("Setters");
+  });
+
+  it("should classify functions ending in _set as Setters", () => {
+    expect(classifyFunction("lv_obj_flag_set")).toBe("Setters");
+  });
+
+  it("should classify _get_ functions as Getters", () => {
+    expect(classifyFunction("lv_arc_get_angle_start")).toBe("Getters");
+    expect(classifyFunction("lv_obj_get_style_width")).toBe("Getters");
+  });
+
+  it("should classify functions ending in _get as Getters", () => {
+    expect(classifyFunction("lv_obj_flag_get")).toBe("Getters");
+  });
+
+  it("should classify other functions as Other", () => {
+    expect(classifyFunction("lv_obj_create")).toBe("Other");
+    expect(classifyFunction("lv_arc_rotate")).toBe("Other");
+    expect(classifyFunction("reset")).toBe("Other");
+  });
+});
+
+describe("auto-group functions", () => {
+  function makeFn(name: string): DoxygenFunction {
+    return {
+      name,
+      id: name,
+      returnType: { text: "void", refs: [] },
+      params: [],
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: `void ${name}()`,
+      argsstring: "()",
+    };
+  }
+
+  function makeParseResult(functions: DoxygenFunction[]) {
+    return {
+      files: [{
+        kind: "file" as const,
+        name: "test.h",
+        compoundId: "test_8h",
+        path: "test.h",
+        brief: "",
+        description: "",
+        functions,
+        enums: [],
+        structs: [],
+        typedefs: [],
+        macros: [],
+        variables: [],
+        includes: [],
+        includedby: [],
+        memberGroups: [],
+      }],
+      compounds: [{
+        kind: "file" as const,
+        name: "test.h",
+        compoundId: "test_8h",
+        path: "test.h",
+        brief: "",
+        description: "",
+        functions,
+        enums: [],
+        structs: [],
+        typedefs: [],
+        macros: [],
+        variables: [],
+        includes: [],
+        includedby: [],
+        memberGroups: [],
+      }],
+      index: {},
+      warnings: [],
+    };
+  }
+
+  it("should render <Tabs> with Fumadocs when auto-group is enabled", () => {
+    const functions = [
+      makeFn("lv_arc_set_start_angle"),
+      makeFn("lv_arc_get_angle_start"),
+      makeFn("lv_arc_create"),
+    ];
+    const result = render(makeParseResult(functions), fumadocsPreset, { autoGroupFunctions: true });
+    const file = result.files.find(f => f.path.includes("test"));
+    expect(file).toBeDefined();
+    expect(file!.content).toContain('<Tabs items=');
+    expect(file!.content).toContain('<Tab value="Setters">');
+    expect(file!.content).toContain('<Tab value="Getters">');
+    expect(file!.content).toContain('<Tab value="Other">');
+    expect(file!.content).toContain("lv_arc_set_start_angle");
+    expect(file!.content).toContain("lv_arc_get_angle_start");
+    expect(file!.content).toContain("lv_arc_create");
+  });
+
+  it("should render ### subheadings with markdown when auto-group is enabled", () => {
+    const functions = [
+      makeFn("lv_arc_set_start_angle"),
+      makeFn("lv_arc_get_angle_start"),
+      makeFn("lv_arc_create"),
+    ];
+    const result = render(makeParseResult(functions), markdownTemplates, { autoGroupFunctions: true });
+    const file = result.files.find(f => f.path.includes("test"));
+    expect(file).toBeDefined();
+    expect(file!.content).toContain("### Setters");
+    expect(file!.content).toContain("### Getters");
+    expect(file!.content).toContain("### Other");
+  });
+
+  it("should skip grouping when only one category exists", () => {
+    const functions = [
+      makeFn("lv_arc_get_angle"),
+      makeFn("lv_arc_get_value"),
+    ];
+    const result = render(makeParseResult(functions), fumadocsPreset, { autoGroupFunctions: true });
+    const file = result.files.find(f => f.path.includes("test"));
+    expect(file).toBeDefined();
+    expect(file!.content).not.toContain("<Tabs");
+    expect(file!.content).not.toContain("<Tab");
+    expect(file!.content).toContain("lv_arc_get_angle");
+    expect(file!.content).toContain("lv_arc_get_value");
+  });
+
+  it("should render flat (no tabs) without auto-group flag", () => {
+    const functions = [
+      makeFn("lv_arc_set_start_angle"),
+      makeFn("lv_arc_get_angle_start"),
+      makeFn("lv_arc_create"),
+    ];
+    const result = render(makeParseResult(functions), fumadocsPreset);
+    const file = result.files.find(f => f.path.includes("test"));
+    expect(file).toBeDefined();
+    expect(file!.content).not.toContain("<Tabs");
+    expect(file!.content).not.toContain("<Tab");
+  });
+
+  it("should omit empty groups from tabs", () => {
+    const functions = [
+      makeFn("lv_arc_set_start_angle"),
+      makeFn("lv_arc_create"),
+    ];
+    const result = render(makeParseResult(functions), fumadocsPreset, { autoGroupFunctions: true });
+    const file = result.files.find(f => f.path.includes("test"));
+    expect(file).toBeDefined();
+    expect(file!.content).toContain('<Tab value="Setters">');
+    expect(file!.content).toContain('<Tab value="Other">');
+    expect(file!.content).not.toContain('<Tab value="Getters">');
+  });
+});
+
+describe("cross-file intelligence features", () => {
+  function makeFn(name: string, params: { name: string; type: { text: string; refs: { name: string; refid: string }[] } }[] = []): DoxygenFunction {
+    return {
+      name,
+      id: name,
+      returnType: { text: "void", refs: [] },
+      params: params.map(p => ({ ...p, description: "" })),
+      brief: "",
+      description: "",
+      returnDescription: "",
+      retvalDescriptions: new Map(),
+      exceptions: new Map(),
+      notes: [],
+      warnings: [],
+      seeAlso: [],
+      isStatic: false,
+      additionalSections: {},
+      definition: `void ${name}()`,
+      argsstring: "()",
+    };
+  }
+
+  function makeTestParseResult(overrides: {
+    files?: any[];
+    compounds?: any[];
+  } = {}) {
+    const compounds = overrides.compounds || overrides.files || [];
+    return {
+      files: overrides.files || compounds,
+      compounds,
+      index: {},
+      warnings: [],
+    };
+  }
+
+  describe("ApiSummary rendering", () => {
+    it("should render <ApiSummary> in fumadocs output", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "test.h",
+              compoundId: "test_8h",
+              path: "test.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("fn_a"), makeFn("fn_b")],
+              enums: [{ name: "my_enum", id: "e1", brief: "", description: "", values: [], additionalSections: {} }],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const file = result.files.find(f => f.path.includes("test"));
+      expect(file).toBeDefined();
+      expect(file!.content).toContain("<ApiSummary");
+      expect(file!.content).toContain("functions={2}");
+      expect(file!.content).toContain("enums={1}");
+    });
+
+    it("should render blockquote API Surface in markdown output", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "test.h",
+              compoundId: "test_8h",
+              path: "test.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("fn_a")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        markdownTemplates,
+      );
+
+      const file = result.files.find(f => f.path.includes("test"));
+      expect(file).toBeDefined();
+      expect(file!.content).toContain("> **API Surface:** 1 functions");
+    });
+  });
+
+  describe("RelatedHeaders rendering", () => {
+    it("should render <RelatedHeaders> for paired public/private files in fumadocs", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "lv_obj.h",
+              compoundId: "lv_obj_8h",
+              path: "core/lv_obj.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("lv_obj_create")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+            {
+              kind: "file",
+              name: "lv_obj_private.h",
+              compoundId: "lv_obj_private_8h",
+              path: "core/lv_obj_private.h",
+              brief: "",
+              description: "",
+              functions: [],
+              enums: [],
+              structs: [{ name: "lv_obj_t", id: "s1", brief: "", description: "", members: [], functions: [], additionalSections: {} }],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const publicFile = result.files.find(f => f.path.includes("lv_obj_h"));
+      expect(publicFile).toBeDefined();
+      expect(publicFile!.content).toContain("<RelatedHeaders");
+      expect(publicFile!.content).toContain("lv_obj_private");
+
+      const privateFile = result.files.find(f => f.path.includes("lv_obj_private"));
+      expect(privateFile).toBeDefined();
+      expect(privateFile!.content).toContain("<RelatedHeaders");
+    });
+
+    it("should render blockquote See also for paired files in markdown", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "foo.h",
+              compoundId: "foo_8h",
+              path: "foo.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("foo_init")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+            {
+              kind: "file",
+              name: "foo_private.h",
+              compoundId: "foo_private_8h",
+              path: "foo_private.h",
+              brief: "",
+              description: "",
+              functions: [],
+              enums: [],
+              structs: [{ name: "foo_t", id: "s1", brief: "", description: "", members: [], functions: [], additionalSections: {} }],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        markdownTemplates,
+      );
+
+      const publicFile = result.files.find(f => f.path === "foo_h.md");
+      expect(publicFile).toBeDefined();
+      expect(publicFile!.content).toContain("> **See also:**");
+      expect(publicFile!.content).toContain("foo_private");
+    });
+  });
+
+  describe("SourceLink rendering", () => {
+    it("should render <SourceLink> in fumadocs when sourceUrlBase is set", () => {
+      const fn = makeFn("my_func");
+      fn.location = { file: "src/my_file.h", line: 42 };
+
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "test.h",
+              compoundId: "test_8h",
+              path: "test.h",
+              brief: "",
+              description: "",
+              functions: [fn],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+        { sourceUrlBase: "https://github.com/example/repo/blob/main" },
+      );
+
+      const file = result.files.find(f => f.path.includes("test"));
+      expect(file).toBeDefined();
+      expect(file!.content).toContain("<SourceLink");
+      expect(file!.content).toContain('file="src/my_file.h"');
+      expect(file!.content).toContain("line={42}");
+    });
+
+    it("should not render SourceLink when sourceUrlBase is not set", () => {
+      const fn = makeFn("my_func");
+      fn.location = { file: "src/my_file.h", line: 42 };
+
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "test.h",
+              compoundId: "test_8h",
+              path: "test.h",
+              brief: "",
+              description: "",
+              functions: [fn],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const file = result.files.find(f => f.path.includes("test"));
+      expect(file).toBeDefined();
+      expect(file!.content).not.toContain("<SourceLink");
+    });
+  });
+
+  describe("TypeUsedBy rendering", () => {
+    it("should render <TypeUsedBy> after enum in fumadocs", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "test.h",
+              compoundId: "test_8h",
+              path: "test.h",
+              brief: "",
+              description: "",
+              functions: [
+                makeFn("set_mode", [
+                  { name: "mode", type: { text: "mode_t", refs: [{ name: "mode_t", refid: "r1" }] } },
+                ]),
+              ],
+              enums: [{ name: "mode_t", id: "e1", brief: "", description: "", values: [], additionalSections: {} }],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const file = result.files.find(f => f.path.includes("test"));
+      expect(file).toBeDefined();
+      expect(file!.content).toContain("<TypeUsedBy");
+      expect(file!.content).toContain('name="mode_t"');
+      expect(file!.content).toContain("set_mode");
+    });
+  });
+
+  describe("directoryIndex generation", () => {
+    it("should generate index.mdx in fumadocs", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "lv_arc.h",
+              compoundId: "lv_arc_8h",
+              path: "widgets/lv_arc.h",
+              brief: "Arc widget",
+              description: "",
+              functions: [makeFn("lv_arc_create")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const indexFile = result.files.find(f => f.path === "widgets/index.mdx");
+      expect(indexFile).toBeDefined();
+      expect(indexFile!.content).toContain("<ModuleOverview>");
+      expect(indexFile!.content).toContain("lv_arc.h");
+      expect(indexFile!.content).toContain("Arc widget");
+    });
+
+    it("should generate index.md in markdown", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "lv_arc.h",
+              compoundId: "lv_arc_8h",
+              path: "widgets/lv_arc.h",
+              brief: "Arc widget",
+              description: "",
+              functions: [makeFn("lv_arc_create")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        markdownTemplates,
+      );
+
+      const indexFile = result.files.find(f => f.path === "widgets/index.md");
+      expect(indexFile).toBeDefined();
+      expect(indexFile!.content).toContain("# Widgets");
+      expect(indexFile!.content).toContain("lv_arc.h");
+    });
+
+    it("should prepend 'index' to meta.json pages array", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "lv_arc.h",
+              compoundId: "lv_arc_8h",
+              path: "widgets/lv_arc.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("lv_arc_create")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const metaFile = result.files.find(f => f.path === "widgets/meta.json");
+      expect(metaFile).toBeDefined();
+      const meta = JSON.parse(metaFile!.content);
+      expect(meta.pages[0]).toBe("index");
+    });
+  });
+
+  describe("transitive includes", () => {
+    it("should show transitive includes in collapsible section in fumadocs", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "a.h",
+              compoundId: "a_8h",
+              path: "a.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("fn_a")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [{ name: "b.h", local: true }],
+              includedby: [],
+              memberGroups: [],
+            },
+            {
+              kind: "file",
+              name: "b.h",
+              compoundId: "b_8h",
+              path: "b.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("fn_b")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [{ name: "c.h", local: true }],
+              includedby: [],
+              memberGroups: [],
+            },
+            {
+              kind: "file",
+              name: "c.h",
+              compoundId: "c_8h",
+              path: "c.h",
+              brief: "",
+              description: "",
+              functions: [makeFn("fn_c")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const fileA = result.files.find(f => f.path === "a_h.mdx");
+      expect(fileA).toBeDefined();
+      expect(fileA!.content).toContain("Transitive Includes");
+      expect(fileA!.content).toContain("c.h");
+    });
   });
 });

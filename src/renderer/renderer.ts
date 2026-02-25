@@ -15,29 +15,53 @@ import type {
   MemberGroup,
 } from "../parser/types.js";
 import { filePathToPagePath } from "../parser/utils.js";
+import { analyze } from "../analyzer/cross-references.js";
+import type { AnalysisResult } from "../analyzer/types.js";
 import type {
   TemplateSet,
   RenderContext,
+  RenderOptions,
+  FunctionGroup,
   RenderedOutput,
   RenderedFile,
   DirectoryEntry,
+  DirectoryIndexEntry,
+  ApiCounts,
 } from "./types.js";
+
+/** Threshold: skip TypeUsedBy for types referenced from more than this many files */
+const TYPE_USED_BY_FILE_THRESHOLD = 30;
 
 function resolveAnchors(content: string, templates: TemplateSet): string {
   return content.replace(/\{\{dxanchor:([^}]+)\}\}/g, (_, id) => templates.anchor(id));
 }
 
+function computeApiCounts(compound: { functions: DoxygenFunction[]; enums: DoxygenEnum[]; structs: DoxygenStruct[]; typedefs: DoxygenTypedef[]; macros?: DoxygenMacro[]; variables: DoxygenVariable[] }): ApiCounts {
+  return {
+    functions: compound.functions.length,
+    enums: compound.enums.length,
+    structs: compound.structs.length,
+    typedefs: compound.typedefs.length,
+    macros: compound.macros?.length ?? 0,
+    variables: compound.variables.length,
+  };
+}
+
 export function render(
   parseResult: ParseResult,
   templates: TemplateSet,
+  options?: RenderOptions,
 ): RenderedOutput {
   const files: RenderedFile[] = [];
   const compoundFiles: { compound: DoxygenCompound; path: string }[] = [];
 
   const compounds = parseResult.compounds ?? parseResult.files;
 
+  // Run cross-reference analysis
+  const analysis = analyze(parseResult);
+
   for (const compound of compounds) {
-    const rendered = renderCompound(compound, templates, parseResult);
+    const rendered = renderCompound(compound, templates, parseResult, analysis, options);
     if (rendered) {
       rendered.content = resolveAnchors(rendered.content, templates);
       files.push(rendered);
@@ -45,29 +69,67 @@ export function render(
     }
   }
 
-  // Post-pass: generate directory metadata if the template supports it
-  if (templates.directoryMeta) {
-    const dirMap = new Map<string, DirectoryEntry[]>();
+  // Post-pass: generate directory metadata and index pages
+  const dirMap = new Map<string, DirectoryEntry[]>();
+  const dirIndexMap = new Map<string, DirectoryIndexEntry[]>();
 
-    for (const { compound, path } of compoundFiles) {
-      const lastSlash = path.lastIndexOf("/");
-      const dirPath = lastSlash >= 0 ? path.substring(0, lastSlash) : ".";
-      const fileNameWithExt = lastSlash >= 0 ? path.substring(lastSlash + 1) : path;
-      const dotIdx = fileNameWithExt.lastIndexOf(".");
-      const fileName = dotIdx >= 0 ? fileNameWithExt.substring(0, dotIdx) : fileNameWithExt;
+  for (const { compound, path } of compoundFiles) {
+    const lastSlash = path.lastIndexOf("/");
+    const dirPath = lastSlash >= 0 ? path.substring(0, lastSlash) : ".";
+    const fileNameWithExt = lastSlash >= 0 ? path.substring(lastSlash + 1) : path;
+    const dotIdx = fileNameWithExt.lastIndexOf(".");
+    const fileName = dotIdx >= 0 ? fileNameWithExt.substring(0, dotIdx) : fileNameWithExt;
 
-      const title = getCompoundTitle(compound);
+    const title = getCompoundTitle(compound);
 
-      if (!dirMap.has(dirPath)) {
-        dirMap.set(dirPath, []);
-      }
-      dirMap.get(dirPath)!.push({ fileName, title, kind: compound.kind });
+    if (!dirMap.has(dirPath)) {
+      dirMap.set(dirPath, []);
     }
+    dirMap.get(dirPath)!.push({ fileName, title, kind: compound.kind });
 
+    // Build index entries for file compounds
+    if (compound.kind === "file" && templates.directoryIndex) {
+      if (!dirIndexMap.has(dirPath)) {
+        dirIndexMap.set(dirPath, []);
+      }
+      dirIndexMap.get(dirPath)!.push({
+        fileName,
+        title,
+        kind: compound.kind,
+        brief: compound.brief,
+        counts: computeApiCounts(compound),
+      });
+    }
+  }
+
+  if (templates.directoryMeta) {
     for (const [dirPath, entries] of dirMap) {
       const metaFile = templates.directoryMeta(dirPath, entries);
       if (metaFile) {
+        // If we're generating directory index pages, prepend "index" to the pages array in meta.json
+        if (templates.directoryIndex && dirIndexMap.has(dirPath)) {
+          try {
+            const meta = JSON.parse(metaFile.content);
+            if (meta.pages && Array.isArray(meta.pages)) {
+              meta.pages = ["index", ...meta.pages];
+              metaFile.content = JSON.stringify(meta, null, 2);
+            }
+          } catch {
+            // Not JSON, skip
+          }
+        }
         files.push(metaFile);
+      }
+    }
+  }
+
+  // Generate directory index pages
+  if (templates.directoryIndex) {
+    for (const [dirPath, entries] of dirIndexMap) {
+      if (entries.length === 0) continue;
+      const indexFile = templates.directoryIndex(dirPath, entries);
+      if (indexFile) {
+        files.push(indexFile);
       }
     }
   }
@@ -91,16 +153,18 @@ function renderCompound(
   compound: DoxygenCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
+  analysis: AnalysisResult,
+  options?: RenderOptions,
 ): RenderedFile | null {
   switch (compound.kind) {
     case "file":
-      return renderFile(compound, templates, parseResult);
+      return renderFile(compound, templates, parseResult, analysis, options);
     case "class":
-      return renderClass(compound, templates, parseResult);
+      return renderClass(compound, templates, parseResult, analysis);
     case "namespace":
-      return renderNamespace(compound, templates, parseResult);
+      return renderNamespace(compound, templates, parseResult, analysis, options);
     case "group":
-      return renderGroup(compound, templates, parseResult);
+      return renderGroup(compound, templates, parseResult, analysis, options);
     case "page":
       return renderPage(compound, templates);
     default: {
@@ -114,8 +178,32 @@ function renderCompound(
 
 interface SectionSpec<T> {
   title: string;
+  kind: string;
   items: T[];
   render: (item: T, ctx: RenderContext) => string;
+  getName: (item: T) => string;
+}
+
+export function classifyFunction(name: string): "Setters" | "Getters" | "Other" {
+  if (/_set_/.test(name) || name.endsWith("_set")) return "Setters";
+  if (/_get_/.test(name) || name.endsWith("_get")) return "Getters";
+  return "Other";
+}
+
+function renderTypeUsedBy(
+  typeName: string,
+  templates: TemplateSet,
+  analysis: AnalysisResult | undefined,
+): string {
+  if (!analysis || !templates.typeUsedBy) return "";
+  const entries = analysis.typeUsage.get(typeName);
+  if (!entries || entries.length === 0) return "";
+
+  // Skip hub types referenced from too many files
+  const hubCount = analysis.typeHubCounts.get(typeName) ?? 0;
+  if (hubCount > TYPE_USED_BY_FILE_THRESHOLD) return "";
+
+  return templates.typeUsedBy(typeName, entries);
 }
 
 function renderMemberSections(
@@ -130,32 +218,104 @@ function renderMemberSections(
     variables: DoxygenVariable[];
   },
   titlePrefix?: string,
+  options?: RenderOptions,
 ): string[] {
   const p = titlePrefix ? `${titlePrefix} ` : "";
   const specs: SectionSpec<unknown>[] = [
-    { title: `${p}Functions`, items: members.functions, render: (fn, c) => templates.function(fn as DoxygenFunction, c) },
-    { title: `${p}Enums`, items: members.enums, render: (en, c) => templates.enum(en as DoxygenEnum, c) },
-    { title: `${p}Structs`, items: members.structs, render: (st, c) => templates.struct(st as DoxygenStruct, c) },
-    { title: `${p}Typedefs`, items: members.typedefs, render: (td, c) => templates.typedef(td as DoxygenTypedef, c) },
+    { title: `${p}Functions`, kind: "function", items: members.functions, render: (fn, c) => renderFunctionWithExtras(fn as DoxygenFunction, c, templates, options), getName: (fn) => (fn as DoxygenFunction).name },
+    { title: `${p}Enums`, kind: "enum", items: members.enums, render: (en, c) => templates.enum(en as DoxygenEnum, c), getName: (en) => (en as DoxygenEnum).name },
+    { title: `${p}Structs`, kind: "struct", items: members.structs, render: (st, c) => templates.struct(st as DoxygenStruct, c), getName: (st) => (st as DoxygenStruct).name },
+    { title: `${p}Typedefs`, kind: "typedef", items: members.typedefs, render: (td, c) => templates.typedef(td as DoxygenTypedef, c), getName: (td) => (td as DoxygenTypedef).name },
   ];
 
   if (members.macros) {
-    specs.push({ title: `${p}Macros`, items: members.macros, render: (mac, c) => templates.macro(mac as DoxygenMacro, c) });
+    specs.push({ title: `${p}Macros`, kind: "macro", items: members.macros, render: (mac, c) => templates.macro(mac as DoxygenMacro, c), getName: (mac) => (mac as DoxygenMacro).name });
   }
 
-  specs.push({ title: `${p}${titlePrefix ? "Members" : "Variables"}`, items: members.variables, render: (v, c) => templates.variable(v as DoxygenVariable, c) });
+  specs.push({ title: `${p}${titlePrefix ? "Members" : "Variables"}`, kind: "variable", items: members.variables, render: (v, c) => templates.variable(v as DoxygenVariable, c), getName: (v) => (v as DoxygenVariable).name });
 
   const sections: string[] = [];
   for (const spec of specs) {
-    if (spec.items.length > 0) {
-      sections.push(templates.sectionHeading(spec.title, 2));
-      sections.push("");
+    if (spec.items.length === 0) continue;
+
+    // Auto-group functions into Setters/Getters/Other when enabled
+    if (
+      spec.kind === "function" &&
+      options?.autoGroupFunctions &&
+      templates.functionGroupTabs
+    ) {
+      const grouped: Record<string, string[]> = { Setters: [], Getters: [], Other: [] };
       for (const item of spec.items) {
-        sections.push(spec.render(item, ctx));
+        const fn = item as DoxygenFunction;
+        let rendered = spec.render(item, ctx);
+        if (templates.memberWrapper) {
+          rendered = templates.memberWrapper(spec.kind, fn.name, rendered);
+        }
+        grouped[classifyFunction(fn.name)].push(rendered);
+      }
+
+      const nonEmpty = (["Setters", "Getters", "Other"] as const).filter(
+        (k) => grouped[k].length > 0,
+      );
+
+      // Skip grouping if only one category
+      if (nonEmpty.length > 1) {
+        sections.push(templates.sectionHeading(spec.title, 2));
+        sections.push("");
+        const groups: FunctionGroup[] = nonEmpty.map((label) => ({
+          label,
+          rendered: grouped[label],
+        }));
+        sections.push(templates.functionGroupTabs(groups, ctx));
+        continue;
+      }
+    }
+
+    // Default flat rendering
+    sections.push(templates.sectionHeading(spec.title, 2));
+    sections.push("");
+    for (const item of spec.items) {
+      let rendered = spec.render(item, ctx);
+      if (templates.memberWrapper) {
+        rendered = templates.memberWrapper(spec.kind, spec.getName(item), rendered);
+      }
+      sections.push(rendered);
+
+      // TypeUsedBy after enum/struct/typedef members
+      if (spec.kind === "enum" || spec.kind === "struct" || spec.kind === "typedef") {
+        const usedBy = renderTypeUsedBy(spec.getName(item), templates, ctx.analysis);
+        if (usedBy) {
+          sections.push(usedBy);
+          sections.push("");
+        }
       }
     }
   }
   return sections;
+}
+
+/** Render a function with optional SourceLink appended */
+function renderFunctionWithExtras(
+  fn: DoxygenFunction,
+  ctx: RenderContext,
+  templates: TemplateSet,
+  options?: RenderOptions,
+): string {
+  let rendered = templates.function(fn, ctx);
+
+  // Append source link if available
+  if (fn.location && options?.sourceUrlBase && templates.sourceLink) {
+    const sourceLink = templates.sourceLink(fn.location, options.sourceUrlBase);
+    // Insert before the trailing "---" separator
+    const sepIdx = rendered.lastIndexOf("\n---\n");
+    if (sepIdx >= 0) {
+      rendered = rendered.substring(0, sepIdx) + "\n" + sourceLink + "\n\n---\n";
+    } else {
+      rendered += "\n" + sourceLink + "\n";
+    }
+  }
+
+  return rendered;
 }
 
 /**
@@ -176,12 +336,13 @@ function renderMemberSectionsWithGroups(
     variables: DoxygenVariable[];
     memberGroups?: MemberGroup[];
   },
+  options?: RenderOptions,
 ): string[] {
   const groups = members.memberGroups ?? [];
 
   // If no groups or template doesn't support group headings, use standard rendering
   if (groups.length === 0 || !templates.memberGroupHeading) {
-    return renderMemberSections(templates, ctx, members);
+    return renderMemberSections(templates, ctx, members, undefined, options);
   }
 
   const sections: string[] = [];
@@ -200,6 +361,10 @@ function renderMemberSectionsWithGroups(
       (groupMacros?.length ?? 0) > 0 || groupVars.length > 0;
 
     if (hasMembers) {
+      if (templates.memberGroupStart) {
+        sections.push(templates.memberGroupStart(group));
+        sections.push("");
+      }
       sections.push(templates.memberGroupHeading(group));
       sections.push("");
       const groupSections = renderMemberSections(templates, ctx, {
@@ -209,8 +374,12 @@ function renderMemberSectionsWithGroups(
         typedefs: groupTypedefs,
         macros: groupMacros,
         variables: groupVars,
-      });
+      }, undefined, options);
       sections.push(...groupSections);
+      if (templates.memberGroupEnd) {
+        sections.push(templates.memberGroupEnd());
+        sections.push("");
+      }
     }
   }
 
@@ -229,7 +398,7 @@ function renderMemberSectionsWithGroups(
     typedefs: ungroupedTypedefs,
     macros: ungroupedMacros,
     variables: ungroupedVars,
-  });
+  }, undefined, options);
   sections.push(...ungroupedSections);
 
   return sections;
@@ -241,24 +410,48 @@ function renderFile(
   file: DoxygenFile,
   templates: TemplateSet,
   parseResult: ParseResult,
+  analysis: AnalysisResult,
+  options?: RenderOptions,
 ): RenderedFile | null {
   const ctx: RenderContext = {
     file,
     index: parseResult.index,
+    analysis,
   };
 
   const sections: string[] = [];
 
-  // Include dependency lists
+  // Related headers banner (public <-> private)
+  if (templates.relatedHeaders) {
+    const pairedPath = analysis.privateHeaderPairs.get(file.name);
+    if (pairedPath) {
+      const isPrivate = file.name.includes("_private");
+      sections.push(templates.relatedHeaders(file.name, pairedPath, isPrivate));
+      sections.push("");
+    }
+  }
+
+  // API summary
+  if (templates.apiSummary) {
+    const counts = computeApiCounts(file);
+    const total = counts.functions + counts.enums + counts.structs + counts.typedefs + counts.macros + counts.variables;
+    if (total > 0) {
+      sections.push(templates.apiSummary(counts));
+      sections.push("");
+    }
+  }
+
+  // Include dependency lists (with transitive includes)
   if (templates.includesList) {
-    const includesSection = templates.includesList(file.includes, file.includedby);
+    const transitiveIncludes = analysis.transitiveIncludes.get(file.name);
+    const includesSection = templates.includesList(file.includes, file.includedby, transitiveIncludes);
     if (includesSection) {
       sections.push(includesSection);
     }
   }
 
   // Member group headings + grouped members, then ungrouped
-  const memberSections = renderMemberSectionsWithGroups(templates, ctx, file);
+  const memberSections = renderMemberSectionsWithGroups(templates, ctx, file, options);
   sections.push(...memberSections);
 
   if (sections.length === 0) return null;
@@ -274,6 +467,7 @@ function renderFile(
 function makeCtx(
   compound: { name: string; compoundId: string; path: string; brief: string; description: string },
   parseResult: ParseResult,
+  analysis?: AnalysisResult,
 ): RenderContext {
   return {
     file: {
@@ -294,6 +488,7 @@ function makeCtx(
       memberGroups: [],
     },
     index: parseResult.index,
+    analysis,
   };
 }
 
@@ -301,8 +496,9 @@ function renderClass(
   cls: DoxygenClassCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
+  analysis: AnalysisResult,
 ): RenderedFile | null {
-  const ctx = makeCtx(cls, parseResult);
+  const ctx = makeCtx(cls, parseResult, analysis);
 
   const sections: string[] = [];
 
@@ -323,7 +519,11 @@ function renderClass(
     sections.push(templates.sectionHeading("Friends", 2));
     sections.push("");
     for (const f of cls.friends) {
-      sections.push(templates.friend(f, ctx));
+      let rendered = templates.friend(f, ctx);
+      if (templates.memberWrapper) {
+        rendered = templates.memberWrapper("friend", f.name, rendered);
+      }
+      sections.push(rendered);
     }
   }
 
@@ -341,10 +541,12 @@ function renderNamespace(
   ns: DoxygenNamespaceCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
+  analysis: AnalysisResult,
+  options?: RenderOptions,
 ): RenderedFile | null {
-  const ctx = makeCtx(ns, parseResult);
+  const ctx = makeCtx(ns, parseResult, analysis);
 
-  const sections = renderMemberSections(templates, ctx, ns);
+  const sections = renderMemberSections(templates, ctx, ns, undefined, options);
 
   if (sections.length === 0) return null;
 
@@ -360,10 +562,12 @@ function renderGroup(
   group: DoxygenGroupCompound,
   templates: TemplateSet,
   parseResult: ParseResult,
+  analysis: AnalysisResult,
+  options?: RenderOptions,
 ): RenderedFile | null {
-  const ctx = makeCtx(group, parseResult);
+  const ctx = makeCtx(group, parseResult, analysis);
 
-  const sections = renderMemberSections(templates, ctx, group);
+  const sections = renderMemberSections(templates, ctx, group, undefined, options);
 
   // Groups can have empty sections (only subgroups) — still render
   const renderedSections = sections.join("\n");

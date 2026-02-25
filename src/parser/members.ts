@@ -423,9 +423,12 @@ function extractFriend(
 function extractLocation(children: PONode[]): SourceLocation | undefined {
   const locNode = findChild(children, "location");
   if (!locNode) return undefined;
-  const file = getAttr(locNode, "file") ?? "";
+  const rawFile = getAttr(locNode, "file") ?? "";
   const line = parseInt(getAttr(locNode, "line") ?? "0", 10);
-  if (!file) return undefined;
+  if (!rawFile) return undefined;
+  // Normalize absolute paths — extract relative path from /src/ onward
+  const srcMatch = rawFile.match(/\/src\/(.+)$/);
+  const file = srcMatch ? srcMatch[1] : rawFile;
   const bodyStart = getAttr(locNode, "bodystart")
     ? parseInt(getAttr(locNode, "bodystart")!, 10)
     : undefined;

@@ -14,9 +14,11 @@ import type {
   SymbolRef,
   TypeRef,
   IncludeRef,
+  SourceLocation,
   MemberGroup,
 } from "../../parser/types.js";
-import type { TemplateSet, RenderContext } from "../types.js";
+import type { TypeUsageEntry } from "../../analyzer/types.js";
+import type { TemplateSet, RenderContext, FunctionGroup, ApiCounts, DirectoryIndexEntry, RenderedFile } from "../types.js";
 
 /** Sanitize text for inclusion in a markdown table cell (no newlines or code blocks). */
 export function sanitizeForTableCell(text: string): string {
@@ -214,11 +216,11 @@ export const markdownTemplates: TemplateSet = {
           parts.push(`| \`...\` | | ${desc} |`);
           continue;
         }
-        const dirPrefix = param.direction ? `[${param.direction}] ` : "";
+        const dirPrefix = param.direction ? `**[${param.direction}]** ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
         const desc = param.description ? sanitizeForTableCell(param.description) : "";
         parts.push(
-          `| \`${dirPrefix}${param.name}\` | ${typeText} | ${desc} |`,
+          `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`,
         );
       }
       parts.push("");
@@ -317,13 +319,13 @@ export const markdownTemplates: TemplateSet = {
     }
 
     if (en.values.length > 0) {
-      parts.push("| Value | Description |");
-      parts.push("|-------|-------------|");
+      parts.push("| Name | Value | Description |");
+      parts.push("|------|-------|-------------|");
       for (const val of en.values) {
         const rawValDesc = val.brief || val.description || "";
         const valDesc = rawValDesc ? sanitizeForTableCell(rawValDesc) : "";
-        const initializer = val.initializer ? ` ${val.initializer}` : "";
-        parts.push(`| \`${val.name}\`${initializer} | ${valDesc} |`);
+        const value = val.initializer ? `\`${val.initializer.replace(/^=\s*/, "")}\`` : "";
+        parts.push(`| \`${val.name}\` | ${value} | ${valDesc} |`);
       }
       parts.push("");
     }
@@ -669,7 +671,7 @@ export const markdownTemplates: TemplateSet = {
     return "#".repeat(level) + " " + title;
   },
 
-  includesList(includes: IncludeRef[], includedby: IncludeRef[]): string {
+  includesList(includes: IncludeRef[], includedby: IncludeRef[], transitiveIncludes?: Set<string>): string {
     if (includes.length === 0 && includedby.length === 0) return "";
     const parts: string[] = [];
 
@@ -685,6 +687,20 @@ export const markdownTemplates: TemplateSet = {
         }
       }
       parts.push("");
+
+      // Transitive includes
+      if (transitiveIncludes && transitiveIncludes.size > 0) {
+        const directNames = new Set(includes.map((i) => i.name));
+        const transitive = [...transitiveIncludes].filter((n) => !directNames.has(n)).sort();
+        if (transitive.length > 0) {
+          parts.push("### Transitive Includes");
+          parts.push("");
+          for (const name of transitive) {
+            parts.push(`- ${name}`);
+          }
+          parts.push("");
+        }
+      }
     }
 
     if (includedby.length > 0) {
@@ -703,6 +719,16 @@ export const markdownTemplates: TemplateSet = {
     return parts.join("\n");
   },
 
+  functionGroupTabs(groups: FunctionGroup[], ctx: RenderContext): string {
+    const parts: string[] = [];
+    for (const group of groups) {
+      parts.push(`### ${group.label}`);
+      parts.push("");
+      parts.push(group.rendered.join("\n"));
+    }
+    return parts.join("\n");
+  },
+
   memberGroupHeading(group: MemberGroup): string {
     const parts = [`## ${group.header}`];
     if (group.description) {
@@ -714,5 +740,77 @@ export const markdownTemplates: TemplateSet = {
 
   anchor(id: string): string {
     return `<a id="${id}"></a>`;
+  },
+
+  apiSummary(counts: ApiCounts): string {
+    const parts: string[] = [];
+    if (counts.functions > 0) parts.push(`${counts.functions} functions`);
+    if (counts.enums > 0) parts.push(`${counts.enums} enums`);
+    if (counts.structs > 0) parts.push(`${counts.structs} structs`);
+    if (counts.typedefs > 0) parts.push(`${counts.typedefs} typedefs`);
+    if (counts.macros > 0) parts.push(`${counts.macros} macros`);
+    if (counts.variables > 0) parts.push(`${counts.variables} variables`);
+    if (parts.length === 0) return "";
+    return `> **API Surface:** ${parts.join(" · ")}`;
+  },
+
+  typeUsedBy(typeName: string, entries: TypeUsageEntry[]): string {
+    const refs = entries.map(
+      (e) => `\`${e.functionName}\` (param \`${e.paramName}\`)`,
+    );
+    return `**Used by:** ${refs.join(", ")}`;
+  },
+
+  callbackSignature(name: string, signature: string): string {
+    return ` → \`${signature}\``;
+  },
+
+  relatedHeaders(currentName: string, pairedPath: string, currentIsPrivate: boolean): string {
+    if (currentIsPrivate) {
+      const publicName = currentName.replace("_private.h", ".h");
+      return `> **See also:** [${publicName}](${pairedPath}) (public API)`;
+    }
+    const privateName = currentName.replace(".h", "_private.h");
+    return `> **See also:** [${privateName}](${pairedPath}) (internal types)`;
+  },
+
+  sourceLink(location: SourceLocation, baseUrl: string): string {
+    const url = `${baseUrl}/${location.file}#L${location.line}`;
+    const display = `${location.file}:${location.line}`;
+    return `*Source: [${display}](${url})*`;
+  },
+
+  directoryIndex(dirPath: string, entries: DirectoryIndexEntry[]): RenderedFile | null {
+    if (entries.length === 0) return null;
+    const sorted = [...entries].sort((a, b) => a.fileName.localeCompare(b.fileName));
+    const dirName = dirPath === "." ? "API Reference" : capitalize(dirPath.split("/").pop() || dirPath);
+
+    const parts: string[] = [];
+    parts.push(`# ${dirName}`);
+    parts.push("");
+    const hasAnyDescription = sorted.some((e) => !!e.brief);
+    if (hasAnyDescription) {
+      parts.push("| Header | Description | Functions | Types |");
+      parts.push("|--------|-------------|-----------|-------|");
+      for (const entry of sorted) {
+        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+        parts.push(
+          `| [${entry.title}](./${entry.fileName}) | ${entry.brief || ""} | ${entry.counts.functions} | ${types} |`,
+        );
+      }
+    } else {
+      parts.push("| Header | Functions | Types |");
+      parts.push("|--------|-----------|-------|");
+      for (const entry of sorted) {
+        const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
+        parts.push(
+          `| [${entry.title}](./${entry.fileName}) | ${entry.counts.functions} | ${types} |`,
+        );
+      }
+    }
+    parts.push("");
+
+    const indexPath = dirPath === "." ? "index.md" : `${dirPath}/index.md`;
+    return { path: indexPath, content: parts.join("\n") };
   },
 };
