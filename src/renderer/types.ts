@@ -77,7 +77,7 @@ export interface TemplateSet {
   sourceLink?(location: SourceLocation, baseUrl: string): string;
   /** Render a cross-reference link in description text. display is the visible text, path is the resolved page path with optional #anchor. */
   descriptionLink(display: string, path: string): string;
-  directoryIndex?(dirPath: string, entries: DirectoryIndexEntry[]): RenderedFile | null;
+  directoryIndex?(dirPath: string, entries: DirectoryIndexEntry[], context?: DirectoryIndexContext): RenderedFile | null;
 }
 
 export interface RenderContext {
@@ -86,9 +86,15 @@ export interface RenderContext {
   analysis?: AnalysisResult;
 }
 
+export interface DirectoryIndexContext {
+  introContent?: string;
+  totalCounts?: ApiCounts;
+}
+
 export interface RenderOptions {
   autoGroupFunctions?: boolean;
   sourceUrlBase?: string;
+  rootIntroContent?: string;
 }
 
 export interface FunctionGroup {

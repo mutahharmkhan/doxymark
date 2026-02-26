@@ -16,7 +16,7 @@ import type {
   MemberGroup,
 } from "../../parser/types.js";
 import type { TypeUsageEntry } from "../../analyzer/types.js";
-import type { TemplateSet, RenderContext, FunctionGroup, DirectoryEntry, DirectoryIndexEntry, ApiCounts, RenderedFile } from "../types.js";
+import type { TemplateSet, RenderContext, FunctionGroup, DirectoryEntry, DirectoryIndexEntry, DirectoryIndexContext, ApiCounts, RenderedFile } from "../types.js";
 import {
   markdownTemplates,
   renderDescription,
@@ -865,7 +865,7 @@ export const fumadocsPreset: TemplateSet = {
     return `<SourceLink file="${location.file}" line={${location.line}} url="${url}" />`;
   },
 
-  directoryIndex(dirPath: string, entries: DirectoryIndexEntry[]): RenderedFile | null {
+  directoryIndex(dirPath: string, entries: DirectoryIndexEntry[], context?: DirectoryIndexContext): RenderedFile | null {
     if (entries.length === 0) return null;
     const sorted = [...entries].sort((a, b) => a.fileName.localeCompare(b.fileName));
     const dirName = dirPath === "." ? "API Reference" : capitalize(dirPath.split("/").pop() || dirPath);
@@ -880,6 +880,29 @@ export const fumadocsPreset: TemplateSet = {
     parts.push("---");
     parts.push("");
 
+    // Root page enhancements: custom intro content and aggregate stats
+    if (dirPath === "." && context) {
+      let introContent = context.introContent ?? "";
+      if (context.totalCounts) {
+        const summary = fumadocsPreset.apiSummary!(context.totalCounts);
+        if (summary) {
+          const indexSummary = summary.replace("<ApiSummary ", "<ApiSummary isIndex ");
+          // Replace placeholder in intro content, or append after intro
+          if (introContent && /< *API *Summary *\/?>|< *APISummary *\/?>/.test(introContent)) {
+            introContent = introContent.replace(/< *API *Summary *\/?>|< *APISummary *\/?>/, indexSummary);
+          } else if (introContent) {
+            introContent = introContent.trimEnd() + "\n\n" + indexSummary;
+          } else {
+            introContent = indexSummary;
+          }
+        }
+      }
+      if (introContent) {
+        parts.push(introContent.trimEnd());
+        parts.push("");
+      }
+    }
+
     // List subdirectories
     if (subdirs.length > 0) {
       parts.push("## Modules");
@@ -889,7 +912,17 @@ export const fumadocsPreset: TemplateSet = {
           `title: "${titleCase(sub.fileName)}"`,
           `href: "./${sub.fileName}"`,
         ];
-        if (sub.brief) {
+        // Use aggregate counts as description for root-level module cards
+        if (dirPath === "." && context?.totalCounts) {
+          const countParts: string[] = [];
+          if (sub.counts.functions > 0) countParts.push(`${sub.counts.functions} functions`);
+          const types = sub.counts.enums + sub.counts.structs + sub.counts.typedefs;
+          if (types > 0) countParts.push(`${types} types`);
+          if (sub.counts.macros > 0) countParts.push(`${sub.counts.macros} macros`);
+          if (countParts.length > 0) {
+            props.push(`description: "${countParts.join(", ")}"`);
+          }
+        } else if (sub.brief) {
           props.push(`description: "${sub.brief.replace(/"/g, '\\"')}"`);
         }
         return `  { ${props.join(", ")} }`;

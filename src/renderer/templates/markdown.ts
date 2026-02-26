@@ -18,7 +18,7 @@ import type {
   MemberGroup,
 } from "../../parser/types.js";
 import type { TypeUsageEntry } from "../../analyzer/types.js";
-import type { TemplateSet, RenderContext, FunctionGroup, ApiCounts, DirectoryIndexEntry, RenderedFile } from "../types.js";
+import type { TemplateSet, RenderContext, FunctionGroup, ApiCounts, DirectoryIndexEntry, DirectoryIndexContext, RenderedFile } from "../types.js";
 
 /** Sanitize text for inclusion in a markdown table cell (no newlines or code blocks). */
 export function sanitizeForTableCell(text: string): string {
@@ -808,7 +808,7 @@ export const markdownTemplates: TemplateSet = {
     return `*Source: [${display}](${url})*`;
   },
 
-  directoryIndex(dirPath: string, entries: DirectoryIndexEntry[]): RenderedFile | null {
+  directoryIndex(dirPath: string, entries: DirectoryIndexEntry[], _context?: DirectoryIndexContext): RenderedFile | null {
     if (entries.length === 0) return null;
     const sorted = [...entries].sort((a, b) => a.fileName.localeCompare(b.fileName));
     const dirName = dirPath === "." ? "API Reference" : capitalize(dirPath.split("/").pop() || dirPath);

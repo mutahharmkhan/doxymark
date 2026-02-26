@@ -21,6 +21,7 @@ interface CliOptions {
   dryRun: boolean;
   autoGroup: boolean;
   sourceUrl?: string;
+  rootIntro?: string;
   generateTemplates?: string;
 }
 
@@ -80,6 +81,9 @@ function parseArgs(args: string[]): CliOptions {
       case "--source-url":
         options.sourceUrl = nextArg(arg);
         break;
+      case "--root-intro":
+        options.rootIntro = nextArg(arg);
+        break;
       case "--generate-templates":
         options.generateTemplates = nextArg(arg);
         break;
@@ -117,6 +121,7 @@ Options:
   --verbose, -v               Detailed logging
   --auto-group                Group getter/setter functions in tabs
   --source-url <base>         Base URL for source code links (e.g., https://github.com/lvgl/lvgl/blob/master/src)
+  --root-intro <file>         MDX file whose content is inserted at top of root index page
   --dry-run                   Preview without writing files
   --generate-templates <dir>  Dump default templates for customization
   --help, -h                  Show this help
@@ -216,9 +221,20 @@ async function main(): Promise<void> {
     const templates = getTemplateSet(options.preset);
     log(options.verbose, `Using preset: ${options.preset}`);
 
+    let rootIntroContent: string | undefined;
+    if (options.rootIntro) {
+      if (!existsSync(options.rootIntro)) {
+        console.error(`Error: Root intro file does not exist: ${options.rootIntro}`);
+        process.exit(1);
+      }
+      rootIntroContent = readFileSync(options.rootIntro, "utf-8");
+      log(options.verbose, "Using root intro from:", options.rootIntro);
+    }
+
     const output = render(parseResult, templates, {
       autoGroupFunctions: options.autoGroup,
       sourceUrlBase: options.sourceUrl,
+      rootIntroContent,
     });
 
     log(options.verbose, `Rendering ${output.files.length} files`);

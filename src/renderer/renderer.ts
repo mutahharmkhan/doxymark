@@ -27,6 +27,7 @@ import type {
   RenderedFile,
   DirectoryEntry,
   DirectoryIndexEntry,
+  DirectoryIndexContext,
   ApiCounts,
 } from "./types.js";
 
@@ -179,6 +180,42 @@ export function render(
     }
   }
 
+  // Bottom-up aggregation: sum leaf file counts into their parent directory entries
+  // Sort directory paths by depth (deepest first) so children aggregate before parents
+  const sortedDirPaths = [...dirIndexMap.keys()].sort((a, b) => {
+    const depthA = a === "." ? 0 : a.split("/").length;
+    const depthB = b === "." ? 0 : b.split("/").length;
+    return depthB - depthA;
+  });
+
+  for (const dirPath of sortedDirPaths) {
+    const entries = dirIndexMap.get(dirPath)!;
+    // Sum counts of all entries in this directory (both leaf files and already-aggregated subdirs)
+    const dirTotal: ApiCounts = { functions: 0, enums: 0, structs: 0, typedefs: 0, macros: 0, variables: 0 };
+    for (const entry of entries) {
+      dirTotal.functions += entry.counts.functions;
+      dirTotal.enums += entry.counts.enums;
+      dirTotal.structs += entry.counts.structs;
+      dirTotal.typedefs += entry.counts.typedefs;
+      dirTotal.macros += entry.counts.macros;
+      dirTotal.variables += entry.counts.variables;
+    }
+
+    // Find this directory's entry in its parent and update its counts
+    if (dirPath !== ".") {
+      const lastSlash = dirPath.lastIndexOf("/");
+      const parentPath = lastSlash >= 0 ? dirPath.substring(0, lastSlash) : ".";
+      const childName = lastSlash >= 0 ? dirPath.substring(lastSlash + 1) : dirPath;
+      const parentEntries = dirIndexMap.get(parentPath);
+      if (parentEntries) {
+        const parentEntry = parentEntries.find((e) => e.fileName === childName && e.isDirectory);
+        if (parentEntry) {
+          parentEntry.counts = dirTotal;
+        }
+      }
+    }
+  }
+
   if (templates.directoryMeta) {
     for (const [dirPath, entries] of dirMap) {
       const metaFile = templates.directoryMeta(dirPath, entries);
@@ -204,7 +241,26 @@ export function render(
   if (templates.directoryIndex) {
     for (const [dirPath, entries] of dirIndexMap) {
       if (entries.length === 0) continue;
-      const indexFile = templates.directoryIndex(dirPath, entries);
+
+      let context: DirectoryIndexContext | undefined;
+      if (dirPath === ".") {
+        // Compute grand totals by summing all entries in root
+        const totalCounts: ApiCounts = { functions: 0, enums: 0, structs: 0, typedefs: 0, macros: 0, variables: 0 };
+        for (const entry of entries) {
+          totalCounts.functions += entry.counts.functions;
+          totalCounts.enums += entry.counts.enums;
+          totalCounts.structs += entry.counts.structs;
+          totalCounts.typedefs += entry.counts.typedefs;
+          totalCounts.macros += entry.counts.macros;
+          totalCounts.variables += entry.counts.variables;
+        }
+        context = {
+          introContent: options?.rootIntroContent,
+          totalCounts,
+        };
+      }
+
+      const indexFile = templates.directoryIndex(dirPath, entries, context);
       if (indexFile) {
         files.push(indexFile);
       }
