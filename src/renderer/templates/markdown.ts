@@ -42,6 +42,12 @@ export function formatTypeRef(
 ): string {
   if (typeRef.refs.length === 0) return `\`${cleanAnonymousTypes(typeRef.text)}\``;
 
+  // Single ref: pass full type text as displayText so it renders as one unit
+  // e.g. "lv_draw_task_t *" → symbolRef(ref, "lv_draw_task_t *") instead of separate segments
+  if (typeRef.refs.length === 1) {
+    return symbolRef(typeRef.refs[0], typeRef.text);
+  }
+
   // Sort refs by name length descending to prevent greedy substring matches
   // (e.g., ref "T" must not replace the T in "ThingOrOther")
   const sortedRefs = [...typeRef.refs].sort(
@@ -63,13 +69,7 @@ export function formatTypeRef(
     if (part !== "" && !isNaN(idx) && idx >= 0 && idx < rendered.length && String(idx) === part) {
       segments.push(rendered[idx]);
     } else if (part) {
-      // Use <code> tags for segments with asterisks to prevent MDX parsers
-      // from interpreting * / ** as emphasis/bold syntax
-      if (part.includes("*")) {
-        segments.push(`<code>${part}</code>`);
-      } else {
-        segments.push(`\`${part}\``);
-      }
+      segments.push(`\`${part}\``);
     }
   }
   return segments.join("");

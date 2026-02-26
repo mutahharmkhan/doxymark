@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { parseIndex, parse } from "../../src/parser/index.js";
 import { render, classifyFunction } from "../../src/renderer/renderer.js";
 import { markdownTemplates, sanitizeForTableCell, formatTypeRef, cleanAnonymousTypes, renderMacroDefinition } from "../../src/renderer/templates/markdown.js";
-import { fumadocsPreset } from "../../src/renderer/presets/fumadocs.js";
+import { fumadocsPreset, escapeMdxText } from "../../src/renderer/presets/fumadocs.js";
 import type { DoxygenTypedef, DoxygenMacro, DoxygenFunction, DoxygenEnum, DoxygenStruct, DoxygenVariable } from "../../src/parser/types.js";
 import { resolveDescriptionRefs } from "../../src/parser/symbol-index.js";
 
@@ -1532,7 +1532,7 @@ describe("cross-file intelligence features", () => {
   });
 
   describe("SourceLink rendering", () => {
-    it("should render <SourceLink> in fumadocs when sourceUrlBase is set", () => {
+    it("should render source info as ApiMember props in fumadocs when sourceUrlBase is set", () => {
       const fn = makeFn("my_func");
       fn.location = { file: "src/my_file.h", line: 42 };
 
@@ -1564,12 +1564,13 @@ describe("cross-file intelligence features", () => {
 
       const file = result.files.find(f => f.path.includes("test"));
       expect(file).toBeDefined();
-      expect(file!.content).toContain("<SourceLink");
       expect(file!.content).toContain('file="src/my_file.h"');
       expect(file!.content).toContain("line={42}");
+      expect(file!.content).toContain('url="https://github.com/example/repo/blob/main/src/my_file.h#L42"');
+      expect(file!.content).not.toContain("<SourceLink");
     });
 
-    it("should not render SourceLink when sourceUrlBase is not set", () => {
+    it("should not render source props on ApiMember when sourceUrlBase is not set", () => {
       const fn = makeFn("my_func");
       fn.location = { file: "src/my_file.h", line: 42 };
 
@@ -1600,7 +1601,8 @@ describe("cross-file intelligence features", () => {
 
       const file = result.files.find(f => f.path.includes("test"));
       expect(file).toBeDefined();
-      expect(file!.content).not.toContain("<SourceLink");
+      expect(file!.content).not.toContain('file=');
+      expect(file!.content).not.toContain('url=');
     });
   });
 
@@ -1709,6 +1711,59 @@ describe("cross-file intelligence features", () => {
       expect(indexFile!.content).toContain("lv_arc.h");
     });
 
+    it("should render subdirectories as <IndexCards> in fumadocs", () => {
+      const result = render(
+        makeTestParseResult({
+          compounds: [
+            {
+              kind: "file",
+              name: "lv_arc.h",
+              compoundId: "lv_arc_8h",
+              path: "widgets/arc/lv_arc.h",
+              brief: "Arc widget",
+              description: "",
+              functions: [makeFn("lv_arc_create")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+            {
+              kind: "file",
+              name: "lv_btnmatrix.h",
+              compoundId: "lv_btnmatrix_8h",
+              path: "widgets/button_matrix/lv_btnmatrix.h",
+              brief: "Button matrix widget",
+              description: "",
+              functions: [makeFn("lv_btnmatrix_create")],
+              enums: [],
+              structs: [],
+              typedefs: [],
+              macros: [],
+              variables: [],
+              includes: [],
+              includedby: [],
+              memberGroups: [],
+            },
+          ],
+        }),
+        fumadocsPreset,
+      );
+
+      const indexFile = result.files.find(f => f.path === "widgets/index.mdx");
+      expect(indexFile).toBeDefined();
+      expect(indexFile!.content).toContain("<IndexCards");
+      expect(indexFile!.content).toContain('title: "Arc"');
+      expect(indexFile!.content).toContain('title: "Button Matrix"');
+      expect(indexFile!.content).toContain('href: "./arc"');
+      expect(indexFile!.content).toContain('href: "./button_matrix"');
+      expect(indexFile!.content).not.toContain("- [");
+    });
+
     it("should prepend 'index' to meta.json pages array", () => {
       const result = render(
         makeTestParseResult({
@@ -1739,6 +1794,160 @@ describe("cross-file intelligence features", () => {
       expect(metaFile).toBeDefined();
       const meta = JSON.parse(metaFile!.content);
       expect(meta.pages[0]).toBe("index");
+    });
+  });
+
+  describe("MDX text escaping", () => {
+    it("should escape bare curly braces in descriptions", () => {
+      const fn: DoxygenFunction = {
+        name: "test_fn",
+        id: "test",
+        returnType: { text: "void", refs: [] },
+        params: [],
+        brief: 'Get default maps: {"Btn1", "Btn2", ""}, else map not set.',
+        description: "",
+        returnDescription: "",
+        retvalDescriptions: new Map(),
+        exceptions: new Map(),
+        notes: [],
+        warnings: [],
+        seeAlso: [],
+        isStatic: false,
+        additionalSections: {},
+        definition: "void test_fn()",
+        argsstring: "()",
+      };
+      const dummyCtx = { index: {} } as any;
+      const result = fumadocsPreset.function(fn, dummyCtx);
+      expect(result).toContain('\\{"Btn1"');
+      expect(result).toContain('\\}');
+      expect(result).not.toMatch(/(?<!\\)\{"/);
+    });
+
+    it("should escape bare < that is not an HTML tag", () => {
+      const fn: DoxygenFunction = {
+        name: "test_fn",
+        id: "test",
+        returnType: { text: "void", refs: [] },
+        params: [],
+        brief: "Includes <stdint.h> and checks x < 10.",
+        description: "",
+        returnDescription: "",
+        retvalDescriptions: new Map(),
+        exceptions: new Map(),
+        notes: [],
+        warnings: [],
+        seeAlso: [],
+        isStatic: false,
+        additionalSections: {},
+        definition: "void test_fn()",
+        argsstring: "()",
+      };
+      const dummyCtx = { index: {} } as any;
+      const result = fumadocsPreset.function(fn, dummyCtx);
+      expect(result).toContain("\\<stdint.h>");
+      expect(result).toContain("x \\< 10");
+    });
+
+    it("should not escape characters inside inline code", () => {
+      const fn: DoxygenFunction = {
+        name: "test_fn",
+        id: "test",
+        returnType: { text: "void", refs: [] },
+        params: [],
+        brief: "Returns `{value}` from buffer.",
+        description: "",
+        returnDescription: "",
+        retvalDescriptions: new Map(),
+        exceptions: new Map(),
+        notes: [],
+        warnings: [],
+        seeAlso: [],
+        isStatic: false,
+        additionalSections: {},
+        definition: "void test_fn()",
+        argsstring: "()",
+      };
+      const dummyCtx = { index: {} } as any;
+      const result = fumadocsPreset.function(fn, dummyCtx);
+      expect(result).toContain("`{value}`");
+      expect(result).not.toContain("`\\{value\\}`");
+    });
+
+    it("should escape curly braces in param descriptions", () => {
+      const fn: DoxygenFunction = {
+        name: "test_fn",
+        id: "test",
+        returnType: { text: "void", refs: [] },
+        params: [
+          { name: "map", type: { text: "const char **", refs: [] }, description: 'e.g. {"a", "b", ""}' },
+        ],
+        brief: "",
+        description: "",
+        returnDescription: "",
+        retvalDescriptions: new Map(),
+        exceptions: new Map(),
+        notes: [],
+        warnings: [],
+        seeAlso: [],
+        isStatic: false,
+        additionalSections: {},
+        definition: "void test_fn(const char **map)",
+        argsstring: "(const char **map)",
+      };
+      const dummyCtx = { index: {} } as any;
+      const result = fumadocsPreset.function(fn, dummyCtx);
+      expect(result).toContain('\\{"a"');
+    });
+
+    it("should escape curly braces in notes and warnings", () => {
+      const fn: DoxygenFunction = {
+        name: "test_fn",
+        id: "test",
+        returnType: { text: "void", refs: [] },
+        params: [],
+        brief: "",
+        description: "",
+        returnDescription: "",
+        retvalDescriptions: new Map(),
+        exceptions: new Map(),
+        notes: ["Use format {key: value}"],
+        warnings: ["Do not pass {null}"],
+        seeAlso: [],
+        isStatic: false,
+        additionalSections: {},
+        definition: "void test_fn()",
+        argsstring: "()",
+      };
+      const dummyCtx = { index: {} } as any;
+      const result = fumadocsPreset.function(fn, dummyCtx);
+      expect(result).toContain("\\{key: value\\}");
+      expect(result).toContain("\\{null\\}");
+    });
+
+    it("should not escape in markdown preset (only MDX needs it)", () => {
+      const fn: DoxygenFunction = {
+        name: "test_fn",
+        id: "test",
+        returnType: { text: "void", refs: [] },
+        params: [],
+        brief: 'Get maps: {"Btn1", "Btn2"}',
+        description: "",
+        returnDescription: "",
+        retvalDescriptions: new Map(),
+        exceptions: new Map(),
+        notes: [],
+        warnings: [],
+        seeAlso: [],
+        isStatic: false,
+        additionalSections: {},
+        definition: "void test_fn()",
+        argsstring: "()",
+      };
+      const dummyCtx = { index: {} } as any;
+      const result = markdownTemplates.function.call(markdownTemplates, fn, dummyCtx);
+      expect(result).toContain('{"Btn1"');
+      expect(result).not.toContain("\\{");
     });
   });
 
@@ -1808,5 +2017,56 @@ describe("cross-file intelligence features", () => {
       expect(fileA!.content).toContain("transitiveIncludes=");
       expect(fileA!.content).toContain("c.h");
     });
+  });
+});
+
+describe("escapeMdxText", () => {
+  it("should return empty/falsy values unchanged", () => {
+    expect(escapeMdxText("")).toBe("");
+    expect(escapeMdxText(undefined as any)).toBe(undefined);
+  });
+
+  it("should return text without special chars unchanged", () => {
+    expect(escapeMdxText("Hello world")).toBe("Hello world");
+  });
+
+  it("should escape bare curly braces", () => {
+    expect(escapeMdxText('maps: {"a", "b"}')).toBe('maps: \\{"a", "b"\\}');
+  });
+
+  it("should preserve content inside inline code", () => {
+    expect(escapeMdxText("use `{value}` here")).toBe("use `{value}` here");
+  });
+
+  it("should preserve content inside code fences", () => {
+    const input = "before\n```c\nstruct { int x; };\n```\nafter {bad}";
+    const result = escapeMdxText(input);
+    expect(result).toContain("```c\nstruct { int x; };\n```");
+    expect(result).toContain("after \\{bad\\}");
+  });
+
+  it("should preserve {{dxanchor:...}} placeholders", () => {
+    expect(escapeMdxText("text {{dxanchor:my_id}} more")).toBe("text {{dxanchor:my_id}} more");
+  });
+
+  it("should escape bare < that is not an HTML tag", () => {
+    expect(escapeMdxText("x < 10")).toBe("x \\< 10");
+    expect(escapeMdxText("<stdint.h>")).toBe("\\<stdint.h>");
+    expect(escapeMdxText("a << b")).toBe("a \\<\\< b");
+  });
+
+  it("should escape all angle brackets in description text", () => {
+    expect(escapeMdxText("line<br/>break")).toBe("line\\<br/>break");
+    expect(escapeMdxText("<CONST>")).toBe("\\<CONST>");
+    expect(escapeMdxText("LV_<CONST>")).toBe("LV_\\<CONST>");
+  });
+
+  it("should handle mixed content", () => {
+    const input = 'Get maps: {"Btn1", "Btn2"}, see `<stdio.h>` and <br/> tag.';
+    const result = escapeMdxText(input);
+    expect(result).toContain('\\{"Btn1"');
+    expect(result).toContain("\\}");
+    expect(result).toContain("`<stdio.h>`");
+    expect(result).toContain("\\<br/>");
   });
 });

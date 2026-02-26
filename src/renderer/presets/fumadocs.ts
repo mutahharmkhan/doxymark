@@ -49,6 +49,89 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** Convert underscore-separated name to Title Case: "draw_sw_blend" → "Draw Sw Blend" */
+function titleCase(s: string): string {
+  return s.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+/**
+ * Escape characters that break MDX parsing in prose text.
+ * Preserves content inside code fences, inline code spans,
+ * and internal {{...}} placeholders (e.g. {{dxanchor:id}}).
+ * - Bare { } are treated as JS expressions by MDX
+ * - Bare < that doesn't start a valid HTML/JSX tag is treated as JSX
+ */
+export function escapeMdxText(text: string): string {
+  if (!text || !/[{}<]/.test(text)) return text;
+
+  const result: string[] = [];
+  let i = 0;
+  const len = text.length;
+
+  while (i < len) {
+    const ch = text[i];
+
+    // Code fence: preserve ```...``` blocks
+    if (ch === '`' && text[i + 1] === '`' && text[i + 2] === '`') {
+      const start = i;
+      i += 3;
+      while (i < len) {
+        if (text[i] === '`' && text[i + 1] === '`' && text[i + 2] === '`') {
+          i += 3;
+          break;
+        }
+        i++;
+      }
+      result.push(text.substring(start, i));
+      continue;
+    }
+
+    // Inline code: preserve `...` spans
+    if (ch === '`') {
+      const start = i;
+      i++;
+      while (i < len && text[i] !== '`') i++;
+      if (i < len) i++;
+      result.push(text.substring(start, i));
+      continue;
+    }
+
+    // Double-brace placeholders like {{dxanchor:...}} — preserve
+    if (ch === '{' && text[i + 1] === '{') {
+      const end = text.indexOf('}}', i + 2);
+      if (end >= 0) {
+        result.push(text.substring(i, end + 2));
+        i = end + 2;
+        continue;
+      }
+    }
+
+    // Bare { or } — escape for MDX
+    if (ch === '{' || ch === '}') {
+      result.push('\\' + ch);
+      i++;
+      continue;
+    }
+
+    // Bare < — always escape in description text.
+    // Any intentional JSX components (ApiLink, Callout, etc.) are added
+    // outside of escapeMdxText, so all < in description text is literal.
+    if (ch === '<') {
+      result.push('\\<');
+      i++;
+      continue;
+    }
+
+    result.push(ch);
+    i++;
+  }
+
+  return result.join('');
+}
+
+/** Shorthand alias for escapeMdxText. */
+const esc = escapeMdxText;
+
 /** Map Doxygen additional section kinds to Callout types. */
 function calloutType(sectionKind: string): "info" | "warn" | "error" {
   switch (sectionKind) {
@@ -73,7 +156,7 @@ function renderCalloutSections(
   for (const [key, values] of Object.entries(sections)) {
     const type = calloutType(key);
     for (const value of values) {
-      parts.push(renderCallout(type, `**${capitalize(key)}:** ${value}`));
+      parts.push(renderCallout(type, `**${capitalize(key)}:** ${esc(value)}`));
       parts.push("");
     }
   }
@@ -115,11 +198,11 @@ export const fumadocsPreset: TemplateSet = {
     const brief = file.brief;
     const description = file.description;
     if (brief) {
-      parts.push(brief);
+      parts.push(esc(brief));
       parts.push("");
     }
     if (description && description !== brief) {
-      parts.push(description);
+      parts.push(esc(description));
       parts.push("");
     }
 
@@ -131,14 +214,14 @@ export const fumadocsPreset: TemplateSet = {
   function(fn: DoxygenFunction, ctx: RenderContext): string {
     const parts: string[] = [];
 
-    const desc = renderDescription(fn.brief, fn.description);
+    const desc = esc(renderDescription(fn.brief, fn.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
     }
 
     if (fn.inbodyDescription) {
-      parts.push(fn.inbodyDescription);
+      parts.push(esc(fn.inbodyDescription));
       parts.push("");
     }
 
@@ -149,7 +232,7 @@ export const fumadocsPreset: TemplateSet = {
 
     if (fn.params.length > 0) {
       const hasAnyParamDesc = fn.params.some((p) => !!p.description);
-      parts.push("**Parameters:**");
+      parts.push('<span className="sr-only">Parameters</span>');
       parts.push("");
       if (hasAnyParamDesc) {
         parts.push("| Name | Type | Description |");
@@ -161,13 +244,13 @@ export const fumadocsPreset: TemplateSet = {
       for (const param of fn.params) {
         const isVariadic = param.name === "..." || (param.type.text === "..." && !param.name);
         if (isVariadic) {
-          const desc = param.description || "";
+          const desc = esc(param.description || "");
           parts.push(hasAnyParamDesc ? `| \`...\` | | ${desc} |` : `| \`...\` | |`);
           continue;
         }
         const dirPrefix = param.direction ? `**[${param.direction}]** ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
-        const desc = param.description || "";
+        const desc = esc(param.description || "");
         parts.push(
           hasAnyParamDesc
             ? `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`
@@ -183,14 +266,14 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Name | Type | Description |");
       parts.push("|------|------|-------------|");
       for (const tp of fn.templateParams) {
-        parts.push(`| \`${tp.name}\` | \`${tp.type.text}\` | ${tp.description || ""} |`);
+        parts.push(`| \`${tp.name}\` | \`${tp.type.text}\` | ${esc(tp.description || "")} |`);
       }
       parts.push("");
     }
 
     if (fn.returnDescription && fn.returnType.text !== "void") {
       parts.push(
-        `**Returns:** ${formatTypeRef(fn.returnType, this.symbolRef)} — ${fn.returnDescription}`,
+        `**Returns:** ${formatTypeRef(fn.returnType, this.symbolRef)} — ${esc(fn.returnDescription)}`,
       );
       parts.push("");
     }
@@ -201,7 +284,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Value | Description |");
       parts.push("|-------|-------------|");
       for (const [val, desc] of fn.retvalDescriptions) {
-        parts.push(`| \`${val}\` | ${desc} |`);
+        parts.push(`| \`${val}\` | ${esc(desc)} |`);
       }
       parts.push("");
     }
@@ -212,37 +295,37 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Exception | Description |");
       parts.push("|-----------|-------------|");
       for (const [exc, desc] of fn.exceptions) {
-        parts.push(`| \`${exc}\` | ${desc} |`);
+        parts.push(`| \`${exc}\` | ${esc(desc)} |`);
       }
       parts.push("");
     }
 
     if (fn.notes.length > 0) {
       for (const note of fn.notes) {
-        parts.push(renderCallout("info", note));
+        parts.push(renderCallout("info", esc(note)));
         parts.push("");
       }
     }
 
     if (fn.warnings.length > 0) {
       for (const warning of fn.warnings) {
-        parts.push(renderCallout("warn", warning));
+        parts.push(renderCallout("warn", esc(warning)));
         parts.push("");
       }
     }
 
     if (fn.since) {
-      parts.push(`**Since:** ${fn.since}`);
+      parts.push(`**Since:** ${esc(fn.since)}`);
       parts.push("");
     }
 
     if (fn.deprecated) {
-      parts.push(renderCallout("error", `**Deprecated:** ${fn.deprecated}`));
+      parts.push(renderCallout("error", `**Deprecated:** ${esc(fn.deprecated)}`));
       parts.push("");
     }
 
     if (fn.seeAlso.length > 0) {
-      parts.push("**See also:** " + fn.seeAlso.join(", "));
+      parts.push("**See also:** " + fn.seeAlso.map(s => esc(s)).join(", "));
       parts.push("");
     }
 
@@ -258,7 +341,7 @@ export const fumadocsPreset: TemplateSet = {
     const parts: string[] = [];
 
 
-    const desc = renderDescription(en.brief, en.description);
+    const desc = esc(renderDescription(en.brief, en.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -277,7 +360,7 @@ export const fumadocsPreset: TemplateSet = {
       for (const val of en.values) {
         const cells = [`\`${val.name}\``];
         if (hasAnyValue) cells.push(val.initializer ? `\`${val.initializer.replace(/^=\s*/, "").replace(/\|/g, "\\|")}\`` : "");
-        if (hasAnyDesc) cells.push(val.brief || val.description || "");
+        if (hasAnyDesc) cells.push(esc(val.brief || val.description || ""));
         parts.push("| " + cells.join(" | ") + " |");
       }
       parts.push("");
@@ -295,7 +378,7 @@ export const fumadocsPreset: TemplateSet = {
     const parts: string[] = [];
 
 
-    const desc = renderDescription(st.brief, st.description);
+    const desc = esc(renderDescription(st.brief, st.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -305,7 +388,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Member | Type | Description |");
       parts.push("|--------|------|-------------|");
       for (const member of st.members) {
-        const memberDesc = member.brief || member.description || "";
+        const memberDesc = esc(member.brief || member.description || "");
         const typeDisplay = member.argsstring
           ? `\`${cleanAnonymousTypes(member.type.text)}${member.argsstring}\``
           : formatTypeRef(member.type, this.symbolRef);
@@ -339,26 +422,26 @@ export const fumadocsPreset: TemplateSet = {
     renderMacroDefinition(mac, parts);
     parts.push("");
 
-    const desc = renderDescription(mac.brief, mac.description);
+    const desc = esc(renderDescription(mac.brief, mac.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
     }
 
     if (mac.params && mac.params.length > 0 && mac.paramDescriptions && mac.paramDescriptions.size > 0) {
-      parts.push("**Parameters:**");
+      parts.push('<span className="sr-only">Parameters</span>');
       parts.push("");
       parts.push("| Name | Description |");
       parts.push("|------|-------------|");
       for (const param of mac.params) {
         const paramDesc = mac.paramDescriptions.get(param);
-        parts.push(`| \`${param}\` | ${paramDesc || ""} |`);
+        parts.push(`| \`${param}\` | ${esc(paramDesc || "")} |`);
       }
       parts.push("");
     }
 
     if (mac.returnDescription) {
-      parts.push(`**Returns:** ${mac.returnDescription}`);
+      parts.push(`**Returns:** ${esc(mac.returnDescription)}`);
       parts.push("");
     }
 
@@ -368,37 +451,37 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Value | Description |");
       parts.push("|-------|-------------|");
       for (const [val, retvalDesc] of mac.retvalDescriptions) {
-        parts.push(`| \`${val}\` | ${retvalDesc} |`);
+        parts.push(`| \`${val}\` | ${esc(retvalDesc)} |`);
       }
       parts.push("");
     }
 
     if (mac.notes && mac.notes.length > 0) {
       for (const note of mac.notes) {
-        parts.push(renderCallout("info", note));
+        parts.push(renderCallout("info", esc(note)));
         parts.push("");
       }
     }
 
     if (mac.warnings && mac.warnings.length > 0) {
       for (const warning of mac.warnings) {
-        parts.push(renderCallout("warn", warning));
+        parts.push(renderCallout("warn", esc(warning)));
         parts.push("");
       }
     }
 
     if (mac.since) {
-      parts.push(`**Since:** ${mac.since}`);
+      parts.push(`**Since:** ${esc(mac.since)}`);
       parts.push("");
     }
 
     if (mac.deprecated) {
-      parts.push(renderCallout("error", `**Deprecated:** ${mac.deprecated}`));
+      parts.push(renderCallout("error", `**Deprecated:** ${esc(mac.deprecated)}`));
       parts.push("");
     }
 
     if (mac.seeAlso && mac.seeAlso.length > 0) {
-      parts.push("**See also:** " + mac.seeAlso.join(", "));
+      parts.push("**See also:** " + mac.seeAlso.map(s => esc(s)).join(", "));
       parts.push("");
     }
 
@@ -422,7 +505,7 @@ export const fumadocsPreset: TemplateSet = {
     parts.push("```");
     parts.push("");
 
-    const desc = renderDescription(td.brief, td.description);
+    const desc = esc(renderDescription(td.brief, td.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -444,7 +527,7 @@ export const fumadocsPreset: TemplateSet = {
     parts.push("```");
     parts.push("");
 
-    const desc = renderDescription(v.brief, v.description);
+    const desc = esc(renderDescription(v.brief, v.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -502,7 +585,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("");
     }
 
-    const desc = renderDescription(cls.brief, cls.description);
+    const desc = esc(renderDescription(cls.brief, cls.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -562,7 +645,7 @@ export const fumadocsPreset: TemplateSet = {
     parts.push("---");
     parts.push("");
 
-    const desc = renderDescription(ns.brief, ns.description);
+    const desc = esc(renderDescription(ns.brief, ns.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -604,7 +687,7 @@ export const fumadocsPreset: TemplateSet = {
     parts.push("---");
     parts.push("");
 
-    const desc = renderDescription(group.brief, group.description);
+    const desc = esc(renderDescription(group.brief, group.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -626,7 +709,7 @@ export const fumadocsPreset: TemplateSet = {
     const parts: string[] = [];
     writeFrontmatter(parts, page.title, page.brief || page.title);
 
-    const desc = renderDescription(page.brief, page.description);
+    const desc = esc(renderDescription(page.brief, page.description));
     if (desc) {
       parts.push(desc);
       parts.push("");
@@ -636,7 +719,10 @@ export const fumadocsPreset: TemplateSet = {
   },
 
   symbolRef(ref: SymbolRef, displayText?: string): string {
-    return `<ApiLink name="${ref.name}" />`;
+    const displayProp = displayText && displayText !== ref.name
+      ? ` display="${displayText}"`
+      : "";
+    return `<ApiLink name="${ref.name}"${displayProp} />`;
   },
 
   anchor(id: string): string {
@@ -670,9 +756,12 @@ export const fumadocsPreset: TemplateSet = {
     return `## Dependencies\n\n<FileIncludes\n${props.join("\n")}\n/>`;
   },
 
-  memberWrapper(kind: string, name: string, content: string): string {
+  memberWrapper(kind: string, name: string, content: string, sourceInfo?: { file: string; line: number; url: string }): string {
     const trimmed = content.replace(/---\n\n?$/, "");
-    return `<ApiMember kind="${kind}" name="${name}">\n\n${trimmed}\n</ApiMember>\n`;
+    const srcProps = sourceInfo
+      ? ` file="${sourceInfo.file}" line={${sourceInfo.line}} url="${sourceInfo.url}"`
+      : "";
+    return `<ApiMember kind="${kind}" name="${name}"${srcProps}>\n\n### ${name}\n\n${trimmed}\n</ApiMember>\n`;
   },
 
   functionGroupTabs(groups: FunctionGroup[], ctx: RenderContext): string {
@@ -702,7 +791,7 @@ export const fumadocsPreset: TemplateSet = {
     const parts = [`## ${group.header}`];
     if (group.description) {
       parts.push("");
-      parts.push(group.description);
+      parts.push(esc(group.description));
     }
     return parts.join("\n");
   },
@@ -787,10 +876,19 @@ export const fumadocsPreset: TemplateSet = {
     if (subdirs.length > 0) {
       parts.push("## Modules");
       parts.push("");
-      const currentDir = dirPath.split("/").pop() || dirPath;
-      for (const sub of subdirs) {
-        parts.push(`- [${sub.title}](./${currentDir}/${sub.fileName})`);
-      }
+      const itemStrings = subdirs.map((sub) => {
+        const props: string[] = [
+          `title: "${titleCase(sub.fileName)}"`,
+          `href: "./${sub.fileName}"`,
+        ];
+        if (sub.brief) {
+          props.push(`description: "${sub.brief.replace(/"/g, '\\"')}"`);
+        }
+        return `  { ${props.join(", ")} }`;
+      });
+      parts.push(`<IndexCards items={[`);
+      parts.push(itemStrings.join(",\n"));
+      parts.push(`]} />`);
       parts.push("");
     }
 
@@ -809,7 +907,7 @@ export const fumadocsPreset: TemplateSet = {
         for (const entry of leafFiles) {
           const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
           parts.push(
-            `| <ApiLink name="${entry.title}" /> | ${entry.brief || ""} | ${entry.counts.functions} | ${types} |`,
+            `| <ApiLink name="${entry.title}" /> | ${esc(entry.brief || "")} | ${entry.counts.functions} | ${types} |`,
           );
         }
       } else {

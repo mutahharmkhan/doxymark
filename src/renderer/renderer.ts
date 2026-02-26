@@ -13,6 +13,7 @@ import type {
   DoxygenGroupCompound,
   DoxygenPageCompound,
   MemberGroup,
+  SourceLocation,
 } from "../parser/types.js";
 import { filePathToPagePath } from "../parser/utils.js";
 import { analyze } from "../analyzer/cross-references.js";
@@ -145,24 +146,25 @@ export function render(
 
       current = parentPath;
     }
-    // Also ensure the root "." knows about top-level directories
-    if (dirPath !== "." && !dirPath.includes("/")) {
+    // After walking up, `current` is the top-level directory name (no slashes).
+    // Ensure the root "." knows about it.
+    if (current !== "." && !current.includes("/")) {
       if (!dirMap.has(".")) {
         dirMap.set(".", []);
       }
       const rootEntries = dirMap.get(".")!;
-      if (!rootEntries.some((e) => e.fileName === dirPath && e.isDirectory)) {
-        rootEntries.push({ fileName: dirPath, title: capitalize(dirPath), kind: "directory", isDirectory: true });
+      if (!rootEntries.some((e) => e.fileName === current && e.isDirectory)) {
+        rootEntries.push({ fileName: current, title: capitalize(current), kind: "directory", isDirectory: true });
       }
 
       if (!dirIndexMap.has(".")) {
         dirIndexMap.set(".", []);
       }
       const rootIndexEntries = dirIndexMap.get(".")!;
-      if (!rootIndexEntries.some((e) => e.fileName === dirPath && e.isDirectory)) {
+      if (!rootIndexEntries.some((e) => e.fileName === current && e.isDirectory)) {
         rootIndexEntries.push({
-          fileName: dirPath,
-          title: capitalize(dirPath),
+          fileName: current,
+          title: capitalize(current),
           kind: "directory",
           brief: "",
           counts: { functions: 0, enums: 0, structs: 0, typedefs: 0, macros: 0, variables: 0 },
@@ -252,6 +254,7 @@ interface SectionSpec<T> {
   items: T[];
   render: (item: T, ctx: RenderContext) => string;
   getName: (item: T) => string;
+  getLocation?: (item: T) => SourceLocation | undefined;
 }
 
 export function classifyFunction(name: string): "Setters" | "Getters" | "Other" {
@@ -292,17 +295,44 @@ function renderMemberSections(
 ): string[] {
   const p = titlePrefix ? `${titlePrefix} ` : "";
   const specs: SectionSpec<unknown>[] = [
-    { title: `${p}Functions`, kind: "function", items: members.functions, render: (fn, c) => renderFunctionWithExtras(fn as DoxygenFunction, c, templates, options), getName: (fn) => (fn as DoxygenFunction).name },
-    { title: `${p}Enums`, kind: "enum", items: members.enums, render: (en, c) => templates.enum(en as DoxygenEnum, c), getName: (en) => (en as DoxygenEnum).name },
-    { title: `${p}Structs`, kind: "struct", items: members.structs, render: (st, c) => templates.struct(st as DoxygenStruct, c), getName: (st) => (st as DoxygenStruct).name },
-    { title: `${p}Typedefs`, kind: "typedef", items: members.typedefs, render: (td, c) => templates.typedef(td as DoxygenTypedef, c), getName: (td) => (td as DoxygenTypedef).name },
+    { title: `${p}Functions`, kind: "function", items: members.functions, render: (fn, c) => templates.function(fn as DoxygenFunction, c), getName: (fn) => (fn as DoxygenFunction).name, getLocation: (fn) => (fn as DoxygenFunction).location },
+    { title: `${p}Enums`, kind: "enum", items: members.enums, render: (en, c) => templates.enum(en as DoxygenEnum, c), getName: (en) => (en as DoxygenEnum).name, getLocation: (en) => (en as DoxygenEnum).location },
+    { title: `${p}Structs`, kind: "struct", items: members.structs, render: (st, c) => templates.struct(st as DoxygenStruct, c), getName: (st) => (st as DoxygenStruct).name, getLocation: (st) => (st as DoxygenStruct).location },
+    { title: `${p}Typedefs`, kind: "typedef", items: members.typedefs, render: (td, c) => templates.typedef(td as DoxygenTypedef, c), getName: (td) => (td as DoxygenTypedef).name, getLocation: (td) => (td as DoxygenTypedef).location },
   ];
 
   if (members.macros) {
-    specs.push({ title: `${p}Macros`, kind: "macro", items: members.macros, render: (mac, c) => templates.macro(mac as DoxygenMacro, c), getName: (mac) => (mac as DoxygenMacro).name });
+    specs.push({ title: `${p}Macros`, kind: "macro", items: members.macros, render: (mac, c) => templates.macro(mac as DoxygenMacro, c), getName: (mac) => (mac as DoxygenMacro).name, getLocation: (mac) => (mac as DoxygenMacro).location });
   }
 
-  specs.push({ title: `${p}${titlePrefix ? "Members" : "Variables"}`, kind: "variable", items: members.variables, render: (v, c) => templates.variable(v as DoxygenVariable, c), getName: (v) => (v as DoxygenVariable).name });
+  specs.push({ title: `${p}${titlePrefix ? "Members" : "Variables"}`, kind: "variable", items: members.variables, render: (v, c) => templates.variable(v as DoxygenVariable, c), getName: (v) => (v as DoxygenVariable).name, getLocation: (v) => (v as DoxygenVariable).location });
+
+  /** Build source info object for a member if source URL is configured */
+  function buildSourceInfo(item: unknown, spec: SectionSpec<unknown>): { file: string; line: number; url: string } | undefined {
+    if (!options?.sourceUrlBase || !spec.getLocation) return undefined;
+    const loc = spec.getLocation(item);
+    if (!loc) return undefined;
+    return { file: loc.file, line: loc.line, url: `${options.sourceUrlBase}/${loc.file}#L${loc.line}` };
+  }
+
+  /** Wrap rendered content with memberWrapper (passing source info as props) or append inline sourceLink */
+  function wrapMember(rendered: string, spec: SectionSpec<unknown>, item: unknown): string {
+    const sourceInfo = buildSourceInfo(item, spec);
+    if (templates.memberWrapper) {
+      return templates.memberWrapper(spec.kind, spec.getName(item), rendered, sourceInfo);
+    }
+    // Markdown fallback: append source link inline
+    if (sourceInfo && templates.sourceLink) {
+      const loc = spec.getLocation!(item)!;
+      const sourceLink = templates.sourceLink(loc, options!.sourceUrlBase!);
+      const sepIdx = rendered.lastIndexOf("\n---\n");
+      if (sepIdx >= 0) {
+        return rendered.substring(0, sepIdx) + "\n" + sourceLink + "\n\n---\n";
+      }
+      return rendered + "\n" + sourceLink + "\n";
+    }
+    return rendered;
+  }
 
   const sections: string[] = [];
   for (const spec of specs) {
@@ -318,9 +348,7 @@ function renderMemberSections(
       for (const item of spec.items) {
         const fn = item as DoxygenFunction;
         let rendered = spec.render(item, ctx);
-        if (templates.memberWrapper) {
-          rendered = templates.memberWrapper(spec.kind, fn.name, rendered);
-        }
+        rendered = wrapMember(rendered, spec, item);
         grouped[classifyFunction(fn.name)].push(rendered);
       }
 
@@ -346,9 +374,7 @@ function renderMemberSections(
     sections.push("");
     for (const item of spec.items) {
       let rendered = spec.render(item, ctx);
-      if (templates.memberWrapper) {
-        rendered = templates.memberWrapper(spec.kind, spec.getName(item), rendered);
-      }
+      rendered = wrapMember(rendered, spec, item);
       sections.push(rendered);
 
       // TypeUsedBy after enum/struct/typedef members
@@ -362,30 +388,6 @@ function renderMemberSections(
     }
   }
   return sections;
-}
-
-/** Render a function with optional SourceLink appended */
-function renderFunctionWithExtras(
-  fn: DoxygenFunction,
-  ctx: RenderContext,
-  templates: TemplateSet,
-  options?: RenderOptions,
-): string {
-  let rendered = templates.function(fn, ctx);
-
-  // Append source link if available
-  if (fn.location && options?.sourceUrlBase && templates.sourceLink) {
-    const sourceLink = templates.sourceLink(fn.location, options.sourceUrlBase);
-    // Insert before the trailing "---" separator
-    const sepIdx = rendered.lastIndexOf("\n---\n");
-    if (sepIdx >= 0) {
-      rendered = rendered.substring(0, sepIdx) + "\n" + sourceLink + "\n\n---\n";
-    } else {
-      rendered += "\n" + sourceLink + "\n";
-    }
-  }
-
-  return rendered;
 }
 
 /**

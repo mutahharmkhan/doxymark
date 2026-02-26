@@ -67,7 +67,7 @@ export interface TemplateSet {
   memberGroupHeading?(group: MemberGroup): string;
   memberGroupStart?(group: MemberGroup): string;
   memberGroupEnd?(): string;
-  memberWrapper?(kind: string, name: string, content: string): string;
+  memberWrapper?(kind: string, name: string, content: string, sourceInfo?: { file: string; line: number; url: string }): string;
   functionGroupTabs?(groups: FunctionGroup[], ctx: RenderContext): string;
   directoryMeta?(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null;
   apiSummary?(counts: ApiCounts): string;
