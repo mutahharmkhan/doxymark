@@ -729,6 +729,14 @@ export const fumadocsPreset: TemplateSet = {
     return `<span id="${id}" />`;
   },
 
+  descriptionLink(display: string, path: string): string {
+    // Extract the symbol name from the path anchor (e.g. "osal/lv_os_h#lv_lock" → "lv_lock")
+    const hashIdx = path.indexOf("#");
+    const name = hashIdx >= 0 ? path.substring(hashIdx + 1) : display;
+    const displayProp = display !== name ? ` display="${display}"` : "";
+    return `<ApiLink name="${name}"${displayProp} />`;
+  },
+
   includesList(includes: IncludeRef[], includedby: IncludeRef[], transitiveIncludes?: Set<string>): string {
     if (includes.length === 0 && includedby.length === 0) return "";
 

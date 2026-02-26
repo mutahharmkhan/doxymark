@@ -42,6 +42,10 @@ function resolveAnchors(content: string, templates: TemplateSet): string {
   return content.replace(/\{\{dxanchor:([^}]+)\}\}/g, (_, id) => templates.anchor(id));
 }
 
+function resolveDescriptionLinks(content: string, templates: TemplateSet): string {
+  return content.replace(/\{\{dxlink:([^|]+)\|([^}]+)\}\}/g, (_, display, path) => templates.descriptionLink(display, path));
+}
+
 function computeApiCounts(compound: { functions: DoxygenFunction[]; enums: DoxygenEnum[]; structs: DoxygenStruct[]; typedefs: DoxygenTypedef[]; macros?: DoxygenMacro[]; variables: DoxygenVariable[] }): ApiCounts {
   return {
     functions: compound.functions.length,
@@ -70,6 +74,7 @@ export function render(
     const rendered = renderCompound(compound, templates, parseResult, analysis, options);
     if (rendered) {
       rendered.content = resolveAnchors(rendered.content, templates);
+      rendered.content = resolveDescriptionLinks(rendered.content, templates);
       files.push(rendered);
       compoundFiles.push({ compound, path: rendered.path });
     }

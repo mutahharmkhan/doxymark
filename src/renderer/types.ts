@@ -75,6 +75,8 @@ export interface TemplateSet {
   callbackSignature?(name: string, signature: string): string;
   relatedHeaders?(currentName: string, pairedPath: string, currentIsPrivate: boolean): string;
   sourceLink?(location: SourceLocation, baseUrl: string): string;
+  /** Render a cross-reference link in description text. display is the visible text, path is the resolved page path with optional #anchor. */
+  descriptionLink(display: string, path: string): string;
   directoryIndex?(dirPath: string, entries: DirectoryIndexEntry[]): RenderedFile | null;
 }
 

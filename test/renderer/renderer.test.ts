@@ -196,9 +196,8 @@ describe("sanitizeForTableCell", () => {
   });
 });
 
-describe("resolveDescriptionRefs — backtick-wrapped link unwrapping", () => {
-  it("should unwrap backtick-enclosed links after resolving dxref", () => {
-    // Simulate a file compound with a description containing `[name]({{dxref:id}})`
+describe("resolveDescriptionRefs — dxlink placeholder generation", () => {
+  it("should resolve backtick-enclosed dxref to dxlink placeholder with stripped backticks", () => {
     const compound: any = {
       kind: "file",
       name: "test.h",
@@ -215,11 +214,11 @@ describe("resolveDescriptionRefs — backtick-wrapped link unwrapping", () => {
     };
     const refidMap: Record<string, string> = { abc: "core/lv_obj_h#lv_obj_flag_t" };
     resolveDescriptionRefs([compound], refidMap);
-    // Should become [`name`](path) — link with code-styled text, not `[name](path)`
-    expect(compound.brief).toBe("[`lv_obj_flag_t`](core/lv_obj_h#lv_obj_flag_t)");
+    // Backticks stripped, placeholder emitted for template-controlled rendering
+    expect(compound.brief).toBe("`{{dxlink:lv_obj_flag_t|core/lv_obj_h#lv_obj_flag_t}}`");
   });
 
-  it("should leave non-backtick-wrapped links alone", () => {
+  it("should resolve plain dxref to dxlink placeholder", () => {
     const compound: any = {
       kind: "file",
       name: "test.h",
@@ -236,7 +235,26 @@ describe("resolveDescriptionRefs — backtick-wrapped link unwrapping", () => {
     };
     const refidMap: Record<string, string> = { func123: "core/lv_obj_h#lv_obj_create" };
     resolveDescriptionRefs([compound], refidMap);
-    expect(compound.brief).toBe("See [lv_obj_create](core/lv_obj_h#lv_obj_create) for details");
+    expect(compound.brief).toBe("See {{dxlink:lv_obj_create|core/lv_obj_h#lv_obj_create}} for details");
+  });
+
+  it("should strip display text when refid is unresolved", () => {
+    const compound: any = {
+      kind: "file",
+      name: "test.h",
+      compoundId: "test_8h",
+      path: "test.h",
+      brief: "See [some_func]({{dxref:unknown}}) here",
+      description: "",
+      functions: [],
+      enums: [],
+      structs: [],
+      typedefs: [],
+      macros: [],
+      variables: [],
+    };
+    resolveDescriptionRefs([compound], {});
+    expect(compound.brief).toBe("See some_func here");
   });
 });
 

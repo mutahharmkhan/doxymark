@@ -691,6 +691,10 @@ export const markdownTemplates: TemplateSet = {
     return `\`${text}\``;
   },
 
+  descriptionLink(display: string, path: string): string {
+    return `[\`${display}\`](${path})`;
+  },
+
   sectionHeading(title: string, level: number): string {
     return "#".repeat(level) + " " + title;
   },

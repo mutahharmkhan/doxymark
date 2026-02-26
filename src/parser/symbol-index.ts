@@ -413,26 +413,24 @@ export function resolveRefs(compounds: DoxygenCompound[], index: SymbolIndex, re
 
 /**
  * Resolve {{dxref:...}} markers in all description strings throughout the IR.
+ * Outputs {{dxlink:display|path}} placeholders that the renderer resolves
+ * using a template-specific method (e.g. markdown link vs <ApiLink>).
  */
 export function resolveDescriptionRefs(
   compounds: DoxygenCompound[],
   refidMap: Record<string, string>,
 ): void {
   const resolve = (s: string): string => {
-    // Step 1: Resolve {{dxref:...}} placeholders to real paths
-    let result = s.replace(
+    return s.replace(
       /\[([^\]]+)\]\(\{\{dxref:([^}]+)\}\}\)/g,
-      (_match, name, refid) => {
+      (_match, display, refid) => {
         const path = refidMap[refid];
-        return path ? `[${name}](${path})` : name;
+        if (!path) return display.replace(/^`|`$/g, "");
+        // Strip backticks from display — template controls formatting
+        const cleanDisplay = display.replace(/^`|`$/g, "");
+        return `{{dxlink:${cleanDisplay}|${path}}}`;
       },
     );
-    // Step 2: Unwrap backtick-enclosed links: `[name](path)` → [`name`](path)
-    result = result.replace(
-      /`\[([^\]]+)\]\(([^)]+)\)`/g,
-      "[`$1`]($2)",
-    );
-    return result;
   };
 
   for (const compound of compounds) {
