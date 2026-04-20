@@ -220,18 +220,6 @@ export function render(
     for (const [dirPath, entries] of dirMap) {
       const metaFile = templates.directoryMeta(dirPath, entries);
       if (metaFile) {
-        // If we're generating directory index pages, prepend "index" to the pages array
-        if (templates.directoryIndex && dirIndexMap.has(dirPath)) {
-          try {
-            const meta = JSON.parse(metaFile.content);
-            if (meta.pages && Array.isArray(meta.pages)) {
-              meta.pages = ["index", ...meta.pages];
-              metaFile.content = JSON.stringify(meta, null, 2);
-            }
-          } catch {
-            // Not JSON, skip
-          }
-        }
         files.push(metaFile);
       }
     }

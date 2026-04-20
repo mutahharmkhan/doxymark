@@ -807,9 +807,9 @@ export const fumadocsPreset: TemplateSet = {
   directoryMeta(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null {
     const dirs = entries.filter((e) => e.isDirectory).sort((a, b) => a.fileName.localeCompare(b.fileName));
     const leafFiles = entries.filter((e) => !e.isDirectory).sort((a, b) => a.fileName.localeCompare(b.fileName));
-    const pages: (string | { slug: string; title: string })[] = [
+    const pages: string[] = [
       ...dirs.map((e) => e.fileName),
-      ...leafFiles.map((e) => ({ slug: e.fileName, title: e.title })),
+      ...leafFiles.map((e) => e.fileName),
     ];
 
     const meta: Record<string, unknown> = {};

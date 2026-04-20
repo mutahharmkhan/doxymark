@@ -679,15 +679,8 @@ describe("fumadocs meta.json generation", () => {
       expect(parsed.pages).toBeDefined();
       expect(Array.isArray(parsed.pages)).toBe(true);
       for (const entry of parsed.pages) {
-        // Directories are plain strings, leaf files are { slug, title } objects
-        if (typeof entry === "string") {
-          expect(entry.length).toBeGreaterThan(0);
-        } else {
-          expect(entry).toHaveProperty("slug");
-          expect(entry).toHaveProperty("title");
-          expect(entry.slug.length).toBeGreaterThan(0);
-          expect(entry.title.length).toBeGreaterThan(0);
-        }
+        expect(typeof entry).toBe("string");
+        expect(entry.length).toBeGreaterThan(0);
       }
     }
   });
@@ -713,11 +706,9 @@ describe("fumadocs meta.json generation", () => {
     const metaFiles = output.files.filter((f) => f.path.endsWith("meta.json"));
     for (const metaFile of metaFiles) {
       const parsed = JSON.parse(metaFile.content);
-      // Filter out string entries like "index" — only check object slug ordering
-      const objectEntries = parsed.pages.filter((p: unknown) => typeof p === "object" && p !== null);
-      const slugs = objectEntries.map((p: { slug: string }) => p.slug);
-      const sorted = [...slugs].sort();
-      expect(slugs).toEqual(sorted);
+      const pages: string[] = parsed.pages;
+      const sorted = [...pages].sort();
+      expect(pages).toEqual(sorted);
     }
   });
 
@@ -1782,7 +1773,7 @@ describe("cross-file intelligence features", () => {
       expect(indexFile!.content).not.toContain("- [");
     });
 
-    it("should prepend 'index' to meta.json pages array", () => {
+    it("should NOT include 'index' in meta.json pages array", () => {
       const result = render(
         makeTestParseResult({
           compounds: [
@@ -1808,10 +1799,13 @@ describe("cross-file intelligence features", () => {
         fumadocsPreset,
       );
 
+      const indexFile = result.files.find(f => f.path === "widgets/index.mdx");
+      expect(indexFile).toBeDefined();
+
       const metaFile = result.files.find(f => f.path === "widgets/meta.json");
       expect(metaFile).toBeDefined();
       const meta = JSON.parse(metaFile!.content);
-      expect(meta.pages[0]).toBe("index");
+      expect(meta.pages).not.toContain("index");
     });
   });
 
