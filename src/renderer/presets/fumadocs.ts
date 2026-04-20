@@ -813,7 +813,9 @@ export const fumadocsPreset: TemplateSet = {
     ];
 
     const meta: Record<string, unknown> = {};
-    if (dirPath !== ".") {
+    if (dirPath === ".") {
+      meta.title = "API";
+    } else {
       const dirName = dirPath.split("/").pop() || dirPath;
       meta.title = capitalize(dirName);
     }
