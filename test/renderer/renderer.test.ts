@@ -1110,110 +1110,24 @@ describe("bold direction prefix", () => {
   });
 });
 
-describe("MemberGroup fumadocs emission", () => {
+describe("collapsible member groups", () => {
   it("should have memberGroupStart and memberGroupEnd in fumadocs", () => {
     expect(fumadocsPreset.memberGroupStart).toBeDefined();
     expect(fumadocsPreset.memberGroupEnd).toBeDefined();
   });
 
-  it("should emit <MemberGroup> JSX with header and count", () => {
+  it("should render <Collapsible> tags from memberGroupStart/End", () => {
     const group = { header: "Widget functions", description: "" };
-    const start = fumadocsPreset.memberGroupStart!(group, 5);
+    const start = fumadocsPreset.memberGroupStart!(group);
     const end = fumadocsPreset.memberGroupEnd!();
-    expect(start).toBe('<MemberGroup header="Widget functions" count={5}>');
-    expect(end).toBe("</MemberGroup>");
+    expect(start).toContain('<Collapsible title="Widget functions" defaultOpen>');
+    expect(end).toBe("</Collapsible>");
   });
 
-  it("should include the description attribute when present", () => {
-    const group = { header: "Display rotation API", description: "Functions for rotating the display." };
-    const start = fumadocsPreset.memberGroupStart!(group, 3);
-    expect(start).toContain('header="Display rotation API"');
-    expect(start).toContain('description="Functions for rotating the display."');
-    expect(start).toContain('count={3}');
-  });
-
-  it("should omit description attribute when empty", () => {
-    const group = { header: "Utilities", description: "" };
-    const start = fumadocsPreset.memberGroupStart!(group, 2);
-    expect(start).not.toContain("description=");
-  });
-
-  it("should escape double quotes in header and description", () => {
-    const group = { header: 'Functions for "special" cases', description: 'Like "foo"' };
-    const start = fumadocsPreset.memberGroupStart!(group, 1);
-    expect(start).toContain('header="Functions for \\"special\\" cases"');
-    expect(start).toContain('description="Like \\"foo\\""');
-  });
-
-  it("should collapse newlines in description to single spaces", () => {
-    const group = { header: "H", description: "first line\nsecond line" };
-    const start = fumadocsPreset.memberGroupStart!(group, 1);
-    expect(start).toContain('description="first line second line"');
-  });
-
-  it("memberGroupHeading returns empty — header is carried by JSX props", () => {
-    const group = { header: "H", description: "D" };
-    const heading = fumadocsPreset.memberGroupHeading!(group);
-    expect(heading).toBe("");
-  });
-
-  it("renders grouped members inside <MemberGroup> wrappers (end-to-end)", () => {
-    const compound = {
-      kind: "file" as const,
-      name: "test.h",
-      compoundId: "test_8h",
-      path: "test.h",
-      brief: "",
-      description: "",
-      functions: [
-        {
-          name: "grouped_a", id: "g_a", group: "Rotation",
-          returnType: { text: "void", refs: [] }, params: [], brief: "", description: "",
-          returnDescription: "", retvalDescriptions: new Map(), exceptions: new Map(),
-          notes: [], warnings: [], seeAlso: [], isStatic: false, additionalSections: {},
-          definition: "void grouped_a()", argsstring: "()",
-        } as any,
-        {
-          name: "grouped_b", id: "g_b", group: "Rotation",
-          returnType: { text: "void", refs: [] }, params: [], brief: "", description: "",
-          returnDescription: "", retvalDescriptions: new Map(), exceptions: new Map(),
-          notes: [], warnings: [], seeAlso: [], isStatic: false, additionalSections: {},
-          definition: "void grouped_b()", argsstring: "()",
-        } as any,
-        {
-          name: "ungrouped",  id: "u",
-          returnType: { text: "void", refs: [] }, params: [], brief: "", description: "",
-          returnDescription: "", retvalDescriptions: new Map(), exceptions: new Map(),
-          notes: [], warnings: [], seeAlso: [], isStatic: false, additionalSections: {},
-          definition: "void ungrouped()", argsstring: "()",
-        } as any,
-      ],
-      enums: [], structs: [], typedefs: [], macros: [], variables: [],
-      includes: [], includedby: [],
-      memberGroups: [{ header: "Rotation", description: "Rotation helpers." }],
-    };
-    const result = render(
-      { files: [compound], compounds: [compound], index: {}, warnings: [] } as any,
-      fumadocsPreset,
-    );
-    const file = result.files.find(f => f.path.endsWith(".mdx"))!;
-    const content = file.content;
-
-    // <MemberGroup> opens with correct props
-    expect(content).toContain('<MemberGroup header="Rotation" description="Rotation helpers." count={2}>');
-    // ...and closes
-    expect(content).toContain("</MemberGroup>");
-    // Grouped members live inside the group
-    const openIdx = content.indexOf("<MemberGroup ");
-    const closeIdx = content.indexOf("</MemberGroup>");
-    const inside = content.slice(openIdx, closeIdx);
-    expect(inside).toContain("grouped_a");
-    expect(inside).toContain("grouped_b");
-    // Ungrouped member lives OUTSIDE the group
-    const outside = content.slice(0, openIdx) + content.slice(closeIdx);
-    expect(outside).toContain("ungrouped");
-    // And is not inside
-    expect(inside).not.toContain("ungrouped");
+  it("should escape quotes in group header", () => {
+    const group = { header: 'Functions for "special" cases', description: "" };
+    const start = fumadocsPreset.memberGroupStart!(group);
+    expect(start).toContain('title="Functions for \\"special\\" cases"');
   });
 });
 
