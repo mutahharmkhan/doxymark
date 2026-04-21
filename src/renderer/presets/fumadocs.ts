@@ -807,22 +807,28 @@ export const fumadocsPreset: TemplateSet = {
     return parts.join("\n");
   },
 
-  memberGroupStart(group: MemberGroup): string {
-    const title = group.header.replace(/"/g, '\\"');
-    return `<Collapsible title="${title}" defaultOpen>`;
+  memberGroupStart(group: MemberGroup, count: number): string {
+    const escapeAttr = (s: string) =>
+      s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\s+/g, " ").trim();
+    const header = escapeAttr(group.header);
+    const attrs = [`header="${header}"`];
+    if (group.description) {
+      attrs.push(`description="${escapeAttr(group.description)}"`);
+    }
+    attrs.push(`count={${count}}`);
+    return `<MemberGroup ${attrs.join(" ")}>`;
   },
 
   memberGroupEnd(): string {
-    return `</Collapsible>`;
+    return `</MemberGroup>`;
   },
 
-  memberGroupHeading(group: MemberGroup): string {
-    const parts = [`## ${group.header}`];
-    if (group.description) {
-      parts.push("");
-      parts.push(esc(group.description));
-    }
-    return parts.join("\n");
+  memberGroupHeading(_group: MemberGroup): string {
+    // Fumadocs: the <MemberGroup> JSX carries header + description as props,
+    // so no additional heading text is emitted here. This method exists to
+    // signal to the renderer that the preset supports grouping (the renderer
+    // falls back to flat rendering when it is undefined).
+    return "";
   },
 
   directoryMeta(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null {

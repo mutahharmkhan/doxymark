@@ -477,17 +477,20 @@ function renderMemberSectionsWithGroups(
     const groupMacros = members.macros?.filter(m => m.group === group.header);
     const groupVars = members.variables.filter(m => m.group === group.header);
 
-    const hasMembers = groupFns.length > 0 || groupEnums.length > 0 ||
-      groupStructs.length > 0 || groupTypedefs.length > 0 ||
-      (groupMacros?.length ?? 0) > 0 || groupVars.length > 0;
+    const groupCount = groupFns.length + groupEnums.length +
+      groupStructs.length + groupTypedefs.length +
+      (groupMacros?.length ?? 0) + groupVars.length;
 
-    if (hasMembers) {
+    if (groupCount > 0) {
       if (templates.memberGroupStart) {
-        sections.push(templates.memberGroupStart(group));
+        sections.push(templates.memberGroupStart(group, groupCount));
         sections.push("");
       }
-      sections.push(templates.memberGroupHeading(group));
-      sections.push("");
+      const heading = templates.memberGroupHeading(group);
+      if (heading) {
+        sections.push(heading);
+        sections.push("");
+      }
       const groupSections = renderMemberSections(templates, ctx, {
         functions: groupFns,
         enums: groupEnums,

@@ -65,7 +65,7 @@ export interface TemplateSet {
   anchor(id: string): string;
   includesList?(includes: IncludeRef[], includedby: IncludeRef[], transitiveIncludes?: Set<string>): string;
   memberGroupHeading?(group: MemberGroup): string;
-  memberGroupStart?(group: MemberGroup): string;
+  memberGroupStart?(group: MemberGroup, count: number): string;
   memberGroupEnd?(): string;
   memberWrapper?(kind: string, name: string, content: string, sourceInfo?: { file: string; line: number; url: string }): string;
   functionGroupTabs?(groups: FunctionGroup[], ctx: RenderContext): string;
