@@ -25,6 +25,7 @@ import {
   hasCppAttributes,
   renderMacroDefinition,
   cleanAnonymousTypes,
+  escapePipesOutsideCode,
 } from "../templates/markdown.js";
 
 /** Quote a YAML value if it contains special characters. */
@@ -131,6 +132,26 @@ export function escapeMdxText(text: string): string {
 
 /** Shorthand alias for escapeMdxText. */
 const esc = escapeMdxText;
+
+/**
+ * Sanitize description text for inclusion in an MDX table cell. Handles:
+ * fenced code blocks → inline code, MDX escaping of < { }, pipe escaping
+ * outside code spans, and newlines → <br/>.
+ */
+export function sanitizeForMdxTableCell(text: string): string {
+  if (!text) return "";
+  // Convert fenced code blocks to inline code (table cells can't hold block code)
+  let result = text.replace(/\n?```\w*\n([\s\S]*?)\n```\n?/g, (_, code) => {
+    return " `" + code.trim().replace(/\n/g, " ") + "` ";
+  });
+  // MDX-escape bare <, {, } in text portions (preserves code spans and {{placeholders}})
+  result = escapeMdxText(result);
+  // Escape unescaped pipes outside of code spans so they don't split cells
+  result = escapePipesOutsideCode(result);
+  // Replace remaining newlines with <br/> so the row stays on one line
+  result = result.replace(/\n/g, "<br/>");
+  return result.trim();
+}
 
 /** Map Doxygen additional section kinds to Callout types. */
 function calloutType(sectionKind: string): "info" | "warn" | "error" {
@@ -244,13 +265,13 @@ export const fumadocsPreset: TemplateSet = {
       for (const param of fn.params) {
         const isVariadic = param.name === "..." || (param.type.text === "..." && !param.name);
         if (isVariadic) {
-          const desc = esc(param.description || "");
+          const desc = sanitizeForMdxTableCell(param.description || "");
           parts.push(hasAnyParamDesc ? `| \`...\` | | ${desc} |` : `| \`...\` | |`);
           continue;
         }
         const dirPrefix = param.direction ? `**[${param.direction}]** ` : "";
         const typeText = formatTypeRef(param.type, this.symbolRef);
-        const desc = esc(param.description || "");
+        const desc = sanitizeForMdxTableCell(param.description || "");
         parts.push(
           hasAnyParamDesc
             ? `| ${dirPrefix}\`${param.name}\` | ${typeText} | ${desc} |`
@@ -266,7 +287,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Name | Type | Description |");
       parts.push("|------|------|-------------|");
       for (const tp of fn.templateParams) {
-        parts.push(`| \`${tp.name}\` | \`${tp.type.text}\` | ${esc(tp.description || "")} |`);
+        parts.push(`| \`${tp.name}\` | \`${tp.type.text}\` | ${sanitizeForMdxTableCell(tp.description || "")} |`);
       }
       parts.push("");
     }
@@ -284,7 +305,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Value | Description |");
       parts.push("|-------|-------------|");
       for (const [val, desc] of fn.retvalDescriptions) {
-        parts.push(`| \`${val}\` | ${esc(desc)} |`);
+        parts.push(`| \`${val}\` | ${sanitizeForMdxTableCell(desc)} |`);
       }
       parts.push("");
     }
@@ -295,7 +316,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Exception | Description |");
       parts.push("|-----------|-------------|");
       for (const [exc, desc] of fn.exceptions) {
-        parts.push(`| \`${exc}\` | ${esc(desc)} |`);
+        parts.push(`| \`${exc}\` | ${sanitizeForMdxTableCell(desc)} |`);
       }
       parts.push("");
     }
@@ -360,7 +381,7 @@ export const fumadocsPreset: TemplateSet = {
       for (const val of en.values) {
         const cells = [`\`${val.name}\``];
         if (hasAnyValue) cells.push(val.initializer ? `\`${val.initializer.replace(/^=\s*/, "").replace(/\|/g, "\\|")}\`` : "");
-        if (hasAnyDesc) cells.push(esc(val.brief || val.description || ""));
+        if (hasAnyDesc) cells.push(sanitizeForMdxTableCell(val.brief || val.description || ""));
         parts.push("| " + cells.join(" | ") + " |");
       }
       parts.push("");
@@ -388,7 +409,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Member | Type | Description |");
       parts.push("|--------|------|-------------|");
       for (const member of st.members) {
-        const memberDesc = esc(member.brief || member.description || "");
+        const memberDesc = sanitizeForMdxTableCell(member.brief || member.description || "");
         const typeDisplay = member.argsstring
           ? `\`${cleanAnonymousTypes(member.type.text)}${member.argsstring}\``
           : formatTypeRef(member.type, this.symbolRef);
@@ -435,7 +456,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("|------|-------------|");
       for (const param of mac.params) {
         const paramDesc = mac.paramDescriptions.get(param);
-        parts.push(`| \`${param}\` | ${esc(paramDesc || "")} |`);
+        parts.push(`| \`${param}\` | ${sanitizeForMdxTableCell(paramDesc || "")} |`);
       }
       parts.push("");
     }
@@ -451,7 +472,7 @@ export const fumadocsPreset: TemplateSet = {
       parts.push("| Value | Description |");
       parts.push("|-------|-------------|");
       for (const [val, retvalDesc] of mac.retvalDescriptions) {
-        parts.push(`| \`${val}\` | ${esc(retvalDesc)} |`);
+        parts.push(`| \`${val}\` | ${sanitizeForMdxTableCell(retvalDesc)} |`);
       }
       parts.push("");
     }
@@ -950,7 +971,7 @@ export const fumadocsPreset: TemplateSet = {
         for (const entry of leafFiles) {
           const types = entry.counts.enums + entry.counts.structs + entry.counts.typedefs;
           parts.push(
-            `| <ApiLink name="${entry.title}" /> | ${esc(entry.brief || "")} | ${entry.counts.functions} | ${types} |`,
+            `| <ApiLink name="${entry.title}" /> | ${sanitizeForMdxTableCell(entry.brief || "")} | ${entry.counts.functions} | ${types} |`,
           );
         }
       } else {

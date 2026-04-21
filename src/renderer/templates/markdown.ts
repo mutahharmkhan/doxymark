@@ -20,12 +20,63 @@ import type {
 import type { TypeUsageEntry } from "../../analyzer/types.js";
 import type { TemplateSet, RenderContext, FunctionGroup, ApiCounts, DirectoryIndexEntry, DirectoryIndexContext, RenderedFile } from "../types.js";
 
+/**
+ * Escape `|` characters outside of backtick code spans and `{{...}}`
+ * placeholders so they don't split Markdown table cells. Inside `` `...` ``
+ * code spans pipes are left as-is (GFM treats them literally). Inside
+ * `{{dxlink:display|path}}` placeholders pipes are left as-is because those
+ * get replaced later in the pipeline (see resolveDescriptionLinks).
+ */
+export function escapePipesOutsideCode(text: string): string {
+  if (!text || text.indexOf("|") < 0) return text;
+  let out = "";
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const c = text[i];
+    // Preserve backtick code spans
+    if (c === "`") {
+      out += c;
+      i++;
+      while (i < n && text[i] !== "`") {
+        out += text[i];
+        i++;
+      }
+      if (i < n) {
+        out += text[i];
+        i++;
+      }
+      continue;
+    }
+    // Preserve {{...}} placeholders (dxlink, dxanchor, etc.)
+    if (c === "{" && text[i + 1] === "{") {
+      const end = text.indexOf("}}", i + 2);
+      if (end >= 0) {
+        out += text.substring(i, end + 2);
+        i = end + 2;
+        continue;
+      }
+    }
+    if (c === "|" && (i === 0 || text[i - 1] !== "\\")) {
+      out += "\\|";
+      i++;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
 /** Sanitize text for inclusion in a markdown table cell (no newlines or code blocks). */
 export function sanitizeForTableCell(text: string): string {
+  if (!text) return "";
   // Convert fenced code blocks to inline code
   let result = text.replace(/\n?```\w*\n([\s\S]*?)\n```\n?/g, (_, code) => {
     return " `" + code.trim().replace(/\n/g, " ") + "` ";
   });
+  // Escape unescaped pipes outside of code spans so they don't split cells
+  result = escapePipesOutsideCode(result);
   // Replace remaining newlines with <br/>
   result = result.replace(/\n/g, "<br/>");
   return result.trim();
@@ -247,7 +298,7 @@ export const markdownTemplates: TemplateSet = {
       parts.push("| Name | Type | Description |");
       parts.push("|------|------|-------------|");
       for (const tp of fn.templateParams) {
-        parts.push(`| \`${tp.name}\` | \`${tp.type.text}\` | ${tp.description || ""} |`);
+        parts.push(`| \`${tp.name}\` | \`${tp.type.text}\` | ${sanitizeForTableCell(tp.description || "")} |`);
       }
       parts.push("");
     }

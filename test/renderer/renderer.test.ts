@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { join } from "node:path";
 import { parseIndex, parse } from "../../src/parser/index.js";
 import { render, classifyFunction } from "../../src/renderer/renderer.js";
-import { markdownTemplates, sanitizeForTableCell, formatTypeRef, cleanAnonymousTypes, renderMacroDefinition } from "../../src/renderer/templates/markdown.js";
-import { fumadocsPreset, escapeMdxText } from "../../src/renderer/presets/fumadocs.js";
+import { markdownTemplates, sanitizeForTableCell, escapePipesOutsideCode, formatTypeRef, cleanAnonymousTypes, renderMacroDefinition } from "../../src/renderer/templates/markdown.js";
+import { fumadocsPreset, escapeMdxText, sanitizeForMdxTableCell } from "../../src/renderer/presets/fumadocs.js";
 import type { DoxygenTypedef, DoxygenMacro, DoxygenFunction, DoxygenEnum, DoxygenStruct, DoxygenVariable } from "../../src/parser/types.js";
 import { resolveDescriptionRefs } from "../../src/parser/symbol-index.js";
 
@@ -581,10 +581,10 @@ describe("fumadocs additional sections as Callouts", () => {
   });
 });
 
-describe("fumadocs no-sanitize table cells", () => {
+describe("fumadocs sanitizes MDX table cells", () => {
   const dummyCtx = { index: {} } as any;
 
-  it("should not replace newlines with <br/> in function param descriptions", () => {
+  it("should replace newlines with <br/> in function param descriptions", () => {
     const fn: DoxygenFunction = {
       name: "test_func",
       id: "test",
@@ -606,11 +606,12 @@ describe("fumadocs no-sanitize table cells", () => {
       argsstring: "(int arg)",
     };
     const result = fumadocsPreset.function(fn, dummyCtx);
-    expect(result).toContain("line one\nline two");
-    expect(result).not.toContain("<br/>");
+    expect(result).toContain("line one<br/>line two");
+    const paramRow = result.split("\n").find(l => l.includes("`arg`"))!;
+    expect(paramRow.trim().endsWith("|")).toBe(true);
   });
 
-  it("should not replace newlines with <br/> in enum value descriptions", () => {
+  it("should replace newlines with <br/> in enum value descriptions", () => {
     const en: DoxygenEnum = {
       name: "test_enum",
       id: "test",
@@ -622,10 +623,10 @@ describe("fumadocs no-sanitize table cells", () => {
       additionalSections: {},
     };
     const result = fumadocsPreset.enum(en, dummyCtx);
-    expect(result).not.toContain("<br/>");
+    expect(result).toContain("first<br/>second");
   });
 
-  it("should not replace newlines with <br/> in struct member descriptions", () => {
+  it("should replace newlines with <br/> in struct member descriptions", () => {
     const st: DoxygenStruct = {
       name: "test_struct",
       id: "test",
@@ -637,7 +638,7 @@ describe("fumadocs no-sanitize table cells", () => {
       additionalSections: {},
     };
     const result = fumadocsPreset.struct(st, dummyCtx);
-    expect(result).not.toContain("<br/>");
+    expect(result).toContain("line one<br/>line two");
   });
 
   it("should still sanitize table cells in markdown preset", () => {
@@ -2080,5 +2081,183 @@ describe("escapeMdxText", () => {
     expect(result).toContain("\\}");
     expect(result).toContain("`<stdio.h>`");
     expect(result).toContain("\\<br/>");
+  });
+});
+
+describe("table cell sanitization", () => {
+  describe("escapePipesOutsideCode", () => {
+    it("escapes unescaped pipes in plain text", () => {
+      expect(escapePipesOutsideCode("A | B")).toBe("A \\| B");
+    });
+
+    it("leaves already-escaped pipes alone", () => {
+      expect(escapePipesOutsideCode("A \\| B")).toBe("A \\| B");
+    });
+
+    it("leaves pipes inside backtick code spans alone", () => {
+      expect(escapePipesOutsideCode("see `a | b` here"))
+        .toBe("see `a | b` here");
+    });
+
+    it("escapes pipes outside code spans but preserves pipes inside", () => {
+      expect(escapePipesOutsideCode("A | `b | c` | D"))
+        .toBe("A \\| `b | c` \\| D");
+    });
+
+    it("is a no-op for text without pipes", () => {
+      expect(escapePipesOutsideCode("hello world")).toBe("hello world");
+    });
+
+    it("leaves pipes inside {{...}} placeholders alone", () => {
+      expect(escapePipesOutsideCode("see {{dxlink:LV_A|path/to/thing}} now"))
+        .toBe("see {{dxlink:LV_A|path/to/thing}} now");
+    });
+
+    it("escapes pipes outside placeholders and leaves pipes inside", () => {
+      expect(escapePipesOutsideCode("A | {{dxlink:X|Y}} | B"))
+        .toBe("A \\| {{dxlink:X|Y}} \\| B");
+    });
+  });
+
+  describe("sanitizeForTableCell (markdown preset)", () => {
+    it("escapes pipes", () => {
+      expect(sanitizeForTableCell("LV_A | LV_B")).toBe("LV_A \\| LV_B");
+    });
+
+    it("converts newlines to <br/>", () => {
+      expect(sanitizeForTableCell("line 1\nline 2")).toBe("line 1<br/>line 2");
+    });
+
+    it("handles both pipes and newlines together", () => {
+      expect(sanitizeForTableCell("LV_A | LV_B\nmore"))
+        .toBe("LV_A \\| LV_B<br/>more");
+    });
+  });
+
+  describe("sanitizeForMdxTableCell (fumadocs preset)", () => {
+    it("escapes pipes", () => {
+      expect(sanitizeForMdxTableCell("LV_A | LV_B")).toBe("LV_A \\| LV_B");
+    });
+
+    it("converts newlines to <br/>", () => {
+      expect(sanitizeForMdxTableCell("line 1\nline 2"))
+        .toBe("line 1<br/>line 2");
+    });
+
+    it("MDX-escapes bare <, {, } in text portions", () => {
+      const result = sanitizeForMdxTableCell("see <T> and {x}");
+      expect(result).toContain("\\<T>");
+      expect(result).toContain("\\{x\\}");
+    });
+
+    it("preserves pipes inside code spans", () => {
+      expect(sanitizeForMdxTableCell("ex: `a | b` end"))
+        .toBe("ex: `a | b` end");
+    });
+
+    it("applies all transforms together", () => {
+      const result = sanitizeForMdxTableCell("LV_A | LV_B\nsee <T>");
+      expect(result).toBe("LV_A \\| LV_B<br/>see \\<T>");
+    });
+  });
+
+  describe("fumadocs preset integration — no broken table rows", () => {
+    function makeFn(overrides: Partial<DoxygenFunction> = {}): DoxygenFunction {
+      return {
+        name: "test_func",
+        id: "tf",
+        returnType: { text: "void", refs: [] },
+        params: [],
+        brief: "",
+        description: "",
+        returnDescription: "",
+        retvalDescriptions: new Map(),
+        exceptions: new Map(),
+        notes: [],
+        warnings: [],
+        seeAlso: [],
+        isStatic: false,
+        additionalSections: {},
+        definition: "void test_func()",
+        argsstring: "()",
+        ...overrides,
+      };
+    }
+
+    function makeFileCompound(functions: DoxygenFunction[]) {
+      return {
+        kind: "file" as const,
+        name: "test.h",
+        compoundId: "test_8h",
+        path: "test.h",
+        brief: "",
+        description: "",
+        functions,
+        enums: [],
+        structs: [],
+        typedefs: [],
+        macros: [],
+        variables: [],
+        includes: [],
+        includedby: [],
+        memberGroups: [],
+      };
+    }
+
+    it("escapes unescaped pipes in param descriptions", () => {
+      const fn = makeFn({
+        params: [{
+          name: "flags",
+          type: { text: "int", refs: [] },
+          description: "e.g. LV_STATE_PRESSED | LV_PART_KNOB",
+        }],
+      });
+      const result = render(
+        { files: [makeFileCompound([fn])], compounds: [makeFileCompound([fn])], index: {}, warnings: [] } as any,
+        fumadocsPreset,
+      );
+      const file = result.files.find(f => f.path.endsWith(".mdx"))!;
+      expect(file.content).toContain("LV_STATE_PRESSED \\| LV_PART_KNOB");
+      // And the row must still end with a closing pipe
+      const paramRow = file.content.split("\n").find(l => l.includes("flags"));
+      expect(paramRow).toBeDefined();
+      expect(paramRow!.trim().endsWith("|")).toBe(true);
+    });
+
+    it("converts multi-line param descriptions to <br/>", () => {
+      const fn = makeFn({
+        params: [{
+          name: "cb",
+          type: { text: "void*", refs: [] },
+          description: "Cleanup callback that receives ext_data when:\nfirst case\nsecond case",
+        }],
+      });
+      const result = render(
+        { files: [makeFileCompound([fn])], compounds: [makeFileCompound([fn])], index: {}, warnings: [] } as any,
+        fumadocsPreset,
+      );
+      const file = result.files.find(f => f.path.endsWith(".mdx"))!;
+      const paramRow = file.content.split("\n").find(l => l.includes("`cb`"))!;
+      expect(paramRow).toContain("<br/>");
+      expect(paramRow).not.toContain("\n");
+      expect(paramRow.trim().endsWith("|")).toBe(true);
+    });
+
+    it("still MDX-escapes < { } inside param descriptions (regression)", () => {
+      const fn = makeFn({
+        params: [{
+          name: "x",
+          type: { text: "int", refs: [] },
+          description: "value like {a} or <T>",
+        }],
+      });
+      const result = render(
+        { files: [makeFileCompound([fn])], compounds: [makeFileCompound([fn])], index: {}, warnings: [] } as any,
+        fumadocsPreset,
+      );
+      const file = result.files.find(f => f.path.endsWith(".mdx"))!;
+      expect(file.content).toContain("\\{a\\}");
+      expect(file.content).toContain("\\<T>");
+    });
   });
 });
