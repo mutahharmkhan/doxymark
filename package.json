@@ -1,12 +1,12 @@
 {
-  "name": "doxygen-to-mdx",
+  "name": "doxymark",
   "version": "1.0.0",
   "description": "Convert Doxygen XML output to Markdown/MDX files with a symbol index",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "doxygen-to-mdx": "./dist/cli.js"
+    "doxymark": "./dist/cli.js"
   },
   "exports": {
     ".": {

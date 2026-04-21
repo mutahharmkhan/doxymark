@@ -106,10 +106,10 @@ function parseArgs(args: string[]): CliOptions {
 
 function printHelp(): void {
   console.log(`
-doxygen-to-mdx — Convert Doxygen XML to Markdown/MDX
+doxymark — Convert Doxygen XML to Markdown/MDX
 
 Usage:
-  doxygen-to-mdx --input <dir> --output <dir> [options]
+  doxymark --input <dir> --output <dir> [options]
 
 Options:
   --input, -i <dir>           Doxygen XML output directory (required)
@@ -261,7 +261,7 @@ async function main(): Promise<void> {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
     const indexOutput = {
       meta: {
-        generator: "doxygen-to-mdx",
+        generator: "doxymark",
         version: pkg.version as string,
         generatedAt: new Date().toISOString(),
         symbolCount: Object.keys(parseResult.index).length,
@@ -282,11 +282,11 @@ async function main(): Promise<void> {
 }
 
 function generateTemplates(dir: string, dryRun: boolean): void {
-  const templateContent = `// Custom template set for doxygen-to-mdx
+  const templateContent = `// Custom template set for doxymark
 // Modify these functions to customize the output format.
 // See the default templates at src/renderer/templates/markdown.ts
 
-import type { TemplateSet } from "doxygen-to-mdx";
+import type { TemplateSet } from "doxymark";
 
 export const customTemplates: Partial<TemplateSet> = {
   extension: ".md",
