@@ -30,9 +30,10 @@ cd /path/to/doxymark-mdx
 npx tsx src/cli.ts \
   --input /path/to/lvgl/docs/doxygen/xml \
   --output /path/to/your/docs/api \
+  --index /path/to/your/docs/api-index.json \
   --preset fumadocs \
   --auto-group \
   --source-url https://github.com/lvgl/lvgl/blob/master/src
 ```
 
-The result is ~736 MDX files covering LVGL's public API, ready to drop into a Fumadocs site.
+The result is ~736 MDX files covering LVGL's public API plus an `api-index.json` (~8700 symbols) for client-side search, ready to drop into a Fumadocs site.
