@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "./parser/index.js";
+import type { SourceRoot } from "./parser/utils.js";
 import { validateRefs } from "./parser/symbol-index.js";
 import { render } from "./renderer/renderer.js";
 import { markdownTemplates } from "./renderer/templates/markdown.js";
@@ -23,6 +24,41 @@ interface CliOptions {
   sourceUrl?: string;
   rootIntro?: string;
   generateTemplates?: string;
+  sourceRoots: SourceRoot[];
+  /** Per-root source URL base (e.g. {api: "https://github.com/.../include/lvgl"}). */
+  sourceUrlByRoot: Record<string, string>;
+}
+
+/**
+ * Parse a `--root NAME=PATH[#GLOB]` argument into a {name, root, filter?} record.
+ *
+ * NAME must be a URL-safe identifier (it becomes a top-level output directory).
+ * PATH may be relative — it gets resolved against the current working directory
+ * so the absolute prefix matches Doxygen's <location file="..."> attributes.
+ * GLOB, if present, is a basename pattern that limits which files from this
+ * root are kept (e.g. "*_private.h" to drop non-private siblings).
+ */
+function parseRootArg(value: string): SourceRoot {
+  const eq = value.indexOf("=");
+  if (eq <= 0 || eq === value.length - 1) {
+    console.error(`Error: --root must be in the form NAME=PATH[#GLOB], got: ${value}`);
+    process.exit(1);
+  }
+  const name = value.slice(0, eq).trim();
+  let rest = value.slice(eq + 1).trim();
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) {
+    console.error(
+      `Error: --root name "${name}" must contain only letters, digits, dashes, or underscores`,
+    );
+    process.exit(1);
+  }
+  let filter: string | undefined;
+  const hash = rest.indexOf("#");
+  if (hash >= 0) {
+    filter = rest.slice(hash + 1).trim() || undefined;
+    rest = rest.slice(0, hash).trim();
+  }
+  return { name, root: resolve(rest), ...(filter ? { filter } : {}) };
 }
 
 function parseArgs(args: string[]): CliOptions {
@@ -33,6 +69,8 @@ function parseArgs(args: string[]): CliOptions {
     verbose: false,
     dryRun: false,
     autoGroup: false,
+    sourceRoots: [],
+    sourceUrlByRoot: {},
   };
 
   function nextArg(flag: string): string {
@@ -81,6 +119,21 @@ function parseArgs(args: string[]): CliOptions {
       case "--source-url":
         options.sourceUrl = nextArg(arg);
         break;
+      case "--root":
+        options.sourceRoots.push(parseRootArg(nextArg(arg)));
+        break;
+      case "--source-url-for": {
+        const value = nextArg(arg);
+        const eq = value.indexOf("=");
+        if (eq <= 0 || eq === value.length - 1) {
+          console.error(`Error: --source-url-for must be in the form NAME=URL, got: ${value}`);
+          process.exit(1);
+        }
+        const rootName = value.slice(0, eq).trim();
+        const url = value.slice(eq + 1).trim();
+        options.sourceUrlByRoot[rootName] = url;
+        break;
+      }
       case "--root-intro":
         options.rootIntro = nextArg(arg);
         break;
@@ -120,7 +173,18 @@ Options:
   --validate                  Check for unresolved cross-references
   --verbose, -v               Detailed logging
   --auto-group                Group getter/setter functions in tabs
-  --source-url <base>         Base URL for source code links (e.g., https://github.com/lvgl/lvgl/blob/master/src)
+  --source-url <base>         Base URL for source code links (e.g., https://github.com/lvgl/lvgl/blob/master/src).
+                              Used when no --source-url-for matches the file's root.
+  --source-url-for <name>=<url>
+                              Per-root source URL base, keyed by the --root name. Repeatable.
+                              Example: --source-url-for api=https://github.com/lvgl/lvgl/blob/master/include/lvgl
+                                       --source-url-for api-private=https://github.com/lvgl/lvgl/blob/master/src
+  --root <name>=<path>[#<glob>]
+                              Map a source tree to a named top-level output directory. Repeatable.
+                              Append #<glob> to keep only files whose basename matches the glob.
+                              Example: --root api=../lvgl/include/lvgl
+                                       --root api-private=../lvgl/src#*_private.h
+                              When omitted, the source root is auto-detected via longest common prefix.
   --root-intro <file>         MDX file whose content is inserted at top of root index page
   --dry-run                   Preview without writing files
   --generate-templates <dir>  Dump default templates for customization
@@ -171,7 +235,16 @@ async function main(): Promise<void> {
 
   // Parse
   log(options.verbose, "Parsing Doxygen XML from:", options.input);
-  const parseResult = await parse(options.input);
+  if (options.sourceRoots.length > 0) {
+    log(
+      options.verbose,
+      "Using configured source roots:",
+      options.sourceRoots.map((r) => `${r.name}=${r.root}`).join(", "),
+    );
+  }
+  const parseResult = await parse(options.input, {
+    sourceRoots: options.sourceRoots.length > 0 ? options.sourceRoots : undefined,
+  });
   log(
     options.verbose,
     `Parsed ${parseResult.files.length} files, ${Object.keys(parseResult.index).length} symbols`,
@@ -234,6 +307,8 @@ async function main(): Promise<void> {
     const output = render(parseResult, templates, {
       autoGroupFunctions: options.autoGroup,
       sourceUrlBase: options.sourceUrl,
+      sourceUrlByRoot:
+        Object.keys(options.sourceUrlByRoot).length > 0 ? options.sourceUrlByRoot : undefined,
       rootIntroContent,
     });
 

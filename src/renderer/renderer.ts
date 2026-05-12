@@ -38,6 +38,37 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/**
+ * Resolve a per-root source URL for a member's `location.file`, falling back
+ * to the global `sourceUrlBase` when no root-specific URL applies.
+ *
+ * `location.file` carries the user's --root prefix (e.g. "api/widgets/lv_chart.h")
+ * because that's how compound paths are organized in the output. The actual
+ * GitHub/source URL has no such prefix — it lives at "include/lvgl/widgets/..."
+ * or similar. So when a per-root URL is configured for that prefix, we strip
+ * the prefix before appending the file path to the URL base.
+ *
+ * Returns the URL base, the path relative to that base (used in the URL), and
+ * the original location.file for display.
+ */
+function resolveSourceUrl(
+  filePath: string,
+  options?: RenderOptions,
+): { base: string; relPath: string; displayPath: string } | undefined {
+  const byRoot = options?.sourceUrlByRoot;
+  if (byRoot) {
+    for (const [name, url] of Object.entries(byRoot)) {
+      const prefix = `${name}/`;
+      if (filePath.startsWith(prefix)) {
+        return { base: url, relPath: filePath.slice(prefix.length), displayPath: filePath };
+      }
+    }
+  }
+  if (options?.sourceUrlBase) {
+    return { base: options.sourceUrlBase, relPath: filePath, displayPath: filePath };
+  }
+  return undefined;
+}
 
 function resolveAnchors(content: string, templates: TemplateSet): string {
   return content.replace(/\{\{dxanchor:([^}]+)\}\}/g, (_, id) => templates.anchor(id));
@@ -358,10 +389,12 @@ function renderMemberSections(
 
   /** Build source info object for a member if source URL is configured */
   function buildSourceInfo(item: unknown, spec: SectionSpec<unknown>): { file: string; line: number; url: string } | undefined {
-    if (!options?.sourceUrlBase || !spec.getLocation) return undefined;
+    if (!spec.getLocation) return undefined;
     const loc = spec.getLocation(item);
     if (!loc) return undefined;
-    return { file: loc.file, line: loc.line, url: `${options.sourceUrlBase}/${loc.file}#L${loc.line}` };
+    const urlInfo = resolveSourceUrl(loc.file, options);
+    if (!urlInfo) return undefined;
+    return { file: urlInfo.displayPath, line: loc.line, url: `${urlInfo.base}/${urlInfo.relPath}#L${loc.line}` };
   }
 
   /** Wrap rendered content with memberWrapper (passing source info as props) or append inline sourceLink */
@@ -373,12 +406,16 @@ function renderMemberSections(
     // Markdown fallback: append source link inline
     if (sourceInfo && templates.sourceLink) {
       const loc = spec.getLocation!(item)!;
-      const sourceLink = templates.sourceLink(loc, options!.sourceUrlBase!);
-      const sepIdx = rendered.lastIndexOf("\n---\n");
-      if (sepIdx >= 0) {
-        return rendered.substring(0, sepIdx) + "\n" + sourceLink + "\n\n---\n";
+      const urlInfo = resolveSourceUrl(loc.file, options);
+      if (urlInfo) {
+        const linkLoc = { ...loc, file: urlInfo.relPath };
+        const sourceLink = templates.sourceLink(linkLoc, urlInfo.base);
+        const sepIdx = rendered.lastIndexOf("\n---\n");
+        if (sepIdx >= 0) {
+          return rendered.substring(0, sepIdx) + "\n" + sourceLink + "\n\n---\n";
+        }
+        return rendered + "\n" + sourceLink + "\n";
       }
-      return rendered + "\n" + sourceLink + "\n";
     }
     return rendered;
   }

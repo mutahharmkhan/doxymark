@@ -21,7 +21,7 @@ import type {
 import { extractMembers, extractTemplateParams } from "./members.js";
 import { parseBriefDescription, parseDescription } from "./description.js";
 import { parseTypeRef } from "./type-ref.js";
-import { stripSourceRoot } from "./utils.js";
+import { stripSourceRoot, type SourceRoot } from "./utils.js";
 import type { IndexEntry } from "./index.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
@@ -73,7 +73,7 @@ export function parseCompound(
   refid: string,
   structEntries: Map<string, IndexEntry>,
   collector?: WarningCollector,
-  sourceRoot: string = "",
+  sourceRoots: SourceRoot[] = [],
 ): DoxygenFile {
   const col = collector ?? createNullCollector();
   const { children, node } = readCompoundDef(inputDir, refid);
@@ -82,22 +82,22 @@ export function parseCompound(
   const id = getAttr(node, "id") ?? refid;
 
   const locationNode = findChild(children, "location");
-  const filePath = deriveFilePath(name, locationNode, sourceRoot);
+  const filePath = deriveFilePath(name, locationNode, sourceRoots);
 
   const brief = parseBriefDescription(getChild(children, "briefdescription"), col);
   const desc = parseDescription(getChild(children, "detaileddescription"), col);
 
   const sectionWrappers = findChildren(children, "sectiondef");
-  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, col, sourceRoot);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, col, sourceRoots);
 
-  const structs = parseInnerClasses(inputDir, children, structEntries, col, sourceRoot);
+  const structs = parseInnerClasses(inputDir, children, structEntries, col, sourceRoots);
 
   // Extract includes and includedby
   const includes = extractIncludeRefs(children, "includes");
   const includedby = extractIncludeRefs(children, "includedby");
 
   // Extract compound-level location
-  const location = extractSourceLocation(locationNode, sourceRoot);
+  const location = extractSourceLocation(locationNode, sourceRoots);
 
   return {
     kind: "file",
@@ -123,7 +123,7 @@ export function parseClassCompound(
   inputDir: string,
   refid: string,
   collector: WarningCollector,
-  sourceRoot: string = "",
+  sourceRoots: SourceRoot[] = [],
 ): DoxygenClassCompound {
   const { children, node } = readCompoundDef(inputDir, refid);
 
@@ -148,14 +148,14 @@ export function parseClassCompound(
   const derivedClasses = extractDerivedClasses(children);
 
   // Extract access sections
-  const accessSections = extractAccessSections(children, collector, sourceRoot);
+  const accessSections = extractAccessSections(children, collector, sourceRoots);
 
   // Extract friends from friend sections
   const friends = extractFriendsFromSections(children, collector);
 
   // Path derivation
   const locationNode = findChild(children, "location");
-  const filePath = deriveClassPath(name, locationNode, sourceRoot);
+  const filePath = deriveClassPath(name, locationNode, sourceRoots);
 
   return {
     kind: "class",
@@ -179,7 +179,7 @@ export function parseNamespaceCompound(
   refid: string,
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
-  sourceRoot: string = "",
+  sourceRoots: SourceRoot[] = [],
 ): DoxygenNamespaceCompound {
   const { children, node } = readCompoundDef(inputDir, refid);
 
@@ -191,10 +191,10 @@ export function parseNamespaceCompound(
 
   // Extract members from sectiondefs
   const sectionWrappers = findChildren(children, "sectiondef");
-  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector, sourceRoot);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector, sourceRoots);
 
   // Inner structs
-  const structs = parseInnerClasses(inputDir, children, structEntries, collector, sourceRoot);
+  const structs = parseInnerClasses(inputDir, children, structEntries, collector, sourceRoots);
 
   // Inner namespaces
   const namespaces: string[] = [];
@@ -231,7 +231,7 @@ export function parseGroupCompound(
   refid: string,
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
-  sourceRoot: string = "",
+  sourceRoots: SourceRoot[] = [],
 ): DoxygenGroupCompound {
   const { children, node } = readCompoundDef(inputDir, refid);
 
@@ -245,10 +245,10 @@ export function parseGroupCompound(
 
   // Extract members
   const sectionWrappers = findChildren(children, "sectiondef");
-  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector, sourceRoot);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector, sourceRoots);
 
   // Inner structs
-  const structs = parseInnerClasses(inputDir, children, structEntries, collector, sourceRoot);
+  const structs = parseInnerClasses(inputDir, children, structEntries, collector, sourceRoots);
 
   // Inner groups
   const innerGroups: string[] = [];
@@ -363,7 +363,7 @@ function sectionKindToAccess(kind: string): "public" | "protected" | "private" |
 function extractAccessSections(
   children: PONode[],
   collector: WarningCollector,
-  sourceRoot: string,
+  sourceRoots: SourceRoot[],
 ): AccessSection[] {
   const sectionWrappers = findChildren(children, "sectiondef");
 
@@ -394,7 +394,7 @@ function extractAccessSections(
     }
 
     const section_ = accessMap.get(access)!;
-    const members = extractMembers([sectionWrapper], collector, sourceRoot);
+    const members = extractMembers([sectionWrapper], collector, sourceRoots);
     section_.functions.push(...members.functions);
     section_.variables.push(...members.variables);
     section_.typedefs.push(...members.typedefs);
@@ -432,7 +432,7 @@ function parseInnerClasses(
   children: PONode[],
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
-  sourceRoot: string,
+  sourceRoots: SourceRoot[],
 ): DoxygenStruct[] {
   const classWrappers = findChildren(children, "innerclass");
   if (classWrappers.length === 0) return [];
@@ -446,7 +446,7 @@ function parseInnerClasses(
     if (!refid) continue;
 
     try {
-      const struct = parseStructCompound(inputDir, refid, structName, collector, sourceRoot);
+      const struct = parseStructCompound(inputDir, refid, structName, collector, sourceRoots);
       if (struct) {
         structs.push(struct);
       }
@@ -463,7 +463,7 @@ function parseStructCompound(
   refid: string,
   fallbackName: string,
   collector: WarningCollector,
-  sourceRoot: string,
+  sourceRoots: SourceRoot[],
 ): DoxygenStruct | null {
   const xmlPath = join(inputDir, `${refid}.xml`);
   let xml: string;
@@ -491,7 +491,7 @@ function parseStructCompound(
 
   if (sectionWrappers.length > 0) {
     // Extract function members via extractMembers
-    const extracted = extractMembers(sectionWrappers, collector, sourceRoot);
+    const extracted = extractMembers(sectionWrappers, collector, sourceRoots);
     extractedFunctions = extracted.functions;
 
     // Extract variable members directly for struct fields
@@ -536,12 +536,12 @@ function parseStructCompound(
 function deriveFilePath(
   compoundName: string,
   locationNode: PONode | undefined,
-  sourceRoot: string,
+  sourceRoots: SourceRoot[],
 ): string {
   if (locationNode) {
     const file = getAttr(locationNode, "file") ?? "";
     if (file) {
-      const stripped = stripSourceRoot(file, sourceRoot);
+      const stripped = stripSourceRoot(file, sourceRoots);
       if (stripped && stripped !== file) return stripped;
       // No root match — fall back to compoundName for the file's own page path
       // so files don't end up under absolute paths.
@@ -553,12 +553,12 @@ function deriveFilePath(
 function deriveClassPath(
   className: string,
   locationNode: PONode | undefined,
-  sourceRoot: string,
+  sourceRoots: SourceRoot[],
 ): string {
   if (locationNode) {
     const file = getAttr(locationNode, "file") ?? "";
     if (file) {
-      const stripped = stripSourceRoot(file, sourceRoot);
+      const stripped = stripSourceRoot(file, sourceRoots);
       if (stripped && stripped !== file) return stripped;
     }
   }
@@ -590,13 +590,13 @@ function extractIncludeRefs(children: PONode[], tagName: "includes" | "includedb
 
 function extractSourceLocation(
   locationNode: PONode | undefined,
-  sourceRoot: string,
+  sourceRoots: SourceRoot[],
 ): SourceLocation | undefined {
   if (!locationNode) return undefined;
   const rawFile = getAttr(locationNode, "file") ?? "";
   const line = parseInt(getAttr(locationNode, "line") ?? "0", 10);
   if (!rawFile) return undefined;
-  const file = stripSourceRoot(rawFile, sourceRoot);
+  const file = stripSourceRoot(rawFile, sourceRoots);
   const bodyStart = getAttr(locationNode, "bodystart")
     ? parseInt(getAttr(locationNode, "bodystart")!, 10)
     : undefined;
@@ -613,10 +613,10 @@ function extractSourceLocation(
 function extractMembersWithGroups(
   sectionDefWrappers: PONode[],
   collector: import("./warnings.js").WarningCollector,
-  sourceRoot: string,
+  sourceRoots: SourceRoot[],
 ): { members: import("./members.js").ExtractedMembers; memberGroups: MemberGroup[] } {
   const memberGroups: MemberGroup[] = [];
-  const allMembers = extractMembers([], collector, sourceRoot); // empty starting point
+  const allMembers = extractMembers([], collector, sourceRoots); // empty starting point
 
   for (const wrapper of sectionDefWrappers) {
     const sectionChildren = wrapper["sectiondef"] as PONode[];
@@ -638,7 +638,7 @@ function extractMembersWithGroups(
       }
     }
 
-    const extracted = extractMembers([wrapper], collector, sourceRoot);
+    const extracted = extractMembers([wrapper], collector, sourceRoots);
 
     // Tag extracted members with group name
     if (groupName) {

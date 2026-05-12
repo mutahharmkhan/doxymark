@@ -94,6 +94,14 @@ export interface DirectoryIndexContext {
 export interface RenderOptions {
   autoGroupFunctions?: boolean;
   sourceUrlBase?: string;
+  /**
+   * Per-root source URL bases keyed by the root's `name` (the same name passed
+   * via `--root NAME=PATH`). When a member's location.file begins with a known
+   * root prefix (e.g. "api/widgets/..."), the renderer strips that prefix and
+   * uses the configured URL instead of `sourceUrlBase`. Lets multi-root setups
+   * point publics and privates at different upstream paths in version control.
+   */
+  sourceUrlByRoot?: Record<string, string>;
   rootIntroContent?: string;
 }
 

@@ -124,7 +124,9 @@ describe("parseClassCompound", () => {
 
   it("should derive path from location", () => {
     const collector = createWarningCollector();
-    const cls = parseClassCompound(CPP_FIXTURES, "classMyClass", collector, "/src/");
+    const cls = parseClassCompound(CPP_FIXTURES, "classMyClass", collector, [
+      { name: "", root: "/src/" },
+    ]);
 
     expect(cls.path).toBe("myclass.h");
   });

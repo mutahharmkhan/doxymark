@@ -15,7 +15,12 @@ import {
 } from "./compound.js";
 import { buildSymbolIndex, resolveRefs, resolveDescriptionRefs } from "./symbol-index.js";
 import { createWarningCollector, type WarningCollector } from "./warnings.js";
-import { longestCommonDirPrefix, normalizeSlashes } from "./utils.js";
+import {
+  longestCommonDirPrefix,
+  normalizeSlashes,
+  pathPassesRootFilter,
+  type SourceRoot,
+} from "./utils.js";
 import type { PONode } from "./xml-helpers.js";
 import { getChild, getText, getAttr, findChildren, findChild } from "./xml-helpers.js";
 
@@ -143,7 +148,19 @@ export function detectSourceRoot(inputDir: string, entries: IndexEntry[]): strin
   return longestCommonDirPrefix(paths);
 }
 
-export async function parse(inputDir: string): Promise<ParseResult> {
+export interface ParseOptions {
+  /**
+   * Caller-provided named roots. When supplied, each compound's location is
+   * stripped against the longest-matching root and prefixed with that root's
+   * `name`. Use this to split a single Doxygen run that scanned multiple
+   * INPUT trees (e.g. publics under `api/`, privates under `api-private/`).
+   *
+   * When omitted, the parser falls back to single-root LCP auto-detection.
+   */
+  sourceRoots?: SourceRoot[];
+}
+
+export async function parse(inputDir: string, options: ParseOptions = {}): Promise<ParseResult> {
   const collector = createWarningCollector();
 
   // Parse index.xml once and extract both entries and warnings
@@ -162,11 +179,31 @@ export async function parse(inputDir: string): Promise<ParseResult> {
       .map((e) => [e.refid, e]),
   );
 
-  // Auto-detect the source root once so every compound parser strips the same
-  // absolute prefix from Doxygen's <location file="..."> attributes.
-  const sourceRoot = detectSourceRoot(inputDir, indexEntries);
+  // Use caller-provided roots when given; otherwise auto-detect a single root
+  // via LCP across every compound's <location file>. Either way, the parsers
+  // strip the matched prefix from absolute paths before turning them into
+  // output page paths.
+  const sourceRoots: SourceRoot[] = options.sourceRoots && options.sourceRoots.length > 0
+    ? options.sourceRoots
+    : [{ name: "", root: detectSourceRoot(inputDir, indexEntries) }];
 
   const compounds: DoxygenCompound[] = [];
+
+  // Build the set of refids whose source file is excluded by a root's filter.
+  // Filtered compounds (e.g. legacy `#warning` shim headers from LVGL's src/)
+  // are dropped before parsing so they never appear in output or symbol index.
+  const hasFilters = sourceRoots.some((r) => r.filter);
+  const filteredRefids = new Set<string>();
+  if (hasFilters) {
+    const filterableKinds = new Set(["file", "class", "struct", "union", "namespace"]);
+    for (const entry of indexEntries) {
+      if (!filterableKinds.has(entry.kind)) continue;
+      const file = readCompoundLocationFile(inputDir, entry.refid);
+      if (file && !pathPassesRootFilter(file, sourceRoots)) {
+        filteredRefids.add(entry.refid);
+      }
+    }
+  }
 
   function parseEntries(
     entries: IndexEntry[],
@@ -175,6 +212,7 @@ export async function parse(inputDir: string): Promise<ParseResult> {
   ): void {
     for (const entry of entries) {
       if (!existsSync(join(inputDir, `${entry.refid}.xml`))) continue;
+      if (filteredRefids.has(entry.refid)) continue;
       try {
         compounds.push(parseFn(entry.refid));
       } catch (e) {
@@ -185,10 +223,10 @@ export async function parse(inputDir: string): Promise<ParseResult> {
     }
   }
 
-  parseEntries(fileEntries, (refid) => parseCompound(inputDir, refid, structEntries, collector, sourceRoot), "file");
-  parseEntries(classEntries, (refid) => parseClassCompound(inputDir, refid, collector, sourceRoot), "class");
-  parseEntries(namespaceEntries, (refid) => parseNamespaceCompound(inputDir, refid, structEntries, collector, sourceRoot), "namespace");
-  parseEntries(groupEntries, (refid) => parseGroupCompound(inputDir, refid, structEntries, collector, sourceRoot), "group");
+  parseEntries(fileEntries, (refid) => parseCompound(inputDir, refid, structEntries, collector, sourceRoots), "file");
+  parseEntries(classEntries, (refid) => parseClassCompound(inputDir, refid, collector, sourceRoots), "class");
+  parseEntries(namespaceEntries, (refid) => parseNamespaceCompound(inputDir, refid, structEntries, collector, sourceRoots), "namespace");
+  parseEntries(groupEntries, (refid) => parseGroupCompound(inputDir, refid, structEntries, collector, sourceRoots), "group");
   parseEntries(pageEntries, (refid) => parsePageCompound(inputDir, refid, collector), "page");
 
   // Filtered view for backwards compat
