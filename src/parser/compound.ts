@@ -21,6 +21,7 @@ import type {
 import { extractMembers, extractTemplateParams } from "./members.js";
 import { parseBriefDescription, parseDescription } from "./description.js";
 import { parseTypeRef } from "./type-ref.js";
+import { stripSourceRoot } from "./utils.js";
 import type { IndexEntry } from "./index.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
@@ -72,6 +73,7 @@ export function parseCompound(
   refid: string,
   structEntries: Map<string, IndexEntry>,
   collector?: WarningCollector,
+  sourceRoot: string = "",
 ): DoxygenFile {
   const col = collector ?? createNullCollector();
   const { children, node } = readCompoundDef(inputDir, refid);
@@ -80,22 +82,22 @@ export function parseCompound(
   const id = getAttr(node, "id") ?? refid;
 
   const locationNode = findChild(children, "location");
-  const filePath = deriveFilePath(name, locationNode);
+  const filePath = deriveFilePath(name, locationNode, sourceRoot);
 
   const brief = parseBriefDescription(getChild(children, "briefdescription"), col);
   const desc = parseDescription(getChild(children, "detaileddescription"), col);
 
   const sectionWrappers = findChildren(children, "sectiondef");
-  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, col);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, col, sourceRoot);
 
-  const structs = parseInnerClasses(inputDir, children, structEntries, col);
+  const structs = parseInnerClasses(inputDir, children, structEntries, col, sourceRoot);
 
   // Extract includes and includedby
   const includes = extractIncludeRefs(children, "includes");
   const includedby = extractIncludeRefs(children, "includedby");
 
   // Extract compound-level location
-  const location = extractSourceLocation(locationNode);
+  const location = extractSourceLocation(locationNode, sourceRoot);
 
   return {
     kind: "file",
@@ -121,6 +123,7 @@ export function parseClassCompound(
   inputDir: string,
   refid: string,
   collector: WarningCollector,
+  sourceRoot: string = "",
 ): DoxygenClassCompound {
   const { children, node } = readCompoundDef(inputDir, refid);
 
@@ -145,14 +148,14 @@ export function parseClassCompound(
   const derivedClasses = extractDerivedClasses(children);
 
   // Extract access sections
-  const accessSections = extractAccessSections(children, collector);
+  const accessSections = extractAccessSections(children, collector, sourceRoot);
 
   // Extract friends from friend sections
   const friends = extractFriendsFromSections(children, collector);
 
   // Path derivation
   const locationNode = findChild(children, "location");
-  const filePath = deriveClassPath(name, locationNode);
+  const filePath = deriveClassPath(name, locationNode, sourceRoot);
 
   return {
     kind: "class",
@@ -176,6 +179,7 @@ export function parseNamespaceCompound(
   refid: string,
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
+  sourceRoot: string = "",
 ): DoxygenNamespaceCompound {
   const { children, node } = readCompoundDef(inputDir, refid);
 
@@ -187,10 +191,10 @@ export function parseNamespaceCompound(
 
   // Extract members from sectiondefs
   const sectionWrappers = findChildren(children, "sectiondef");
-  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector, sourceRoot);
 
   // Inner structs
-  const structs = parseInnerClasses(inputDir, children, structEntries, collector);
+  const structs = parseInnerClasses(inputDir, children, structEntries, collector, sourceRoot);
 
   // Inner namespaces
   const namespaces: string[] = [];
@@ -227,6 +231,7 @@ export function parseGroupCompound(
   refid: string,
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
+  sourceRoot: string = "",
 ): DoxygenGroupCompound {
   const { children, node } = readCompoundDef(inputDir, refid);
 
@@ -240,10 +245,10 @@ export function parseGroupCompound(
 
   // Extract members
   const sectionWrappers = findChildren(children, "sectiondef");
-  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector);
+  const { members, memberGroups } = extractMembersWithGroups(sectionWrappers, collector, sourceRoot);
 
   // Inner structs
-  const structs = parseInnerClasses(inputDir, children, structEntries, collector);
+  const structs = parseInnerClasses(inputDir, children, structEntries, collector, sourceRoot);
 
   // Inner groups
   const innerGroups: string[] = [];
@@ -358,6 +363,7 @@ function sectionKindToAccess(kind: string): "public" | "protected" | "private" |
 function extractAccessSections(
   children: PONode[],
   collector: WarningCollector,
+  sourceRoot: string,
 ): AccessSection[] {
   const sectionWrappers = findChildren(children, "sectiondef");
 
@@ -388,7 +394,7 @@ function extractAccessSections(
     }
 
     const section_ = accessMap.get(access)!;
-    const members = extractMembers([sectionWrapper], collector);
+    const members = extractMembers([sectionWrapper], collector, sourceRoot);
     section_.functions.push(...members.functions);
     section_.variables.push(...members.variables);
     section_.typedefs.push(...members.typedefs);
@@ -426,6 +432,7 @@ function parseInnerClasses(
   children: PONode[],
   structEntries: Map<string, IndexEntry>,
   collector: WarningCollector,
+  sourceRoot: string,
 ): DoxygenStruct[] {
   const classWrappers = findChildren(children, "innerclass");
   if (classWrappers.length === 0) return [];
@@ -439,7 +446,7 @@ function parseInnerClasses(
     if (!refid) continue;
 
     try {
-      const struct = parseStructCompound(inputDir, refid, structName, collector);
+      const struct = parseStructCompound(inputDir, refid, structName, collector, sourceRoot);
       if (struct) {
         structs.push(struct);
       }
@@ -456,6 +463,7 @@ function parseStructCompound(
   refid: string,
   fallbackName: string,
   collector: WarningCollector,
+  sourceRoot: string,
 ): DoxygenStruct | null {
   const xmlPath = join(inputDir, `${refid}.xml`);
   let xml: string;
@@ -483,7 +491,7 @@ function parseStructCompound(
 
   if (sectionWrappers.length > 0) {
     // Extract function members via extractMembers
-    const extracted = extractMembers(sectionWrappers, collector);
+    const extracted = extractMembers(sectionWrappers, collector, sourceRoot);
     extractedFunctions = extracted.functions;
 
     // Extract variable members directly for struct fields
@@ -528,12 +536,15 @@ function parseStructCompound(
 function deriveFilePath(
   compoundName: string,
   locationNode: PONode | undefined,
+  sourceRoot: string,
 ): string {
   if (locationNode) {
     const file = getAttr(locationNode, "file") ?? "";
-    const srcMatch = file.match(/\/src\/(.+)$/);
-    if (srcMatch) {
-      return srcMatch[1];
+    if (file) {
+      const stripped = stripSourceRoot(file, sourceRoot);
+      if (stripped && stripped !== file) return stripped;
+      // No root match — fall back to compoundName for the file's own page path
+      // so files don't end up under absolute paths.
     }
   }
   return compoundName;
@@ -542,12 +553,13 @@ function deriveFilePath(
 function deriveClassPath(
   className: string,
   locationNode: PONode | undefined,
+  sourceRoot: string,
 ): string {
   if (locationNode) {
     const file = getAttr(locationNode, "file") ?? "";
-    const srcMatch = file.match(/\/src\/(.+)$/);
-    if (srcMatch) {
-      return srcMatch[1];
+    if (file) {
+      const stripped = stripSourceRoot(file, sourceRoot);
+      if (stripped && stripped !== file) return stripped;
     }
   }
   // Fallback: derive from class name (replace :: with /)
@@ -566,8 +578,8 @@ function extractIncludeRefs(children: PONode[], tagName: "includes" | "includedb
     const name = getText(nodeChildren);
     const refid = getAttr(node, "refid");
     const local = getAttr(node, "local") === "yes";
-    // For includedby, strip absolute path prefix to keep relative name
-    const displayName = name.replace(/^.*\/src\//, "").replace(/^.*\//, "");
+    // Strip any leading directory components — includes are displayed by basename only.
+    const displayName = name.replace(/^.*[\\/]/, "");
     return {
       name: displayName || name,
       refid: refid ?? undefined,
@@ -576,14 +588,15 @@ function extractIncludeRefs(children: PONode[], tagName: "includes" | "includedb
   });
 }
 
-function extractSourceLocation(locationNode: PONode | undefined): SourceLocation | undefined {
+function extractSourceLocation(
+  locationNode: PONode | undefined,
+  sourceRoot: string,
+): SourceLocation | undefined {
   if (!locationNode) return undefined;
   const rawFile = getAttr(locationNode, "file") ?? "";
   const line = parseInt(getAttr(locationNode, "line") ?? "0", 10);
   if (!rawFile) return undefined;
-  // Normalize absolute paths — extract relative path from /src/ onward
-  const srcMatch = rawFile.match(/\/src\/(.+)$/);
-  const file = srcMatch ? srcMatch[1] : rawFile;
+  const file = stripSourceRoot(rawFile, sourceRoot);
   const bodyStart = getAttr(locationNode, "bodystart")
     ? parseInt(getAttr(locationNode, "bodystart")!, 10)
     : undefined;
@@ -600,9 +613,10 @@ function extractSourceLocation(locationNode: PONode | undefined): SourceLocation
 function extractMembersWithGroups(
   sectionDefWrappers: PONode[],
   collector: import("./warnings.js").WarningCollector,
+  sourceRoot: string,
 ): { members: import("./members.js").ExtractedMembers; memberGroups: MemberGroup[] } {
   const memberGroups: MemberGroup[] = [];
-  const allMembers = extractMembers([], collector); // empty starting point
+  const allMembers = extractMembers([], collector, sourceRoot); // empty starting point
 
   for (const wrapper of sectionDefWrappers) {
     const sectionChildren = wrapper["sectiondef"] as PONode[];
@@ -624,7 +638,7 @@ function extractMembersWithGroups(
       }
     }
 
-    const extracted = extractMembers([wrapper], collector);
+    const extracted = extractMembers([wrapper], collector, sourceRoot);
 
     // Tag extracted members with group name
     if (groupName) {

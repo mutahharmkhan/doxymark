@@ -12,6 +12,7 @@ import type {
 } from "./types.js";
 import { parseTypeRef } from "./type-ref.js";
 import { parseDescription, parseBriefDescription } from "./description.js";
+import { stripSourceRoot } from "./utils.js";
 import type { WarningCollector } from "./warnings.js";
 import { createNullCollector } from "./warnings.js";
 import type { PONode } from "./xml-helpers.js";
@@ -41,6 +42,7 @@ export interface ExtractedMembers {
 export function extractMembers(
   sectionDefWrappers: PONode[],
   collector?: WarningCollector,
+  sourceRoot: string = "",
 ): ExtractedMembers {
   const col = collector ?? createNullCollector();
   const result: ExtractedMembers = {
@@ -65,19 +67,19 @@ export function extractMembers(
 
       switch (kind) {
         case "function":
-          result.functions.push(extractFunction(memberNode, mChildren, col));
+          result.functions.push(extractFunction(memberNode, mChildren, col, sourceRoot));
           break;
         case "enum":
-          result.enums.push(extractEnum(memberNode, mChildren, col));
+          result.enums.push(extractEnum(memberNode, mChildren, col, sourceRoot));
           break;
         case "typedef":
-          result.typedefs.push(extractTypedef(memberNode, mChildren, col));
+          result.typedefs.push(extractTypedef(memberNode, mChildren, col, sourceRoot));
           break;
         case "define":
-          result.macros.push(extractMacro(memberNode, mChildren, col));
+          result.macros.push(extractMacro(memberNode, mChildren, col, sourceRoot));
           break;
         case "variable":
-          result.variables.push(extractVariable(memberNode, mChildren, col));
+          result.variables.push(extractVariable(memberNode, mChildren, col, sourceRoot));
           break;
         case "friend":
           result.friends.push(extractFriend(memberNode, mChildren, col));
@@ -106,6 +108,7 @@ function extractFunction(
   node: PONode,
   children: PONode[],
   collector: WarningCollector,
+  sourceRoot: string,
 ): DoxygenFunction {
   const name = getText(getChild(children, "name") ?? []);
   const id = getAttr(node, "id") ?? "";
@@ -193,7 +196,7 @@ function extractFunction(
     seeAlso: desc.seeAlso,
     isStatic,
     additionalSections: desc.additionalSections,
-    location: extractLocation(children),
+    location: extractLocation(children, sourceRoot),
     isConst,
     isConstexpr,
     isNoexcept,
@@ -278,6 +281,7 @@ function extractEnum(
   node: PONode,
   children: PONode[],
   collector: WarningCollector,
+  sourceRoot: string,
 ): DoxygenEnum {
   const name = getText(getChild(children, "name") ?? []);
   const id = getAttr(node, "id") ?? "";
@@ -312,7 +316,7 @@ function extractEnum(
     description: desc.markdown,
     values,
     additionalSections: desc.additionalSections,
-    location: extractLocation(children),
+    location: extractLocation(children, sourceRoot),
   };
 }
 
@@ -320,6 +324,7 @@ function extractTypedef(
   node: PONode,
   children: PONode[],
   collector: WarningCollector,
+  sourceRoot: string,
 ): DoxygenTypedef {
   const name = getText(getChild(children, "name") ?? []);
   const id = getAttr(node, "id") ?? "";
@@ -345,7 +350,7 @@ function extractTypedef(
     brief,
     description: desc.markdown,
     additionalSections: desc.additionalSections,
-    location: extractLocation(children),
+    location: extractLocation(children, sourceRoot),
   };
 }
 
@@ -353,6 +358,7 @@ function extractMacro(
   node: PONode,
   children: PONode[],
   collector: WarningCollector,
+  sourceRoot: string,
 ): DoxygenMacro {
   const name = getText(getChild(children, "name") ?? []);
   const id = getAttr(node, "id") ?? "";
@@ -389,7 +395,7 @@ function extractMacro(
     deprecated: desc.deprecated,
     seeAlso: desc.seeAlso.length > 0 ? desc.seeAlso : undefined,
     additionalSections: desc.additionalSections,
-    location: extractLocation(children),
+    location: extractLocation(children, sourceRoot),
   };
 }
 
@@ -397,6 +403,7 @@ function extractVariable(
   node: PONode,
   children: PONode[],
   collector: WarningCollector,
+  sourceRoot: string,
 ): DoxygenVariable {
   const name = getText(getChild(children, "name") ?? []);
   const id = getAttr(node, "id") ?? "";
@@ -411,7 +418,7 @@ function extractVariable(
     brief,
     description: desc.markdown,
     additionalSections: desc.additionalSections,
-    location: extractLocation(children),
+    location: extractLocation(children, sourceRoot),
   };
 }
 
@@ -429,15 +436,13 @@ function extractFriend(
   return { name, id, type, brief, description: desc.markdown };
 }
 
-function extractLocation(children: PONode[]): SourceLocation | undefined {
+function extractLocation(children: PONode[], sourceRoot: string): SourceLocation | undefined {
   const locNode = findChild(children, "location");
   if (!locNode) return undefined;
   const rawFile = getAttr(locNode, "file") ?? "";
   const line = parseInt(getAttr(locNode, "line") ?? "0", 10);
   if (!rawFile) return undefined;
-  // Normalize absolute paths — extract relative path from /src/ onward
-  const srcMatch = rawFile.match(/\/src\/(.+)$/);
-  const file = srcMatch ? srcMatch[1] : rawFile;
+  const file = stripSourceRoot(rawFile, sourceRoot);
   const bodyStart = getAttr(locNode, "bodystart")
     ? parseInt(getAttr(locNode, "bodystart")!, 10)
     : undefined;
