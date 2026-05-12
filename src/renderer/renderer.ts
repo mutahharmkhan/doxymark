@@ -249,7 +249,13 @@ export function render(
 
   if (templates.directoryMeta) {
     for (const [dirPath, entries] of dirMap) {
-      const metaFile = templates.directoryMeta(dirPath, entries);
+      if (options?.skipRootIndex && dirPath === ".") continue;
+      const overrideTitle = options?.titleByRoot?.[dirPath];
+      const metaFile = templates.directoryMeta(
+        dirPath,
+        entries,
+        overrideTitle ? { title: overrideTitle } : undefined,
+      );
       if (metaFile) {
         files.push(metaFile);
       }
@@ -260,6 +266,7 @@ export function render(
   if (templates.directoryIndex) {
     for (const [dirPath, entries] of dirIndexMap) {
       if (entries.length === 0) continue;
+      if (options?.skipRootIndex && dirPath === ".") continue;
 
       let context: DirectoryIndexContext | undefined;
       if (dirPath === ".") {

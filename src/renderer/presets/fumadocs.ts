@@ -839,7 +839,11 @@ export const fumadocsPreset: TemplateSet = {
     return parts.join("\n");
   },
 
-  directoryMeta(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null {
+  directoryMeta(
+    dirPath: string,
+    entries: DirectoryEntry[],
+    context?: import("../types.js").DirectoryMetaContext,
+  ): RenderedFile | null {
     const dirs = entries.filter((e) => e.isDirectory).sort((a, b) => a.fileName.localeCompare(b.fileName));
     const leafFiles = entries.filter((e) => !e.isDirectory).sort((a, b) => a.fileName.localeCompare(b.fileName));
     const pages: string[] = [
@@ -848,7 +852,9 @@ export const fumadocsPreset: TemplateSet = {
     ];
 
     const meta: Record<string, unknown> = {};
-    if (dirPath === ".") {
+    if (context?.title) {
+      meta.title = context.title;
+    } else if (dirPath === ".") {
       meta.title = "API";
     } else {
       const dirName = dirPath.split("/").pop() || dirPath;

@@ -27,6 +27,8 @@ interface CliOptions {
   sourceRoots: SourceRoot[];
   /** Per-root source URL base (e.g. {api: "https://github.com/.../include/lvgl"}). */
   sourceUrlByRoot: Record<string, string>;
+  /** Per-root display title for the generated meta.json (e.g. {api: "API"}). */
+  titleByRoot: Record<string, string>;
 }
 
 /**
@@ -71,6 +73,7 @@ function parseArgs(args: string[]): CliOptions {
     autoGroup: false,
     sourceRoots: [],
     sourceUrlByRoot: {},
+    titleByRoot: {},
   };
 
   function nextArg(flag: string): string {
@@ -134,6 +137,18 @@ function parseArgs(args: string[]): CliOptions {
         options.sourceUrlByRoot[rootName] = url;
         break;
       }
+      case "--root-title": {
+        const value = nextArg(arg);
+        const eq = value.indexOf("=");
+        if (eq <= 0 || eq === value.length - 1) {
+          console.error(`Error: --root-title must be in the form NAME=TITLE, got: ${value}`);
+          process.exit(1);
+        }
+        const rootName = value.slice(0, eq).trim();
+        const title = value.slice(eq + 1).trim();
+        options.titleByRoot[rootName] = title;
+        break;
+      }
       case "--root-intro":
         options.rootIntro = nextArg(arg);
         break;
@@ -185,6 +200,9 @@ Options:
                               Example: --root api=../lvgl/include/lvgl
                                        --root api-private=../lvgl/src#*_private.h
                               When omitted, the source root is auto-detected via longest common prefix.
+  --root-title <name>=<title>
+                              Display title for a root's top-level meta.json. Repeatable.
+                              Example: --root-title api=API --root-title api-private="API Private"
   --root-intro <file>         MDX file whose content is inserted at top of root index page
   --dry-run                   Preview without writing files
   --generate-templates <dir>  Dump default templates for customization
@@ -309,6 +327,12 @@ async function main(): Promise<void> {
       sourceUrlBase: options.sourceUrl,
       sourceUrlByRoot:
         Object.keys(options.sourceUrlByRoot).length > 0 ? options.sourceUrlByRoot : undefined,
+      titleByRoot:
+        Object.keys(options.titleByRoot).length > 0 ? options.titleByRoot : undefined,
+      // When the caller organizes output via --root, skip the top-level
+      // index.mdx and meta.json so we don't clobber hand-written content
+      // sitting beside the generated subdirs.
+      skipRootIndex: options.sourceRoots.length > 0,
       rootIntroContent,
     });
 

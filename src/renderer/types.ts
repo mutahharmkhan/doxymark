@@ -69,7 +69,7 @@ export interface TemplateSet {
   memberGroupEnd?(): string;
   memberWrapper?(kind: string, name: string, content: string, sourceInfo?: { file: string; line: number; url: string }): string;
   functionGroupTabs?(groups: FunctionGroup[], ctx: RenderContext): string;
-  directoryMeta?(dirPath: string, entries: DirectoryEntry[]): RenderedFile | null;
+  directoryMeta?(dirPath: string, entries: DirectoryEntry[], context?: DirectoryMetaContext): RenderedFile | null;
   apiSummary?(counts: ApiCounts): string;
   typeUsedBy?(typeName: string, entries: TypeUsageEntry[]): string;
   callbackSignature?(name: string, signature: string): string;
@@ -91,6 +91,16 @@ export interface DirectoryIndexContext {
   totalCounts?: ApiCounts;
 }
 
+export interface DirectoryMetaContext {
+  /**
+   * Display title to use for this directory when it matches a configured root.
+   * Lets multi-root setups override the default capitalize(dirName) so that
+   * top-level routes like "api" and "api-private" render as "API" and
+   * "API Private" in navigation.
+   */
+  title?: string;
+}
+
 export interface RenderOptions {
   autoGroupFunctions?: boolean;
   sourceUrlBase?: string;
@@ -102,6 +112,20 @@ export interface RenderOptions {
    * point publics and privates at different upstream paths in version control.
    */
   sourceUrlByRoot?: Record<string, string>;
+  /**
+   * When true, suppress the top-level `index.mdx` and `meta.json` that would
+   * otherwise be written at the output root. Used when the caller manages
+   * their own root navigation (e.g. multi-root setups that drop docs into a
+   * pre-existing content tree with hand-written index/meta).
+   */
+  skipRootIndex?: boolean;
+  /**
+   * Per-root display title for the top-level `meta.json`, keyed by the root's
+   * `name`. When `dirPath` exactly matches a key here, this title overrides
+   * the default capitalize(dirName). Lets multi-root setups label routes as
+   * "API" / "API Private" instead of "Api" / "Api-private".
+   */
+  titleByRoot?: Record<string, string>;
   rootIntroContent?: string;
 }
 
