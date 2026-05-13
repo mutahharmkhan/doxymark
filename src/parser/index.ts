@@ -158,6 +158,14 @@ export interface ParseOptions {
    * When omitted, the parser falls back to single-root LCP auto-detection.
    */
   sourceRoots?: SourceRoot[];
+  /**
+   * When true, drop file compounds that declare zero members (no functions,
+   * enums, structs, typedefs, macros, or variables). Useful for projects with
+   * deprecation shim headers — e.g. LVGL's src/<dir>/lv_<x>.h stubs that are
+   * just a `#warning` + an `#include`. These would otherwise produce empty
+   * MDX pages and clutter the symbol index.
+   */
+  dropEmptyFiles?: boolean;
 }
 
 export async function parse(inputDir: string, options: ParseOptions = {}): Promise<ParseResult> {
@@ -228,6 +236,28 @@ export async function parse(inputDir: string, options: ParseOptions = {}): Promi
   parseEntries(namespaceEntries, (refid) => parseNamespaceCompound(inputDir, refid, structEntries, collector, sourceRoots), "namespace");
   parseEntries(groupEntries, (refid) => parseGroupCompound(inputDir, refid, structEntries, collector, sourceRoots), "group");
   parseEntries(pageEntries, (refid) => parsePageCompound(inputDir, refid, collector), "page");
+
+  // Drop file compounds with no documented declarations of their own. These
+  // come from deprecation shim headers (e.g. LVGL's src/widgets/<x>/lv_<x>.h
+  // which is just `#warning` + an `#include` of the real public header) and
+  // would otherwise produce empty MDX pages.
+  if (options.dropEmptyFiles) {
+    for (let i = compounds.length - 1; i >= 0; i--) {
+      const c = compounds[i];
+      if (c.kind !== "file") continue;
+      const f = c as DoxygenFile;
+      if (
+        f.functions.length === 0 &&
+        f.enums.length === 0 &&
+        f.structs.length === 0 &&
+        f.typedefs.length === 0 &&
+        f.macros.length === 0 &&
+        f.variables.length === 0
+      ) {
+        compounds.splice(i, 1);
+      }
+    }
+  }
 
   // Filtered view for backwards compat
   const files = compounds.filter((c): c is DoxygenFile => c.kind === "file");

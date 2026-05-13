@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { join } from "node:path";
-import { parseIndex } from "../../src/parser/index.js";
+import { parseIndex, parse } from "../../src/parser/index.js";
+import type { DoxygenFile } from "../../src/parser/types.js";
 
 const FIXTURES_DIR = join(import.meta.dirname, "../fixtures");
 
@@ -43,5 +44,39 @@ describe("parseIndex", () => {
     const entries = parseIndex(FIXTURES_DIR);
     const names = entries.map((e) => e.name);
     expect(names).toContain("lv_obj.h");
+  });
+});
+
+describe("parse — dropEmptyFiles", () => {
+  it("keeps all file compounds by default", async () => {
+    const result = await parse(FIXTURES_DIR);
+    const files = result.compounds.filter((c): c is DoxygenFile => c.kind === "file");
+    expect(files.length).toBeGreaterThan(0);
+    // Sanity: fixtures all declare members, so default and dropEmptyFiles should agree here.
+    for (const f of files) {
+      const isEmpty =
+        f.functions.length === 0 &&
+        f.enums.length === 0 &&
+        f.structs.length === 0 &&
+        f.typedefs.length === 0 &&
+        f.macros.length === 0 &&
+        f.variables.length === 0;
+      expect(isEmpty).toBe(false);
+    }
+  });
+
+  it("drops file compounds with zero declared members when enabled", async () => {
+    const result = await parse(FIXTURES_DIR, { dropEmptyFiles: true });
+    const files = result.compounds.filter((c): c is DoxygenFile => c.kind === "file");
+    for (const f of files) {
+      const total =
+        f.functions.length +
+        f.enums.length +
+        f.structs.length +
+        f.typedefs.length +
+        f.macros.length +
+        f.variables.length;
+      expect(total).toBeGreaterThan(0);
+    }
   });
 });

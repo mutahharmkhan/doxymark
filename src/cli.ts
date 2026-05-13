@@ -29,6 +29,8 @@ interface CliOptions {
   sourceUrlByRoot: Record<string, string>;
   /** Per-root display title for the generated meta.json (e.g. {api: "API"}). */
   titleByRoot: Record<string, string>;
+  /** Drop file compounds that have no declarations of their own (shim headers). */
+  dropEmptyFiles: boolean;
 }
 
 /**
@@ -74,6 +76,7 @@ function parseArgs(args: string[]): CliOptions {
     sourceRoots: [],
     sourceUrlByRoot: {},
     titleByRoot: {},
+    dropEmptyFiles: false,
   };
 
   function nextArg(flag: string): string {
@@ -118,6 +121,9 @@ function parseArgs(args: string[]): CliOptions {
         break;
       case "--auto-group":
         options.autoGroup = true;
+        break;
+      case "--drop-empty-files":
+        options.dropEmptyFiles = true;
         break;
       case "--source-url":
         options.sourceUrl = nextArg(arg);
@@ -188,6 +194,9 @@ Options:
   --validate                  Check for unresolved cross-references
   --verbose, -v               Detailed logging
   --auto-group                Group getter/setter functions in tabs
+  --drop-empty-files          Drop file compounds with no declarations (shim/stub headers).
+                              Recommended for projects with deprecation shims (e.g. LVGL src/<x>/lv_<x>.h
+                              that's just a #warning + #include).
   --source-url <base>         Base URL for source code links (e.g., https://github.com/lvgl/lvgl/blob/master/src).
                               Used when no --source-url-for matches the file's root.
   --source-url-for <name>=<url>
@@ -262,6 +271,7 @@ async function main(): Promise<void> {
   }
   const parseResult = await parse(options.input, {
     sourceRoots: options.sourceRoots.length > 0 ? options.sourceRoots : undefined,
+    dropEmptyFiles: options.dropEmptyFiles,
   });
   log(
     options.verbose,
