@@ -241,19 +241,24 @@ export async function parse(inputDir: string, options: ParseOptions = {}): Promi
   // come from deprecation shim headers (e.g. LVGL's src/widgets/<x>/lv_<x>.h
   // which is just `#warning` + an `#include` of the real public header) and
   // would otherwise produce empty MDX pages.
+  //
+  // Umbrella headers that pull in many siblings (like LVGL's lvgl_private.h
+  // with 200+ includes) also have zero declarations but ARE meaningful as a
+  // navigation entry, so they're preserved by the includes>=2 check.
   if (options.dropEmptyFiles) {
     for (let i = compounds.length - 1; i >= 0; i--) {
       const c = compounds[i];
       if (c.kind !== "file") continue;
       const f = c as DoxygenFile;
-      if (
+      const hasNoDeclarations =
         f.functions.length === 0 &&
         f.enums.length === 0 &&
         f.structs.length === 0 &&
         f.typedefs.length === 0 &&
         f.macros.length === 0 &&
-        f.variables.length === 0
-      ) {
+        f.variables.length === 0;
+      const looksLikeShim = f.includes.length <= 1;
+      if (hasNoDeclarations && looksLikeShim) {
         compounds.splice(i, 1);
       }
     }
