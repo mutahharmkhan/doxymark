@@ -31,6 +31,28 @@ interface CliOptions {
   titleByRoot: Record<string, string>;
   /** Drop file compounds that have no declarations of their own (shim headers). */
   dropEmptyFiles: boolean;
+  /**
+   * Basepath prepended to every `symbols[].path` in the emitted api-index.json.
+   * The index normally stores paths relative to `--output`; this adds the
+   * segment(s) that sit above the roots so consumers can resolve them against
+   * a content root deeper than `--output`. E.g. with `--output docs/src/api`
+   * and `--url-prefix api`, `public/lv_global_h` is emitted as
+   * `api/public/lv_global_h`. Affects only the emitted index strings, not the
+   * on-disk file paths. Empty means paths stay relative to `--output`.
+   */
+  urlPrefix?: string;
+}
+
+/**
+ * Normalize a `--url-prefix` value into a clean relative segment: strip any
+ * leading/trailing slashes the user typed so `api`, `/api`, `api/`, and
+ * `/api/` all collapse to `api`. Returns undefined for an empty/all-slash
+ * value so callers can treat it as "no prefix". Backslashes are normalized to
+ * forward slashes since the result becomes part of a URL-style path.
+ */
+function normalizeUrlPrefix(value: string): string | undefined {
+  const cleaned = value.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
+  return cleaned.length > 0 ? cleaned : undefined;
 }
 
 /**
@@ -125,6 +147,9 @@ function parseArgs(args: string[]): CliOptions {
       case "--drop-empty-files":
         options.dropEmptyFiles = true;
         break;
+      case "--url-prefix":
+        options.urlPrefix = normalizeUrlPrefix(nextArg(arg));
+        break;
       case "--source-url":
         options.sourceUrl = nextArg(arg);
         break;
@@ -189,6 +214,12 @@ Options:
   --input, -i <dir>           Doxygen XML output directory (required)
   --output, -o <dir>          Output directory for markdown files
   --index <file>              Path to write api-index.json
+  --url-prefix <base>         Basepath prepended to every path in api-index.json. Index paths are
+                              normally relative to --output; use this to make them relative to a
+                              content root that sits above --output. Leading/trailing slashes are
+                              trimmed. Only affects the emitted index strings, not on-disk files.
+                              Example: --output docs/src/api --url-prefix api
+                                       -> emits api/public/lv_global_h (matches /api/public/... routes)
   --preset <name>             Template preset: markdown (default), fumadocs
   --dump-ir <file>            Dump parsed IR to JSON file
   --validate                  Check for unresolved cross-references
@@ -368,6 +399,20 @@ async function main(): Promise<void> {
   if (options.index) {
     const pkgPath = join(dirname(fileURLToPath(import.meta.url)), "..", "package.json");
     const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
+
+    // Symbol paths are stored relative to --output. When --url-prefix is set,
+    // prepend it so the emitted paths resolve against a content root that sits
+    // above --output (e.g. docs/src for output docs/src/api). Only the emitted
+    // strings change; the on-disk pages are untouched.
+    const symbols = options.urlPrefix
+      ? Object.fromEntries(
+          Object.entries(parseResult.index).map(([name, entry]) => [
+            name,
+            { ...entry, path: `${options.urlPrefix}/${entry.path}` },
+          ]),
+        )
+      : parseResult.index;
+
     const indexOutput = {
       meta: {
         generator: "doxymark",
@@ -375,7 +420,7 @@ async function main(): Promise<void> {
         generatedAt: new Date().toISOString(),
         symbolCount: Object.keys(parseResult.index).length,
       },
-      symbols: parseResult.index,
+      symbols,
     };
 
     if (options.dryRun) {
